@@ -1,0 +1,2054 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta name="author" content="Fábio Henrique Cabrini">
+<meta name="version" content="1.0.0">
+<meta name="license" content="CC BY-NC-ND 4.0">
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador Switch — Tabela CAM</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-primary: #ffffff;
+    --bg-secondary: #f4f4f1;
+    --bg-tertiary: #eeecea;
+    --text-primary: #1a1a18;
+    --text-secondary: #6b6b67;
+    --text-tertiary: #9b9b96;
+    --border-light: rgba(0,0,0,0.10);
+    --border-mid: rgba(0,0,0,0.18);
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --blue: #378ADD;
+    --blue-dark: #185FA5;
+    --green: #1D9E75;
+    --red: #D85A30;
+    --red-dark: #993C1D;
+    --amber: #EF9F27;
+    --amber-dark: #BA7517;
+    --purple: #7F77DD;
+    --gray: #8a8a85;
+    --slate: #5b6b7a;
+    --term-bg: #1b1f24;
+    --term-fg: #d6dde4;
+    --hl-new: rgba(29,158,117,0.22);
+    --hl-move: rgba(239,159,39,0.28);
+    --hl-hit: rgba(55,138,221,0.22);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg-primary: #1e1e1c;
+      --bg-secondary: #282825;
+      --bg-tertiary: #323230;
+      --text-primary: #f0ede8;
+      --text-secondary: #a0a09a;
+      --text-tertiary: #6a6a65;
+      --border-light: rgba(255,255,255,0.08);
+      --border-mid: rgba(255,255,255,0.15);
+      --slate: #8697a8;
+      --term-bg: #121416;
+    }
+  }
+
+  body {
+    font-family: 'Courier New', Courier, monospace;
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+
+  .container { max-width: 1100px; margin: 0 auto; }
+
+  header { margin-bottom: 1.5rem; }
+  header h1 { font-size: 22px; font-weight: 500; letter-spacing: -0.02em; }
+  header p  { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
+
+  .section {
+    background: var(--bg-primary);
+    border: 0.5px solid var(--border-light);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+
+  .section-title {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-tertiary);
+    margin-bottom: 12px;
+  }
+  .section-title.spaced { margin-top: 16px; }
+
+  /* Profiles */
+  .profile-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .profile-btn {
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    border: 0.5px solid var(--border-mid);
+    font-size: 12px;
+    padding: 6px 12px;
+  }
+  .profile-btn:hover { color: var(--text-primary); }
+  .profile-btn.active { background: var(--blue-dark); color: #fff; border-color: var(--blue-dark); }
+  .profile-btn .def { font-size: 9px; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.75; margin-left: 4px; }
+  .profile-desc {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 10px;
+    line-height: 1.7;
+    background: var(--bg-secondary);
+    border-radius: var(--radius-md);
+    padding: 10px 14px;
+  }
+  .profile-desc b { font-weight: 500; color: var(--text-primary); }
+  .profile-desc .mod { color: var(--amber-dark); }
+
+  /* Params */
+  .params-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 12px;
+  }
+  .param-card {
+    background: var(--bg-secondary);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    min-width: 0;
+  }
+  .param-card .p-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-tertiary); display: block; margin-bottom: 2px; }
+  .param-card .p-name  { font-size: 12px; color: var(--text-secondary); margin-bottom: 8px; display: block; }
+  .param-card .p-val-row { display: flex; align-items: baseline; gap: 6px; margin-bottom: 6px; }
+  .param-card .p-num   { font-size: 22px; font-weight: 500; }
+  .param-card .p-unit  { font-size: 11px; color: var(--text-tertiary); }
+  .param-card .p-hint  { font-size: 11px; color: var(--text-tertiary); margin-top: 4px; line-height: 1.5; overflow-wrap: anywhere; }
+  .param-card input[type=range] { width: 100%; accent-color: var(--blue); }
+  .param-card select, .send-grid select {
+    width: 100%;
+    font-family: inherit;
+    font-size: 12px;
+    padding: 6px 8px;
+    margin: 4px 0 2px;
+    border-radius: 6px;
+    border: 0.5px solid var(--border-mid);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+  }
+  .chk { display: flex; align-items: flex-start; gap: 6px; font-size: 11px; color: var(--text-secondary); margin-top: 6px; cursor: pointer; line-height: 1.4; }
+  .chk input { accent-color: var(--green); margin-top: 1px; }
+
+  .g-cam .p-num { color: var(--green); }
+  .g-dev .p-num { color: var(--blue); }
+  .g-sec .p-num { color: var(--red); }
+
+  .param-context {
+    overflow-wrap: anywhere;
+    font-size: 11px;
+    color: var(--text-tertiary);
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 0.5px solid var(--border-light);
+    line-height: 1.7;
+  }
+  .param-context b { font-weight: 500; color: var(--text-secondary); }
+
+  /* Metrics */
+  .metrics-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  @media (max-width: 760px) { .metrics-row { grid-template-columns: repeat(2, 1fr); } }
+  .metric { background: var(--bg-secondary); border-radius: var(--radius-md); padding: 10px; text-align: center; min-width: 0; }
+  .metric .m-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-tertiary); display: block; margin-bottom: 3px; }
+  .metric .m-val   { font-size: 18px; font-weight: 500; display: block; overflow-wrap: anywhere; }
+  .metric .m-sub   { font-size: 10px; color: var(--text-tertiary); margin-top: 2px; display: block; overflow-wrap: anywhere; }
+  .metric.c-blue   .m-val { color: var(--blue); }
+  .metric.c-green  .m-val { color: var(--green); }
+  .metric.c-amber  .m-val { color: var(--amber-dark); }
+  .metric.c-purple .m-val { color: var(--purple); }
+  .metric.c-red    .m-val { color: var(--red); }
+  .metric.c-gray   .m-val { color: var(--gray); }
+
+  /* Buttons */
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .btn-row + .btn-row { margin-top: 8px; }
+  button { font-family: inherit; font-size: 13px; padding: 7px 16px; border-radius: var(--radius-md); cursor: pointer; border: none; transition: background 0.15s, transform 0.08s; }
+  button:active { transform: scale(0.97); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-step   { background: var(--blue);         color: #fff; }
+  .btn-step:hover   { background: var(--blue-dark); }
+  .btn-auto   { background: var(--blue-dark);    color: #fff; }
+  .btn-auto:hover   { background: #0C447C; }
+  .btn-loss   { background: var(--red);          color: #fff; }
+  .btn-loss:hover   { background: var(--red-dark); }
+  .btn-triple { background: var(--amber);        color: #fff; }
+  .btn-triple:hover { background: var(--amber-dark); }
+  .btn-purple { background: var(--purple);       color: #fff; }
+  .btn-purple:hover { background: #5f57c0; }
+  .btn-green  { background: var(--green);        color: #fff; }
+  .btn-green:hover  { background: #137a5a; }
+  .btn-reset  { background: var(--bg-secondary); color: var(--text-primary); border: 0.5px solid var(--border-mid); }
+  .btn-reset:hover  { background: var(--bg-tertiary); }
+  button.small { font-size: 11px; padding: 4px 10px; }
+
+  .speed-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+  .speed-row label { font-size: 12px; color: var(--text-secondary); }
+  .speed-row input[type=range] { flex: 1; min-width: 0; accent-color: var(--blue); }
+  .speed-val { font-size: 12px; color: var(--text-secondary); min-width: 170px; text-align: right; }
+  @media (max-width: 600px) { .speed-val { min-width: 0; } }
+  .pending-note { font-size: 11px; color: var(--amber-dark); margin-top: 8px; display: none; }
+  .pending-note.show { display: block; }
+
+  /* Send panel */
+  .send-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end; }
+  .send-grid label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-tertiary); display: block; }
+  .send-grid button { width: 100%; }
+  .sub-title { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-tertiary); margin: 14px 0 8px; }
+
+  /* Banner + canvas */
+  .banner {
+    font-size: 12px; line-height: 1.6; color: var(--text-secondary);
+    background: var(--bg-secondary); border-left: 3px solid var(--blue);
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
+    padding: 8px 12px; margin-bottom: 10px; min-height: 62px; overflow-wrap: anywhere;
+  }
+  .banner b { color: var(--text-primary); font-weight: 500; }
+  .canvas-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  #topo-canvas { display: block; width: 100%; min-width: 760px; aspect-ratio: 1000 / 500; cursor: default; }
+  .canvas-info { font-size: 11px; color: var(--text-tertiary); margin-top: 8px; min-height: 16px; line-height: 1.5; overflow-wrap: anywhere; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; color: var(--text-secondary); margin-top: 8px; }
+  .legend i { display: inline-block; width: 18px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+
+  /* Decisions */
+  .dec-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+  @media (max-width: 860px) { .dec-grid { grid-template-columns: minmax(0, 1fr); } }
+  .dec-card { background: var(--bg-secondary); border-radius: var(--radius-md); padding: 12px 14px; min-width: 0; }
+  .dec-head { font-size: 12px; color: var(--text-primary); font-weight: 500; margin-bottom: 8px; overflow-wrap: anywhere; }
+  .dec-head span { color: var(--text-tertiary); font-weight: 400; }
+  .frame-strip { display: grid; grid-template-columns: 0.9fr 1.6fr 1.6fr 0.8fr 1fr 0.6fr; gap: 2px; margin-bottom: 10px; font-size: 10px; }
+  .frame-strip div { background: var(--bg-primary); border: 0.5px solid var(--border-mid); padding: 4px 4px; text-align: center; min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
+  .frame-strip div small { display: block; color: var(--text-tertiary); font-size: 9px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .frame-strip .f-dst { border-color: var(--blue); box-shadow: inset 0 -3px 0 var(--blue); }
+  .frame-strip .f-src { border-color: var(--green); box-shadow: inset 0 -3px 0 var(--green); }
+  .pseudo { font-size: 11px; line-height: 1.6; margin: 0; white-space: pre-wrap; }
+  .pseudo div { padding: 0 6px; border-radius: 3px; color: var(--text-tertiary); }
+  .pseudo div.cm { font-style: italic; }
+  .pseudo div.on  { color: var(--text-primary); font-weight: 500; }
+  .pseudo div.on.k-learn  { background: var(--hl-new); }
+  .pseudo div.on.k-move   { background: var(--hl-move); }
+  .pseudo div.on.k-fwd    { background: var(--hl-hit); }
+  .pseudo div.on.k-flood  { background: rgba(239,159,39,0.22); }
+  .pseudo div.on.k-filter { background: rgba(127,119,221,0.25); }
+  .pseudo div.on.k-drop   { background: rgba(216,90,48,0.25); }
+  .pseudo div.on.k-rx     { background: var(--bg-tertiary); }
+  .dec-result { margin-top: 10px; font-size: 12px; line-height: 1.6; padding: 8px 12px; border-left: 3px solid var(--blue); background: var(--bg-primary); border-radius: 0 var(--radius-md) var(--radius-md) 0; color: var(--text-secondary); overflow-wrap: anywhere; }
+  .dec-result b { color: var(--text-primary); font-weight: 500; }
+  .dec-result.r-flood  { border-left-color: var(--amber); }
+  .dec-result.r-filter { border-left-color: var(--purple); }
+  .dec-result.r-drop   { border-left-color: var(--red); }
+  .dec-result.r-hub    { border-left-color: var(--gray); }
+  .dec-empty { font-size: 12px; color: var(--text-tertiary); line-height: 1.6; }
+
+  /* CAM terminal */
+  .cam-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+  @media (max-width: 860px) { .cam-grid { grid-template-columns: minmax(0, 1fr); } }
+  .term { background: var(--term-bg); color: var(--term-fg); border-radius: var(--radius-md); padding: 12px 14px; font-size: 12px; line-height: 1.5; min-width: 0; overflow-x: auto; }
+  .term .prompt { color: #8fd18f; }
+  .term .dim { color: #7d8790; }
+  .term table { border-collapse: collapse; width: 100%; margin-top: 4px; }
+  .term th { text-align: left; font-weight: 400; color: #9fb0c0; padding: 1px 10px 1px 0; border-bottom: 1px dashed #4a535c; white-space: nowrap; }
+  .term td { padding: 1px 10px 1px 0; white-space: nowrap; }
+  .term tr.r-new td  { background: rgba(29,158,117,0.30); }
+  .term tr.r-move td { background: rgba(239,159,39,0.32); }
+  .term tr.r-ref td  { background: rgba(127,175,221,0.16); }
+  .term tr.r-hit td  { outline: 1px solid #5fa8ff; outline-offset: -1px; }
+  .term .agebar { display: inline-block; width: 46px; height: 6px; background: #39424b; border-radius: 3px; vertical-align: 1px; margin-left: 6px; overflow: hidden; }
+  .term .agebar i { display: block; height: 100%; background: #6cc49b; }
+  .term .agebar i.old { background: #e0a040; }
+  .term .agebar i.dying { background: #e06a4a; }
+  .term .warn { color: #f0a46a; }
+
+  /* Hosts table */
+  .info-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  .info-table th { text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-tertiary); padding: 0 8px 8px 0; font-weight: 500; }
+  .info-table td { overflow-wrap: anywhere; padding: 6px 8px 6px 0; border-top: 0.5px solid var(--border-light); color: var(--text-secondary); vertical-align: top; line-height: 1.5; }
+  .info-table td:first-child { font-weight: 500; color: var(--text-primary); }
+  .ref-table td:first-child { width: 230px; }
+  @media (max-width: 600px) { .ref-table td:first-child { width: auto; } }
+  .tbl-scroll { overflow-x: auto; }
+  .hosts-table { min-width: 680px; }
+  .knows-yes { color: var(--green); }
+  .knows-no  { color: var(--text-tertiary); }
+
+  /* Script list */
+  .script-list { position: relative; list-style: none; font-size: 12px; line-height: 1.55; max-height: 260px; overflow-y: auto; background: var(--bg-secondary); border-radius: var(--radius-md); padding: 8px 12px; }
+  .script-list li { padding: 4px 0 4px 22px; position: relative; color: var(--text-tertiary); border-bottom: 0.5px solid var(--border-light); overflow-wrap: anywhere; }
+  .script-list li:last-child { border-bottom: none; }
+  .script-list li::before { position: absolute; left: 2px; content: '○'; }
+  .script-list li.done { color: var(--text-secondary); }
+  .script-list li.done::before { content: '✓'; color: var(--green); }
+  .script-list li.cur { color: var(--text-primary); font-weight: 500; }
+  .script-list li.cur::before { content: '▶'; color: var(--blue); }
+
+  .chart-wrap { position: relative; width: 100%; height: 280px; }
+  .chart-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+  .chart-grid > div { min-width: 0; }
+  @media (max-width: 860px) { .chart-grid { grid-template-columns: minmax(0, 1fr); } }
+  .chart-caption { font-size: 11px; color: var(--text-tertiary); margin-top: 6px; line-height: 1.5; }
+
+  /* Event log */
+  .log-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .log-head .section-title { margin-bottom: 0; }
+  .event-log { background: var(--bg-secondary); border-radius: var(--radius-md); padding: 10px 14px; height: 240px; overflow-y: auto; font-size: 12px; }
+  .event-log .ev { padding: 3px 0; border-bottom: 0.5px solid var(--border-light); color: var(--text-secondary); overflow-wrap: anywhere; }
+  .event-log .ev:last-child { border-bottom: none; }
+  .ev-t      { color: var(--text-tertiary); margin-right: 6px; }
+  .ev.learn  { color: #1D9E75; }
+  .ev.move   { color: #BA7517; font-weight: 500; }
+  .ev.fwd    { color: #378ADD; }
+  .ev.flood  { color: #BA7517; }
+  .ev.filter { color: #7F77DD; }
+  .ev.expire { color: var(--text-tertiary); font-style: italic; }
+  .ev.bad    { color: #D85A30; font-weight: 500; }
+  .ev.ok     { color: #1D9E75; font-weight: 500; }
+  .ev.host   { color: var(--text-primary); }
+  .ev.script { color: var(--text-primary); font-weight: 500; background: var(--bg-tertiary); padding-left: 6px; border-radius: 4px; }
+  .ev.info   { color: var(--text-tertiary); }
+
+  .tag { display: inline-block; font-size: 10px; padding: 1px 7px; border-radius: 4px; margin-left: 6px; vertical-align: middle; font-weight: 500; }
+  .tag-ieee   { background: #EEEDFE; color: #3C3489; }
+  .tag-cisco  { background: #E1F5EE; color: #0F6E56; }
+  .tag-sec    { background: #FBE6DE; color: #8A2E12; }
+  .tag-didact { background: #E6F1FB; color: #185FA5; }
+  @media (prefers-color-scheme: dark) {
+    .tag-ieee   { background: #3C3489; color: #CECBF6; }
+    .tag-cisco  { background: #085041; color: #9FE1CB; }
+    .tag-sec    { background: #6E2A14; color: #F6C7B5; }
+    .tag-didact { background: #0C447C; color: #B5D4F4; }
+  }
+
+  footer { text-align: center; font-size: 11px; color: var(--text-tertiary); margin-top: 1.5rem; padding-bottom: 2rem; }
+</style>
+<style id="bb-css">
+.bb-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px max(16px,env(safe-area-inset-left,0px));background:#0f141b;color:#e6ebf1;
+  font:500 13px/1.3 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;position:relative;z-index:1000}
+.bb-bar a{color:inherit;text-decoration:none}.bb-home{font-weight:700;letter-spacing:.01em}.bb-home b{color:#f0b03a}
+.bb-sep,.bb-cat,.bb-ver{color:#9aa6b4}.bb-grow{flex:1}.bb-ver{font:12px ui-monospace,Menlo,Consolas,monospace}
+.bb-btn{border:1px solid #f0b03a;color:#f0b03a!important;padding:4px 11px;border-radius:6px;font-weight:600}
+.bb-btn:hover{background:#f0b03a;color:#0f141b!important}
+.bb-foot{text-align:center;font:12px/1.6 "IBM Plex Sans",system-ui,sans-serif;color:#7d8896;padding:18px 16px 30px}
+.bb-foot a{color:inherit}
+</style>
+</head>
+<body>
+<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores">Bits&amp;Bytes · B&amp;B<b>Lab</b></a><span class="bb-sep">/</span><span class="bb-cat">Redes de Computadores</span><span class="bb-grow"></span><span class="bb-ver">v1.0.0</span><a class="bb-btn" href="documentacao.html" target="_blank" rel="noopener">Documentação</a></nav>
+<div class="container">
+
+  <header>
+    <h1>Switch Ethernet — Aprendizado de MAC e Tabela CAM</h1>
+    <p>Simulador interativo · dois switches em estrela estendida · aprendizado pelo MAC de origem · encaminhar × filtrar × inundar · aging time · ARP · mobilidade de host · hub × switch · estouro da CAM e port security</p>
+  </header>
+
+  <!-- Profiles -->
+  <div class="section">
+    <div class="section-title">cenário — perfil de simulação</div>
+    <div class="profile-row" id="profile-row"></div>
+    <div class="profile-desc" id="profile-desc"></div>
+  </div>
+
+  <!-- Parameters -->
+  <div class="section">
+    <div class="section-title">tabela CAM — tempo de vida e capacidade</div>
+    <div class="params-grid" id="grid-cam"></div>
+
+    <div class="section-title spaced">equipamentos e segurança</div>
+    <div class="params-grid" id="grid-dev"></div>
+
+    <div class="param-context">
+      <b>Como o switch decide?</b> Para cada quadro que chega numa porta P, o switch faz duas consultas independentes:
+      com o <b>MAC de ORIGEM</b> ele <b>aprende</b> (grava "esse MAC está atrás da porta P" na tabela CAM) e com o
+      <b>MAC de DESTINO</b> ele <b>decide</b> para onde mandar: <b>encaminha</b> só para a porta registrada, <b>filtra</b>
+      (descarta) se o destino está atrás da própria porta P, ou <b>inunda</b> todas as portas menos P se o destino é
+      desconhecido, broadcast ou multicast. Ninguém configura a tabela: ela se preenche sozinha com o tráfego e cada entrada
+      expira depois do <b>aging time</b> sem ver aquele MAC como origem. A transmissão de um quadro dura microssegundos; a
+      animação é desacelerada e o <b>relógio da CAM só anda quando a rede está ociosa</b>.
+    </div>
+  </div>
+
+  <!-- Metrics -->
+  <div class="section">
+    <div class="section-title">estado atual</div>
+    <div class="metrics-row">
+      <div class="metric c-gray"><span class="m-label">relógio da CAM</span><span class="m-val" id="m-clock">0 s</span><span class="m-sub" id="m-clock-sub">—</span></div>
+      <div class="metric c-blue"><span class="m-label">quadros enviados</span><span class="m-val" id="m-orig">0</span><span class="m-sub" id="m-orig-sub">pelos hosts</span></div>
+      <div class="metric c-gray"><span class="m-label">transmissões em enlaces</span><span class="m-val" id="m-copies">0</span><span class="m-sub" id="m-copies-sub">cópias de quadros</span></div>
+      <div class="metric c-green"><span class="m-label">eficiência</span><span class="m-val" id="m-eff">—</span><span class="m-sub">necessárias / total</span></div>
+      <div class="metric c-red"><span class="m-label">entregas indevidas</span><span class="m-val" id="m-wrong">0</span><span class="m-sub" id="m-wrong-sub">unicast em host errado</span></div>
+      <div class="metric c-blue"><span class="m-label">encaminhamentos</span><span class="m-val" id="m-fwd">0</span><span class="m-sub">destino conhecido</span></div>
+      <div class="metric c-amber"><span class="m-label">inundações</span><span class="m-val" id="m-flood">0</span><span class="m-sub" id="m-flood-sub">—</span></div>
+      <div class="metric c-purple"><span class="m-label">filtrados</span><span class="m-val" id="m-filter">0</span><span class="m-sub" id="m-filter-sub">destino na porta de entrada</span></div>
+      <div class="metric c-green"><span class="m-label">CAM SW1</span><span class="m-val" id="m-cam1">0</span><span class="m-sub" id="m-cam1-sub">—</span></div>
+      <div class="metric c-green"><span class="m-label">CAM SW2</span><span class="m-val" id="m-cam2">0</span><span class="m-sub" id="m-cam2-sub">—</span></div>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="section">
+    <div class="section-title">controles</div>
+    <div class="btn-row">
+      <button class="btn-auto"  id="btn-play">Iniciar ▶</button>
+      <button class="btn-step"  id="btn-step">Próximo passo ⏭</button>
+      <button class="btn-step"  id="btn-end">Executar roteiro até o fim ⏩</button>
+      <button class="btn-reset" id="btn-reset">↺ Reiniciar</button>
+    </div>
+    <div class="speed-row">
+      <label>velocidade</label>
+      <input type="range" min="0" max="9" value="4" id="speed-slider" step="1">
+      <span class="speed-val" id="speed-out"></span>
+    </div>
+    <div class="pending-note" id="pending-note">⚠ PC-X (atacante) só entra ou sai da topologia em ↺ Reiniciar.</div>
+
+    <div class="sub-title">enviar quadro — também dá para clicar num host (origem) e depois em outro (destino)</div>
+    <div class="send-grid">
+      <div><label>origem</label><select id="s-src"></select></div>
+      <div><label>destino</label><select id="s-dst"></select></div>
+      <div><label>tipo</label>
+        <select id="s-kind">
+          <option value="data">quadro de dados (ARP já resolvido)</option>
+          <option value="ping">ping (ARP + ICMP)</option>
+          <option value="garp">ARP gratuito (broadcast)</option>
+        </select>
+      </div>
+      <div><button class="btn-step" id="btn-send">Enviar ▶</button></div>
+    </div>
+
+    <div class="sub-title">mudanças na rede</div>
+    <div class="send-grid">
+      <div><label>mover host</label><select id="m-host"></select></div>
+      <div><label>para a porta</label><select id="m-port"></select></div>
+      <div><button class="btn-triple" id="btn-move">Mover cabo ⇄</button></div>
+      <div><button class="btn-reset" id="btn-clock">Relógio +30 s ⏱</button></div>
+    </div>
+    <div class="btn-row" style="margin-top:10px">
+      <button class="btn-reset small" id="btn-clear1">SW1# clear mac address-table dynamic</button>
+      <button class="btn-reset small" id="btn-clear2">SW2# clear mac address-table dynamic</button>
+      <button class="btn-reset small" id="btn-cleararp">limpar caches ARP dos hosts</button>
+      <button class="btn-loss small"  id="btn-attack">PC-X: ataque MAC flooding (24 quadros)</button>
+    </div>
+  </div>
+
+  <!-- Topology -->
+  <div class="section">
+    <div class="section-title">topologia — estrela estendida com dois switches</div>
+    <div class="banner" id="banner"></div>
+    <div class="canvas-scroll"><canvas id="topo-canvas"></canvas></div>
+    <div class="legend">
+      <span><i style="background:var(--slate)"></i>saindo do host</span>
+      <span><i style="background:var(--blue)"></i>encaminhado (destino conhecido)</span>
+      <span><i style="background:var(--amber)"></i>inundado (unicast desconhecido)</span>
+      <span><i style="background:var(--purple)"></i>broadcast / multicast</span>
+      <span><i style="background:var(--gray)"></i>repetido pelo hub</span>
+      <span><i style="background:var(--red)"></i>atacante</span>
+    </div>
+    <div class="canvas-info" id="topo-info">Passe o mouse sobre um host para ver o cache ARP, ou sobre um quadro para ver os endereços. ✓ = host aceitou · ✕ = placa de rede descartou (não era para ele) · ⚠ = capturado em modo promíscuo.</div>
+  </div>
+
+  <!-- Decisions -->
+  <div class="section">
+    <div class="section-title">o que cada switch fez com o último quadro — algoritmo de bridge transparente (IEEE 802.1D)</div>
+    <div class="dec-grid">
+      <div class="dec-card" id="dec-SW1"></div>
+      <div class="dec-card" id="dec-SW2"></div>
+    </div>
+  </div>
+
+  <!-- CAM tables -->
+  <div class="section">
+    <div class="section-title">tabelas CAM — como aparecem no terminal do switch</div>
+    <div class="cam-grid">
+      <div class="term" id="cam-SW1"></div>
+      <div class="term" id="cam-SW2"></div>
+    </div>
+    <div class="canvas-info">Verde = entrada nova · âmbar = MAC mudou de porta · azul claro = idade zerada · contorno = entrada consultada para encaminhar. A coluna <b>Idade</b> não existe no <code>show mac address-table</code> do IOS (o NX-OS mostra); está aqui para ver o aging time agindo.</div>
+  </div>
+
+  <!-- Script -->
+  <div class="section">
+    <div class="section-title">roteiro do cenário</div>
+    <ol class="script-list" id="script-list"></ol>
+  </div>
+
+  <!-- Hosts -->
+  <div class="section">
+    <div class="section-title">hosts — endereços, cache ARP e quem os conhece</div>
+    <div class="tbl-scroll">
+      <table class="info-table hosts-table">
+        <thead><tr><th>Host</th><th>IP</th><th>MAC</th><th>Conectado em</th><th>SW1 sabe?</th><th>SW2 sabe?</th><th>Cache ARP</th></tr></thead>
+        <tbody id="hosts-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="section">
+    <div class="section-title">gráficos</div>
+    <div class="chart-grid">
+      <div>
+        <div class="chart-wrap"><canvas id="chart-cam"></canvas></div>
+        <div class="chart-caption">Entradas na CAM de cada switch depois de cada quadro. Sobe com o aprendizado, cai com o aging time, com <code>clear</code> ou com link down.</div>
+      </div>
+      <div>
+        <div class="chart-wrap"><canvas id="chart-cost"></canvas></div>
+        <div class="chart-caption">Custo de cada quadro em transmissões nos enlaces: <b>necessárias</b> (o caminho até o destino) e <b>extras</b> (cópias da inundação). Com a CAM aprendida, as extras somem.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Log -->
+  <div class="section">
+    <div class="log-head">
+      <div class="section-title">log de eventos</div>
+      <label class="chk" style="margin-top:0"><input type="checkbox" id="chk-verbose"> mostrar cada recepção nos hosts</label>
+    </div>
+    <div class="event-log" id="event-log"></div>
+  </div>
+
+  <!-- Reference -->
+  <div class="section">
+    <div class="section-title">referência — conceitos</div>
+    <table class="info-table ref-table">
+      <thead><tr><th>Conceito</th><th>Significado</th></tr></thead>
+      <tbody>
+        <tr><td>Quadro Ethernet II <span class="tag tag-ieee">IEEE 802.3</span></td><td>Preâmbulo + SFD (8 B, só na camada física) · <b>Destino</b> (6 B) · <b>Origem</b> (6 B) · Tipo (2 B: 0x0800 IPv4, 0x0806 ARP, 0x86DD IPv6) · Dados (46–1500 B) · FCS (4 B, CRC-32). O destino vem <b>primeiro</b> para o switch poder decidir cedo (cut-through).</td></tr>
+        <tr><td>Endereço MAC</td><td>48 bits. Os 3 primeiros bytes são o <b>OUI</b> do fabricante. Bit menos significativo do 1º byte = <b>I/G</b> (1 = grupo: multicast/broadcast). O bit seguinte = <b>U/L</b> (1 = administrado localmente). Broadcast = FF:FF:FF:FF:FF:FF.</td></tr>
+        <tr><td>Tabela CAM / MAC address table</td><td>Tabela MAC → porta (+ VLAN e idade) mantida em <b>memória endereçável por conteúdo</b>: a busca pelo MAC é feita em hardware, em tempo constante, na velocidade da linha.</td></tr>
+        <tr><td>Aprendizado (backward learning) <span class="tag tag-ieee">802.1D §8.7</span></td><td>Feito só com o <b>MAC de origem</b>: "se o quadro veio de X pela porta P, então para chegar a X eu mando pela porta P". Um MAC de grupo nunca é aprendido como origem.</td></tr>
+        <tr><td>Encaminhar (forward)</td><td>Destino unicast conhecido numa porta diferente da de entrada: o quadro sai <b>só</b> por essa porta.</td></tr>
+        <tr><td>Filtrar (filter)</td><td>Destino conhecido na <b>mesma porta</b> por onde o quadro entrou (ex.: atrás de um hub ou de outro switch): o quadro é descartado — o destino já o recebeu no seu segmento.</td></tr>
+        <tr><td>Inundar (flood)</td><td>Destino unicast <b>desconhecido</b>, broadcast ou multicast (sem IGMP snooping): o quadro sai por <b>todas as portas menos a de entrada</b>.</td></tr>
+        <tr><td>Aging time <span class="tag tag-cisco">Cisco: 300 s</span></td><td>Uma entrada some se o MAC não aparecer como <b>origem</b> durante esse tempo (<code>mac address-table aging-time</code>). Receber quadros como destino não renova a entrada. 802.1D recomenda 300 s (faixa 10 s – 1.000.000 s).</td></tr>
+        <tr><td>Link down</td><td>Quando uma porta cai, o switch apaga na hora as entradas aprendidas nela. Os <b>outros</b> switches não ficam sabendo e mantêm entradas velhas até o aging time ou até o host transmitir.</td></tr>
+        <tr><td>Estrela estendida</td><td>Switches de acesso ligados entre si (ou a um switch central). A porta de <b>uplink</b> aprende <b>vários MACs</b>: todos os hosts que estão do outro lado.</td></tr>
+        <tr><td>Hub (camada 1)</td><td>Repete o sinal em todas as portas, sem ler endereços e sem tabela. Todas as portas formam <b>um domínio de colisão</b> (half-duplex, CSMA/CD).</td></tr>
+        <tr><td>Domínio de colisão × broadcast</td><td>Cada porta de switch é um domínio de colisão separado. Todos os hosts dos dois switches estão no <b>mesmo domínio de broadcast</b>: só VLANs ou um roteador separam broadcasts.</td></tr>
+        <tr><td>ARP <span class="tag tag-ieee">RFC 826</span></td><td>Descobre o MAC a partir do IP. O <b>Request</b> vai em broadcast (e ensina a origem a todos os switches); o <b>Reply</b> volta em unicast. O ARP gratuito anuncia o próprio IP/MAC e é usado após migração de VM.</td></tr>
+        <tr><td>Estouro da CAM (MAC flooding) <span class="tag tag-sec">segurança</span></td><td>Um atacante (ex.: <code>macof</code>) gera milhares de MACs de origem falsos e enche a CAM. O switch não aprende mais ninguém e passa a inundar o tráfego legítimo, que o atacante captura em modo promíscuo.</td></tr>
+        <tr><td>Port security <span class="tag tag-cisco">Cisco</span></td><td><code>switchport port-security maximum N</code>: limita os MACs aprendidos por porta de acesso. Em <code>violation restrict</code> o switch descarta quadros de MACs excedentes e registra a violação; em <code>shutdown</code> (padrão) desativa a porta.</td></tr>
+        <tr><td>Loops e STP <span class="tag tag-ieee">802.1D / 802.1w</span></td><td>Aqui há um único caminho entre os switches. Com um enlace redundante sem Spanning Tree, broadcasts circulariam para sempre e as CAMs ficariam "pulando" (MAC flapping). O STP bloqueia portas para manter uma árvore.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script id="engine">
+// ==== ENGINE START ====
+'use strict';
+const HOP_MS     = 1000;   // duração visual de um salto (enlace) com velocidade 1×
+const PROC_MS    = 350;    // tempo visual que um host leva para responder (ARP / ICMP)
+const ATTACK_GAP = 170;    // intervalo visual entre quadros do ataque
+const BCAST = 'FF:FF:FF:FF:FF:FF';
+const MCAST = '01:00:5E:01:01:01';
+const MCAST_MEMBERS = ['B', 'D', 'F'];
+const ACCESS_PORTS = ['Fa0/1', 'Fa0/2', 'Fa0/3', 'Fa0/4'];
+const UPLINK = 'Gi0/1';
+const SW_IDS = ['SW1', 'SW2'];
+const HOST_DEFS = [
+  { id: 'A', name: 'PC-A', mac: '00:1A:2B:00:00:0A', ip: '192.168.1.10', sw: 'SW1', port: 'Fa0/1' },
+  { id: 'B', name: 'PC-B', mac: '00:1A:2B:00:00:0B', ip: '192.168.1.11', sw: 'SW1', port: 'Fa0/2' },
+  { id: 'C', name: 'PC-C', mac: '00:1A:2B:00:00:0C', ip: '192.168.1.12', sw: 'SW1', port: 'Fa0/3' },
+  { id: 'D', name: 'PC-D', mac: '00:1A:2B:00:00:0D', ip: '192.168.1.20', sw: 'SW2', port: 'Fa0/1' },
+  { id: 'E', name: 'PC-E', mac: '00:1A:2B:00:00:0E', ip: '192.168.1.21', sw: 'SW2', port: 'Fa0/2' },
+  { id: 'F', name: 'PC-F', mac: '00:1A:2B:00:00:0F', ip: '192.168.1.22', sw: 'SW2', port: 'Fa0/3' },
+];
+const ATTACKER_DEF = { id: 'X', name: 'PC-X', mac: '00:1A:2B:00:00:66', ip: '192.168.1.66', sw: 'SW1', port: 'Fa0/4', promisc: true, attacker: true };
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const isGroup = mac => (parseInt(mac.slice(0, 2), 16) & 1) === 1;
+function fmtMac(mac, fmt) {
+  const h = mac.replace(/[:\-.]/g, '').toLowerCase();
+  if (fmt === 'cisco') return h.slice(0, 4) + '.' + h.slice(4, 8) + '.' + h.slice(8);
+  if (fmt === 'ieee') return mac.toUpperCase().replace(/:/g, '-');
+  return mac.toUpperCase();
+}
+function fmtS(s) {
+  if (!isFinite(s)) return '∞';
+  return (Math.round(s * 10) / 10).toFixed(1).replace('.', ',') + ' s';
+}
+
+class Net {
+  constructor(cfg, script) {
+    this.cfg = cfg;
+    this.rng = mulberry32((cfg.seed || 1) * 7919 + 13);
+    this.vt = 0;          // tempo visual (ms) — só a animação
+    this.clock = 0;       // relógio da CAM (s)
+    this.hosts = {};
+    const defs = HOST_DEFS.slice();
+    if (cfg.atacante) defs.push(ATTACKER_DEF);
+    for (const d of defs) this.hosts[d.id] = { ...d, home: { sw: d.sw, port: d.port }, arp: new Map(), pending: [], badge: null };
+    this.cam = { SW1: new Map(), SW2: new Map() };
+    this.secViol = { SW1: {}, SW2: {} };
+    this.hops = [];
+    this.timers = [];
+    this.pings = [];
+    this.frames = [];
+    this.fseq = 0;
+    this.hseq = 0;
+    this.decisions = { SW1: null, SW2: null };
+    this.portBlink = {};
+    this.logs = [];
+    this.script = script || [];
+    this.si = 0;
+    this.waitTarget = null;
+    this.scriptDoneLogged = false;
+    this.nextAuto = null;
+    this.camFullWarned = { SW1: false, SW2: false };
+    this.stats = {
+      orig: 0, attackFrames: 0, copies: 0, need: 0, forward: 0, floodU: 0, floodG: 0, filter: 0,
+      wrong: 0, sniffed: 0, learned: 0, moves: 0, expired: 0, notLearned: 0, secDrop: 0, hubRep: 0,
+      pingOk: 0, pingFail: 0, lostNoHost: 0,
+    };
+    this.version = 0;    // muda a cada alteração de estado (para a UI)
+  }
+
+  /* ---------- utilidades ---------- */
+  log(cls, text, routine = false) {
+    this.logs.push({ clock: this.clock, cls, text, routine });
+    this.version++;
+  }
+  hostList() { return Object.values(this.hosts); }
+  hostAt(sw, port) { return this.hostList().find(h => h.sw === sw && h.port === port) || null; }
+  hostByMac(mac) { return this.hostList().find(h => h.mac === mac) || null; }
+  hostByIp(ip) { return this.hostList().find(h => h.ip === ip) || null; }
+  nameOf(mac) {
+    if (mac === BCAST) return 'broadcast';
+    if (mac === MCAST) return 'multicast';
+    const h = this.hostByMac(mac);
+    return h ? h.name : fmtMac(mac, this.cfg.fmt);
+  }
+  shortOf(mac) {
+    if (mac === BCAST) return '*';
+    if (mac === MCAST) return 'grp';
+    const h = this.hostByMac(mac);
+    return h ? h.id : '?';
+  }
+  m(mac) { return fmtMac(mac, this.cfg.fmt); }
+  connectedPorts(sw) {
+    const out = [];
+    for (const p of ACCESS_PORTS) if (this.hostAt(sw, p)) out.push(p);
+    out.push(UPLINK);
+    return out;
+  }
+  freePorts() {
+    const out = [];
+    for (const sw of SW_IDS) for (const p of ACCESS_PORTS) if (!this.hostAt(sw, p)) out.push({ sw, port: p });
+    return out;
+  }
+  busy() { return this.hops.length > 0 || this.timers.length > 0; }
+  scriptDone() { return this.si >= this.script.length && this.waitTarget === null; }
+  nextT() {
+    let t = Infinity;
+    for (const h of this.hops) if (h.t1 < t) t = h.t1;
+    for (const x of this.timers) if (x.t < t) t = x.t;
+    return t;
+  }
+  pathLen(src, dst) {
+    if (!src || !dst) return 0;
+    return src.sw === dst.sw ? 2 : 3;
+  }
+
+  /* ---------- relógio e aging ---------- */
+  addClock(s) {
+    if (s <= 0) return;
+    this.clock += s;
+    this.ageOut();
+    this.version++;
+  }
+  ageOut() {
+    for (const sw of SW_IDS) {
+      const cam = this.cam[sw];
+      for (const [mac, e] of [...cam]) {
+        if (this.clock - e.t >= this.cfg.aging - 1e-9) {
+          cam.delete(mac);
+          this.stats.expired++;
+          this.log('expire', `${sw}: entrada ${this.who(mac)} em ${e.port} expirou — ${this.cfg.aging} s sem ver esse MAC como origem.`);
+          this.touchCam();
+        }
+      }
+    }
+  }
+  // fr: quadro cujo processamento mudou a CAM (para o gráfico "CAM após cada quadro")
+  touchCam(fr) {
+    if (fr) fr.camAfter = [this.cam.SW1.size, this.cam.SW2.size];
+    this.version++;
+  }
+  who(mac) {
+    const h = this.hostByMac(mac);
+    return h ? `${this.m(mac)} (${h.name})` : this.m(mac);
+  }
+
+  /* ---------- eventos visuais ---------- */
+  addHop(fr, from, to, color) {
+    const hop = { id: ++this.hseq, fr, from, to, color, t0: this.vt, t1: this.vt + HOP_MS };
+    this.hops.push(hop);
+    fr.copies++;
+    if (!fr.attack) this.stats.copies++;
+    const blinkSw = from.side === 'sw' ? from : null;
+    if (blinkSw) this.portBlink[blinkSw.sw + '|' + blinkSw.port] = this.vt + HOP_MS * 0.5;
+    this.version++;
+    return hop;
+  }
+  addTimer(dt, fn) { this.timers.push({ t: this.vt + dt, fn }); }
+
+  advance(dms) {
+    const target = this.vt + dms;
+    let guard = 0;
+    while (guard++ < 10000) {
+      const t = this.nextT();
+      if (t <= target) { this.vt = Math.max(this.vt, t); this.processDue(); }
+      else break;
+    }
+    this.vt = target;
+  }
+  processDue() {
+    const eps = 1e-6;
+    const due = this.hops.filter(h => h.t1 <= this.vt + eps).sort((a, b) => a.t1 - b.t1 || a.id - b.id);
+    if (due.length) this.hops = this.hops.filter(h => h.t1 > this.vt + eps);
+    for (const h of due) this.arrive(h);
+    const tdue = this.timers.filter(x => x.t <= this.vt + eps).sort((a, b) => a.t - b.t);
+    if (tdue.length) this.timers = this.timers.filter(x => x.t > this.vt + eps);
+    for (const x of tdue) x.fn();
+    this.version++;
+  }
+  arrive(hop) {
+    const to = hop.to;
+    if (to.side === 'sw') {
+      this.portBlink[to.sw + '|' + to.port] = this.vt + HOP_MS * 0.5;
+      this.swReceive(to.sw, to.port, hop.fr);
+    } else {
+      const h = this.hostAt(to.sw, to.port);
+      if (!h) {
+        this.stats.lostNoHost++;
+        this.log('bad', `Quadro #${hop.fr.n} saiu por ${to.sw} ${to.port}, mas não há mais nada conectado nessa porta — perdido.`);
+        return;
+      }
+      this.hostReceive(h, hop.fr);
+    }
+  }
+
+  /* ---------- passo a passo ---------- */
+  // Um passo: se há quadros em trânsito, avança até a próxima chegada;
+  // senão executa o próximo item do roteiro.
+  step() {
+    if (this.busy()) {
+      // avança até a próxima chegada de quadro (timers no caminho são executados)
+      let t = Infinity;
+      for (const h of this.hops) if (h.t1 < t) t = h.t1;
+      if (t === Infinity) t = this.nextT();
+      this.advance(Math.max(0, t - this.vt));
+      return 'event';
+    }
+    this.flushPings();
+    if (this.waitTarget !== null) {
+      this.addClock(this.waitTarget - this.clock);
+      this.waitTarget = null;
+      return 'wait';
+    }
+    if (this.si < this.script.length) {
+      this.execNext();
+      if (this.waitTarget !== null) { this.addClock(this.waitTarget - this.clock); this.waitTarget = null; }
+      return 'script';
+    }
+    if (!this.scriptDoneLogged) {
+      this.scriptDoneLogged = true;
+      this.log('info', this.script.length ? 'Roteiro concluído. Continue enviando quadros pelo painel ou clicando nos hosts.' : 'Rede ociosa. Envie quadros pelo painel ou clicando nos hosts.');
+    }
+    return 'idle';
+  }
+  runToEnd() {
+    let guard = 0;
+    while (guard++ < 200000) {
+      if (!this.busy() && this.scriptDone()) { this.flushPings(); break; }
+      this.step();
+    }
+  }
+  // Chamado pela UI quando a rede está ociosa e a simulação está rodando.
+  idle(dtReal, accel) {
+    this.flushPings();
+    if (this.waitTarget !== null) {
+      const rate = Math.max(accel, 25);
+      const adv = Math.min(this.waitTarget - this.clock, rate * dtReal / 1000);
+      this.addClock(adv);
+      if (this.clock >= this.waitTarget - 1e-9) { this.clock = this.waitTarget; this.waitTarget = null; return 'waited'; }
+      return 'waiting';
+    }
+    if (this.si < this.script.length) { this.execNext(); return 'script'; }
+    if (accel > 0) {
+      this.addClock(accel * dtReal / 1000);
+      if (this.cfg.auto) {
+        if (this.nextAuto === null) this.nextAuto = this.clock + 2 + this.rng() * 5;
+        if (this.clock >= this.nextAuto) { this.nextAuto = null; this.randomTraffic(); return 'auto'; }
+      }
+    }
+    if (!this.scriptDoneLogged && this.script.length) {
+      this.scriptDoneLogged = true;
+      this.log('info', 'Roteiro concluído. Continue enviando quadros pelo painel ou clicando nos hosts.');
+    }
+    return 'free';
+  }
+  randomTraffic() {
+    const hs = this.hostList().filter(h => !h.attacker);
+    const a = hs[Math.floor(this.rng() * hs.length)];
+    let b = a;
+    while (b === a) b = hs[Math.floor(this.rng() * hs.length)];
+    this.sendData(a.id, b.id, '(tráfego automático)');
+  }
+  execNext() {
+    const it = this.script[this.si++];
+    if (it.msg) this.log('script', `Roteiro ${this.si}/${this.script.length}: ${it.msg}`);
+    switch (it.op) {
+      case 'send':   this.sendData(it.from, it.to); break;
+      case 'ping':   this.ping(it.from, it.to); break;
+      case 'garp':   this.garp(it.from); break;
+      case 'wait':   this.waitTarget = this.clock + it.s; break;
+      case 'move':   this.move(it.host, it.sw, it.port); break;
+      case 'clear':  this.clearCam(it.sw); break;
+      case 'attack': this.attack(it.n); break;
+      case 'note':   break;
+    }
+    this.version++;
+  }
+
+  /* ---------- origem dos quadros ---------- */
+  newFrame(h, dst, kind, extra = {}) {
+    const fr = {
+      n: ++this.fseq, src: h.mac, dst, kind, origin: h.id, attack: !!extra.attack,
+      etype: kind.startsWith('arp') || kind === 'garp' ? 0x0806 : 0x0800,
+      copies: 0, need: 0, wrong: 0, delivered: false, clock: this.clock,
+      camAfter: [this.cam.SW1.size, this.cam.SW2.size], ...extra,
+    };
+    if (!fr.attack) {
+      const d = isGroup(dst) ? null : this.hostByMac(dst);
+      fr.need = isGroup(dst) ? null : this.pathLen(h, d);
+      this.stats.orig++;
+    } else this.stats.attackFrames++;
+    this.frames.push(fr);
+    return fr;
+  }
+  emit(h, fr) {
+    this.addHop(fr, { sw: h.sw, port: h.port, side: 'host' }, { sw: h.sw, port: h.port, side: 'sw' }, fr.attack ? 'attack' : 'tx');
+  }
+  sendData(srcId, dstId, note = '') {
+    const h = this.hosts[srcId];
+    if (!h) return;
+    let dst;
+    if (dstId === 'bcast') dst = BCAST;
+    else if (dstId === 'mcast') dst = MCAST;
+    else { const d = this.hosts[dstId]; if (!d || d === h) return; dst = d.mac; }
+    const fr = this.newFrame(h, dst, 'data');
+    this.log('host', `${h.name} envia quadro #${fr.n}: origem ${this.m(h.mac)} → destino ${this.m(dst)} (${this.nameOf(dst)}) ${note}`.trim());
+    this.emit(h, fr);
+  }
+  sendIp(h, ip, kind, ping) {
+    const mac = h.arp.get(ip);
+    if (!mac) {
+      h.pending.push({ ip, kind, ping });
+      if (!h.pending.some(p => p.ip === ip && p.arpSent)) {
+        h.pending[h.pending.length - 1].arpSent = true;
+        const fr = this.newFrame(h, BCAST, 'arp-req', { sip: h.ip, tip: ip });
+        this.log('host', `${h.name} não tem ${ip} no cache ARP → ARP Request #${fr.n} em broadcast: "quem tem ${ip}? responda para ${h.ip}"`);
+        this.emit(h, fr);
+      }
+      return;
+    }
+    const fr = this.newFrame(h, mac, kind, { sip: h.ip, tip: ip, ping });
+    this.log('host', `${h.name} envia ${kind === 'icmp-req' ? 'ICMP Echo Request' : 'ICMP Echo Reply'} #${fr.n} para ${ip} (MAC ${this.m(mac)}, do cache ARP)`);
+    this.emit(h, fr);
+  }
+  ping(srcId, dstId) {
+    const h = this.hosts[srcId], d = this.hosts[dstId];
+    if (!h || !d || h === d) return;
+    const p = { from: h.id, to: d.id, ip: d.ip, done: false };
+    this.pings.push(p);
+    this.log('host', `${h.name}> ping ${d.ip}`);
+    this.sendIp(h, d.ip, 'icmp-req', p);
+  }
+  garp(srcId) {
+    const h = this.hosts[srcId];
+    if (!h) return;
+    const fr = this.newFrame(h, BCAST, 'garp', { sip: h.ip, tip: h.ip });
+    this.log('host', `${h.name} envia ARP gratuito #${fr.n} em broadcast: "${h.ip} está em ${this.m(h.mac)}"`);
+    this.emit(h, fr);
+  }
+  attack(n) {
+    const x = this.hostList().find(h => h.attacker);
+    if (!x) { this.log('info', 'PC-X (atacante) não está conectado. Marque "PC-X conectado" e reinicie.'); return; }
+    this.log('bad', `${x.name} inicia MAC flooding: ${n} quadros com MAC de origem aleatório (e destino aleatório) pela porta ${x.sw} ${x.port}.`);
+    const rnd = () => Math.floor(this.rng() * 256).toString(16).padStart(2, '0').toUpperCase();
+    for (let i = 0; i < n; i++) {
+      this.addTimer(i * ATTACK_GAP, () => {
+        if (this.hosts[x.id].sw !== x.sw) return;
+        const b0 = ((Math.floor(this.rng() * 64) << 2) | 2).toString(16).padStart(2, '0').toUpperCase(); // unicast, administrado localmente
+        const src = [b0, rnd(), rnd(), rnd(), rnd(), rnd()].join(':');
+        const d0 = ((Math.floor(this.rng() * 64) << 2) | 2).toString(16).padStart(2, '0').toUpperCase();
+        const dst = [d0, rnd(), rnd(), rnd(), rnd(), rnd()].join(':');
+        const fr = this.newFrame(x, dst, 'data', { attack: true });
+        fr.src = src;
+        this.emit(x, fr);
+      });
+    }
+  }
+  flushPings() {
+    for (const p of this.pings) {
+      if (p.done) continue;
+      p.done = true;
+      this.stats.pingFail++;
+      const h = this.hosts[p.from];
+      this.log('bad', `${h ? h.name : '?'}> ping ${p.ip}: sem resposta (esgotado o tempo limite).`);
+    }
+    this.pings = [];
+    for (const h of this.hostList()) h.pending = [];
+  }
+
+  /* ---------- mudanças de topologia ---------- */
+  move(id, sw, port) {
+    const h = this.hosts[id];
+    if (!h || this.hostAt(sw, port)) return false;
+    const old = { sw: h.sw, port: h.port };
+    let flushed = 0;
+    if (this.cfg[old.sw.toLowerCase()] !== 'hub') {
+      for (const [mac, e] of [...this.cam[old.sw]]) if (e.port === old.port) { this.cam[old.sw].delete(mac); flushed++; }
+    }
+    h.sw = sw; h.port = port;
+    this.log('move', `Cabo de ${h.name} tirado de ${old.sw} ${old.port} e ligado em ${sw} ${port}. ` +
+      (flushed ? `${old.sw} detecta link down em ${old.port} e apaga ${flushed} entrada(s) dessa porta.` : `${old.sw} não tinha entradas em ${old.port}.`) +
+      ` Os outros switches não sabem de nada.`);
+    this.touchCam();
+    return true;
+  }
+  clearCam(sw) {
+    const n = this.cam[sw].size;
+    this.cam[sw].clear();
+    this.log('expire', `${sw}# clear mac address-table dynamic — ${n} entrada(s) apagada(s).`);
+    this.touchCam();
+  }
+  clearArp() {
+    for (const h of this.hostList()) h.arp.clear();
+    this.log('info', 'Caches ARP de todos os hosts apagados (arp -d *).');
+    this.version++;
+  }
+
+  /* ---------- switch ---------- */
+  swReceive(sw, port, fr) {
+    const mode = this.cfg[sw.toLowerCase()];
+    const ports = this.connectedPorts(sw);
+    const others = ports.filter(p => p !== port);
+    const dec = { sw, port, fr, n: fr.n, src: fr.src, dst: fr.dst, kind: fr.kind, etype: fr.etype, clock: this.clock,
+                  lines: ['rx'], learn: null, oldPort: null, act: null, out: [], hitMac: null };
+
+    if (mode === 'hub') {
+      dec.act = 'hub'; dec.out = others;
+      this.decisions[sw] = dec;
+      this.stats.hubRep++;
+      this.log('flood', `${sw} (hub) repete o quadro #${fr.n} em ${others.join(', ')} — sem ler endereços.`, fr.attack);
+      for (const p of others) this.sendOut(sw, p, fr, 'hub');
+      return;
+    }
+
+    const cam = this.cam[sw];
+    const src = fr.src;
+    // port security (só em portas de acesso)
+    if (this.cfg.psec && port !== UPLINK) {
+      const known = cam.get(src);
+      const count = [...cam.values()].filter(e => e.port === port).length;
+      if (!(known && known.port === port) && count >= this.cfg.psecMax) {
+        dec.lines.push('sec'); dec.act = 'secdrop'; dec.learn = 'sec';
+        this.decisions[sw] = dec;
+        this.stats.secDrop++;
+        const k = this.secViol[sw];
+        k[port] = (k[port] || 0) + 1;
+        this.log('bad', `${sw} ${port}: violação de port security (máximo ${this.cfg.psecMax} MAC). Quadro #${fr.n} de ${this.m(src)} descartado (modo restrict). Violações: ${k[port]}.`, k[port] > 1);
+        return;
+      }
+    }
+
+    // --- aprendizado pelo MAC de origem ---
+    const e = cam.get(src);
+    if (isGroup(src)) {
+      dec.learn = 'group';
+    } else if (!e) {
+      if (cam.size >= this.cfg.cap) {
+        dec.lines.push('learn-new', 'learn-full'); dec.learn = 'full';
+        this.stats.notLearned++;
+        const first = !this.camFullWarned[sw];
+        this.camFullWarned[sw] = true;
+        this.log('bad', `${sw}: CAM cheia (${cam.size}/${this.cfg.cap}) — não consegue aprender ${this.who(src)} em ${port}.`, !first && fr.attack);
+      } else {
+        cam.set(src, { port, t: this.clock, born: this.clock, flash: 'new', flashAt: this.vt });
+        dec.lines.push('learn-new'); dec.learn = 'new';
+        this.stats.learned++;
+        this.log('learn', `${sw} aprende: ${this.who(src)} está atrás da porta ${port}.`, fr.attack);
+        this.touchCam(fr);
+      }
+    } else if (e.port !== port) {
+      dec.lines.push('learn-move'); dec.learn = 'move'; dec.oldPort = e.port;
+      this.log('move', `${sw}: ${this.who(src)} mudou de ${e.port} para ${port} — entrada atualizada (MAC move).`);
+      e.port = port; e.t = this.clock; e.flash = 'move'; e.flashAt = this.vt;
+      this.stats.moves++;
+      this.touchCam(fr);
+    } else {
+      dec.lines.push('learn-refresh'); dec.learn = 'refresh';
+      e.t = this.clock; e.flash = 'ref'; e.flashAt = this.vt;
+      this.version++;
+    }
+
+    // --- encaminhamento pelo MAC de destino ---
+    const dst = fr.dst;
+    if (isGroup(dst)) {
+      dec.lines.push('dst-group'); dec.act = 'floodG'; dec.out = others;
+      this.stats.floodG++;
+      this.log('flood', `${sw}: destino ${dst === BCAST ? 'broadcast' : 'multicast'} → inunda o quadro #${fr.n} em ${others.join(', ')}.`, fr.attack);
+      for (const p of others) this.sendOut(sw, p, fr, 'group');
+    } else {
+      const d = cam.get(dst);
+      if (d) {
+        dec.lines.push('dst-known'); dec.hitMac = dst;
+        if (d.port === port) {
+          dec.lines.push('filter'); dec.act = 'filter';
+          this.stats.filter++;
+          this.log('filter', `${sw}: ${this.nameOf(dst)} está atrás de ${port}, a mesma porta de entrada → filtra (descarta) o quadro #${fr.n}.`);
+        } else {
+          dec.lines.push('forward'); dec.act = 'forward'; dec.out = [d.port];
+          this.stats.forward++;
+          this.log('fwd', `${sw}: ${this.nameOf(dst)} está em ${d.port} → encaminha o quadro #${fr.n} só por ${d.port}.`, fr.attack);
+          this.sendOut(sw, d.port, fr, 'fwd');
+        }
+      } else {
+        dec.lines.push('flood'); dec.act = 'floodU'; dec.out = others;
+        this.stats.floodU++;
+        this.log('flood', `${sw}: ${this.nameOf(dst)} não está na CAM → inunda o quadro #${fr.n} (unicast desconhecido) em ${others.join(', ')}.`, fr.attack);
+        for (const p of others) this.sendOut(sw, p, fr, 'flood');
+      }
+    }
+    this.decisions[sw] = dec;
+  }
+  sendOut(sw, port, fr, color) {
+    if (fr.attack) color = 'attack';
+    if (port === UPLINK) {
+      const other = sw === 'SW1' ? 'SW2' : 'SW1';
+      this.addHop(fr, { sw, port, side: 'sw' }, { sw: other, port: UPLINK, side: 'sw' }, color);
+    } else {
+      this.addHop(fr, { sw, port, side: 'sw' }, { sw, port, side: 'host' }, color);
+    }
+  }
+
+  /* ---------- host ---------- */
+  hostReceive(h, fr) {
+    const mine = fr.dst === h.mac;
+    const accept = mine || fr.dst === BCAST || (fr.dst === MCAST && MCAST_MEMBERS.includes(h.id));
+    if (!accept) {
+      if (!isGroup(fr.dst) && !fr.attack) { fr.wrong++; this.stats.wrong++; }
+      if (h.promisc && !isGroup(fr.dst) && !fr.attack) {
+        this.stats.sniffed++;
+        h.badge = { k: 'sniff', until: this.vt + 1600 };
+        this.log('bad', `${h.name} (modo promíscuo) capturou o quadro #${fr.n} de ${this.nameOf(fr.src)} para ${this.nameOf(fr.dst)} — tráfego que não era para ele.`);
+      } else {
+        h.badge = { k: 'drop', until: this.vt + 1600 };
+        if (!fr.attack) this.log('host', `${h.name}: placa de rede descarta o quadro #${fr.n} (destino ${this.m(fr.dst)} não é o seu MAC).`, true);
+      }
+      return;
+    }
+    h.badge = { k: 'ok', until: this.vt + 1600 };
+    if (mine) fr.delivered = true;
+    switch (fr.kind) {
+      case 'data':
+        this.log('host', `${h.name} recebe o quadro #${fr.n} de ${this.nameOf(fr.src)}${isGroup(fr.dst) ? ' (' + this.nameOf(fr.dst) + ')' : ''}.`, true);
+        break;
+      case 'arp-req':
+        if (fr.tip === h.ip) {
+          h.arp.set(fr.sip, fr.src);
+          this.log('host', `${h.name}: o ARP Request #${fr.n} é para mim (${h.ip}). Guarda ${fr.sip} → ${this.m(fr.src)} e responde em unicast.`);
+          this.addTimer(PROC_MS, () => {
+            if (!this.hosts[h.id]) return;
+            const rep = this.newFrame(h, fr.src, 'arp-rep', { sip: h.ip, tip: fr.sip });
+            this.log('host', `${h.name} envia ARP Reply #${rep.n}: "${h.ip} está em ${this.m(h.mac)}"`);
+            this.emit(h, rep);
+          });
+        } else {
+          if (h.arp.has(fr.sip)) h.arp.set(fr.sip, fr.src);
+          this.log('host', `${h.name} recebe o ARP Request #${fr.n} (broadcast), mas não é o dono de ${fr.tip} — ignora.`, true);
+        }
+        break;
+      case 'garp':
+        if (h.arp.has(fr.sip)) { h.arp.set(fr.sip, fr.src); this.log('host', `${h.name} atualiza o cache ARP: ${fr.sip} → ${this.m(fr.src)} (ARP gratuito).`, true); }
+        else this.log('host', `${h.name} recebe o ARP gratuito #${fr.n}.`, true);
+        break;
+      case 'arp-rep': {
+        h.arp.set(fr.sip, fr.src);
+        this.log('host', `${h.name} recebe o ARP Reply #${fr.n}: ${fr.sip} → ${this.m(fr.src)} (guardado no cache ARP).`);
+        const ready = h.pending.filter(p => p.ip === fr.sip);
+        h.pending = h.pending.filter(p => p.ip !== fr.sip);
+        ready.forEach((p, i) => this.addTimer(PROC_MS * (i + 1), () => this.sendIp(h, p.ip, p.kind, p.ping)));
+        break;
+      }
+      case 'icmp-req':
+        this.log('host', `${h.name} recebe ICMP Echo Request #${fr.n} de ${fr.sip} e responde.`);
+        this.addTimer(PROC_MS, () => this.sendIp(h, fr.sip, 'icmp-rep', fr.ping));
+        break;
+      case 'icmp-rep':
+        if (fr.ping && !fr.ping.done) {
+          fr.ping.done = true;
+          this.stats.pingOk++;
+          this.log('ok', `${h.name}> resposta de ${fr.sip}: ping OK.`);
+        }
+        break;
+    }
+  }
+}
+// ==== ENGINE END ====
+</script>
+
+<script>
+'use strict';
+/* ======================= Perfis ======================= */
+const BASE = {
+  aging: 300, cap: 1024, relogio: 1, sw1: 'switch', sw2: 'switch',
+  psec: false, psecMax: 2, atacante: false, auto: false, fmt: 'colon', seed: 1,
+};
+
+const PROFILES = {
+  basico: {
+    name: 'Aprendizado passo a passo', def: true,
+    desc: 'As duas CAMs começam <b>vazias</b>. Uma sequência de quadros de dados mostra o switch <b>aprendendo pelo MAC de origem</b>, <b>inundando</b> enquanto não conhece o destino e passando a <b>encaminhar</b> direto depois que aprende. Use <b>Próximo passo</b> para ver cada salto.',
+    over: {},
+    script: [
+      { op: 'note', msg: 'As duas tabelas CAM estão vazias. Os switches vão aprender olhando o MAC de ORIGEM de cada quadro que chega.' },
+      { op: 'send', from: 'A', to: 'D', msg: 'PC-A → PC-D. SW1 aprende A em Fa0/1 e não conhece D → inunda. SW2 aprende A em Gi0/1 (o uplink) e também inunda.' },
+      { op: 'send', from: 'D', to: 'A', msg: 'PC-D → PC-A (resposta). Os dois switches aprendem D e já sabem onde está A → encaminhamento direto, sem inundação.' },
+      { op: 'send', from: 'A', to: 'D', msg: 'PC-A → PC-D de novo. Agora o quadro usa só 3 enlaces (A → SW1 → SW2 → D), contra 7 do primeiro.' },
+      { op: 'send', from: 'B', to: 'C', msg: 'PC-B → PC-C. C é desconhecido → SW1 inunda, inclusive pelo uplink. SW2 aprende B (em Gi0/1) e inunda os seus hosts.' },
+      { op: 'send', from: 'C', to: 'B', msg: 'PC-C → PC-B. Tráfego local do SW1: encaminhado direto. O SW2 nem fica sabendo que C existe.' },
+      { op: 'send', from: 'D', to: 'C', msg: 'PC-D → PC-C. SW2 não conhece C → inunda. SW1 conhece C → encaminha só para Fa0/3. Cada switch decide com a SUA tabela.' },
+      { op: 'send', from: 'E', to: 'B', msg: 'PC-E → PC-B. Os dois já conhecem B → direto. A porta Gi0/1 do SW1 já tem vários MACs: D, E…' },
+      { op: 'send', from: 'F', to: 'bcast', msg: 'PC-F envia um broadcast. Broadcast sempre é inundado — e, de quebra, todos os switches aprendem F.' },
+      { op: 'send', from: 'C', to: 'D', msg: 'PC-C → PC-D. Finalmente o SW2 aprende C. As duas tabelas ficam completas: 6 entradas em cada switch.' },
+    ],
+  },
+  arp: {
+    name: 'ARP + ping',
+    desc: 'Na vida real, a primeira coisa que um host manda numa conversa IP é um <b>ARP Request em broadcast</b>. Esse broadcast ensina a localização da origem para <b>todos os switches</b> de uma vez; o <b>ARP Reply</b> (unicast) ensina o destino. Quando o ICMP sai, as CAMs já estão prontas.',
+    over: {},
+    script: [
+      { op: 'ping', from: 'A', to: 'E', msg: 'PC-A> ping 192.168.1.21 (PC-E). A não tem E no cache ARP: primeiro sai um ARP Request em broadcast.' },
+      { op: 'ping', from: 'C', to: 'A', msg: 'PC-C> ping PC-A. O broadcast do ARP ensina C a todos; o Reply e o ICMP já vão direto.' },
+      { op: 'ping', from: 'F', to: 'E', msg: 'PC-F> ping PC-E. O ARP Request atravessa o uplink (broadcast), mas o Reply e o ICMP ficam só no SW2.' },
+      { op: 'ping', from: 'A', to: 'E', msg: 'PC-A> ping PC-E de novo. Cache ARP e CAMs prontos: só ICMP, sem nenhuma inundação.' },
+    ],
+  },
+  broadcast: {
+    name: 'Domínio de broadcast',
+    desc: 'Broadcast (FF:FF:FF:FF:FF:FF) e multicast (01:00:5E:…) são <b>sempre inundados</b>, por mais completa que esteja a CAM. Os dois switches formam <b>um único domínio de broadcast</b>; só VLANs ou um roteador o dividiriam. O multicast vai para todos, mas só os membros do grupo (B, D e F) aceitam.',
+    over: {},
+    script: [
+      { op: 'send', from: 'A', to: 'bcast', msg: 'PC-A envia um broadcast: chega a todos os hosts dos dois switches (7 transmissões).' },
+      { op: 'send', from: 'D', to: 'A', msg: 'PC-D → PC-A (unicast). Os switches já conhecem A → direto.' },
+      { op: 'send', from: 'A', to: 'bcast', msg: 'PC-A envia outro broadcast. Mesmo com a CAM conhecendo todos, o custo é o mesmo: 7 transmissões.' },
+      { op: 'send', from: 'D', to: 'mcast', msg: 'PC-D envia para o grupo multicast 01:00:5E:01:01:01. Sem IGMP snooping, é inundado; E, A e C descartam, B e F aceitam.' },
+      { op: 'garp', from: 'E', msg: 'PC-E envia um ARP gratuito (broadcast): anuncia "192.168.1.21 está no meu MAC".' },
+    ],
+  },
+  aging: {
+    name: 'Aging time',
+    desc: 'Aging time reduzido para <b>30 s</b>. Uma entrada só é renovada quando o MAC aparece como <b>origem</b>. D recebe quadros, mas não transmite: a entrada de D expira e o tráfego para D volta a ser <b>inundado</b>, enquanto a de A continua viva. Repare na coluna Idade.',
+    over: { aging: 30 },
+    script: [
+      { op: 'send', from: 'A', to: 'D', msg: 'PC-A → PC-D (t = 0 s). Inundado: ninguém conhece D.' },
+      { op: 'send', from: 'D', to: 'A', msg: 'PC-D → PC-A. Os switches aprendem D às 0 s.' },
+      { op: 'wait', s: 20, msg: 'Passam 20 s sem tráfego.' },
+      { op: 'send', from: 'A', to: 'D', msg: 'PC-A → PC-D (t = 20 s). Encaminhado direto. A idade de A volta a zero — a de D NÃO (D foi destino, não origem).' },
+      { op: 'wait', s: 15, msg: 'Passam mais 15 s (t = 35 s). D completou 30 s sem transmitir → as entradas de D expiram.' },
+      { op: 'send', from: 'A', to: 'D', msg: 'PC-A → PC-D (t = 35 s). A ainda é conhecido, mas D sumiu da CAM → inundação de unicast desconhecido.' },
+      { op: 'send', from: 'D', to: 'A', msg: 'PC-D responde e os switches reaprendem D.' },
+    ],
+  },
+  mobilidade: {
+    name: 'Host muda de porta',
+    desc: 'PC-C troca o cabo de <b>SW1 Fa0/3</b> para <b>SW2 Fa0/4</b>. O SW1 percebe o link down e apaga a entrada; o <b>SW2 continua achando que C está no uplink</b>. Resultado: quadros para C são <b>filtrados</b> ou se perdem (buraco negro) até que C transmita algo — aqui, um ARP gratuito, como faz uma VM depois de migrar.',
+    over: {},
+    script: [
+      { op: 'send', from: 'A', to: 'C', msg: 'PC-A → PC-C. Os switches aprendem A.' },
+      { op: 'send', from: 'C', to: 'A', msg: 'PC-C → PC-A. SW1 aprende C em Fa0/3.' },
+      { op: 'send', from: 'D', to: 'C', msg: 'PC-D → PC-C. SW1 aprende D no uplink.' },
+      { op: 'send', from: 'C', to: 'D', msg: 'PC-C → PC-D. SW2 aprende C em Gi0/1. Tudo aprendido.' },
+      { op: 'move', host: 'C', sw: 'SW2', port: 'Fa0/4', msg: 'O cabo de PC-C sai de SW1 Fa0/3 e vai para SW2 Fa0/4. SW1 vê link down e apaga a entrada de C. SW2 não fica sabendo.' },
+      { op: 'send', from: 'A', to: 'C', msg: 'PC-A → PC-C. SW1 não conhece mais C → inunda. SW2 recebe pelo uplink, acha que C está em Gi0/1 → FILTRA. C não recebe!' },
+      { op: 'send', from: 'D', to: 'C', msg: 'PC-D → PC-C. SW2 manda pelo uplink (entrada velha). SW1 inunda para A e B. C de novo não recebe.' },
+      { op: 'garp', from: 'C', msg: 'PC-C envia um ARP gratuito. SW2 vê C chegando por Fa0/4: MAC move de Gi0/1 para Fa0/4. SW1 aprende C no uplink.' },
+      { op: 'send', from: 'A', to: 'C', msg: 'PC-A → PC-C. Agora funciona: SW1 → uplink → SW2 → Fa0/4.' },
+    ],
+  },
+  hub: {
+    name: 'Hub × switch',
+    desc: 'O SW2 foi trocado por um <b>hub</b>: ele repete tudo em todas as portas, sem tabela. O SW1 aprende D, E e F <b>na mesma porta</b> (Gi0/1). Quando D fala com E pelo hub, a cópia que chega ao SW1 é <b>filtrada</b>: o destino está do mesmo lado de onde o quadro veio.',
+    over: { sw2: 'hub' },
+    script: [
+      { op: 'send', from: 'D', to: 'E', msg: 'PC-D → PC-E. O hub repete para E, F e o uplink. SW1 aprende D em Gi0/1 e, sem conhecer E, inunda A, B e C.' },
+      { op: 'send', from: 'E', to: 'D', msg: 'PC-E → PC-D. O hub repete para todos. SW1 aprende E em Gi0/1; D também está em Gi0/1 → FILTRA.' },
+      { op: 'send', from: 'A', to: 'E', msg: 'PC-A → PC-E. SW1 encaminha só pelo uplink, mas o hub repete para D, E e F: D e F descartam.' },
+      { op: 'send', from: 'D', to: 'E', msg: 'PC-D → PC-E de novo. SW1 filtra; atrás do hub, F continua recebendo o que não é dele.' },
+      { op: 'send', from: 'A', to: 'B', msg: 'PC-A → PC-B. SW1 não conhece B → inunda, inclusive para o hub, que repete para D, E e F: um quadro local do SW1 chega a todos os hosts do hub.' },
+    ],
+  },
+  flood: {
+    name: 'Estouro da CAM',
+    desc: '<b>PC-X</b>, ligado em SW1 Fa0/4 em modo promíscuo, dispara quadros com MACs de origem aleatórios (como o <code>macof</code>). A CAM, reduzida a <b>16 entradas</b>, enche; os switches param de aprender e <b>inundam</b> a conversa A ↔ D, que o atacante captura. Depois rode de novo com <b>port security</b> ligado.',
+    over: { cap: 16, atacante: true },
+    script: [
+      { op: 'attack', n: 24, msg: 'PC-X dispara 24 quadros com MACs de origem falsos. Cada um é aprendido e inundado até a CAM encher (16 entradas).' },
+      { op: 'send', from: 'A', to: 'D', msg: 'PC-A → PC-D. CAM cheia: SW1 não aprende A e não conhece D → inunda. PC-X captura o quadro.' },
+      { op: 'send', from: 'D', to: 'A', msg: 'PC-D → PC-A. SW2 também está cheio: não aprende D e inunda. A resposta também chega a PC-X.' },
+      { op: 'send', from: 'A', to: 'D', msg: 'PC-A → PC-D de novo. Nada foi aprendido: o switch virou um hub. Tudo é inundado e capturado.' },
+    ],
+  },
+  livre: {
+    name: 'Laboratório livre',
+    desc: 'Sem roteiro. Envie quadros pelo painel ou clicando num host e depois em outro. Mova cabos, limpe as tabelas, adiante o relógio. Ligue o <b>tráfego automático</b> para ver a CAM viva, com entradas sendo aprendidas e expirando.',
+    over: { aging: 60, auto: true, relogio: 5 },
+    script: [],
+  },
+};
+
+const AGING_PRESETS = [10, 15, 20, 30, 45, 60, 120, 300, 600];
+const CAP_PRESETS = [8, 12, 16, 24, 32, 64, 1024, 8192];
+const SPEEDS = [0.2, 0.3, 0.45, 0.65, 1, 1.4, 2, 3, 4.5, 7];
+const nearest = (arr, v) => arr.reduce((b, x) => Math.abs(x - v) < Math.abs(b - v) ? x : b, arr[0]);
+
+let cfg = { ...BASE };
+let profKey = 'basico';
+let modified = false;
+let net = null;
+let playing = false;
+let speedIdx = 4;
+let selected = null;
+let manualOnly = false;       // animação disparada por envio manual com a simulação pausada          // host escolhido como origem pelo clique
+let hoverInfo = '';
+let lastUiVersion = -1;
+let logShown = 0;
+
+const $ = id => document.getElementById(id);
+
+/* ======================= Parâmetros ======================= */
+const PARAMS = [
+  { grid: 'grid-cam', cls: 'g-cam', key: 'aging', label: 'aging time', name: 'tempo de vida de uma entrada', type: 'range', presets: AGING_PRESETS, unit: 's',
+    hint: () => `Cisco/802.1D: 300 s. Renovado só quando o MAC aparece como origem.` },
+  { grid: 'grid-cam', cls: 'g-cam', key: 'cap', label: 'capacidade da CAM', name: 'entradas por switch', type: 'range', presets: CAP_PRESETS, unit: 'entradas',
+    hint: () => `Catalyst 2960: 8.192. Reduza para ver o estouro da tabela.` },
+  { grid: 'grid-cam', cls: 'g-cam', key: 'relogio', label: 'relógio da CAM', name: 'com a rede ociosa e rodando', type: 'select',
+    options: [[0, 'parado (só o roteiro e +30 s)'], [1, '1× tempo real'], [5, '5×'], [20, '20×']],
+    hint: () => `Esperas do roteiro são aceleradas. Em passo a passo, o relógio só anda pelas esperas e pelo botão +30 s.` },
+  { grid: 'grid-dev', cls: 'g-dev', key: 'sw1', label: 'SW1', name: 'equipamento central esquerdo', type: 'select',
+    options: [['switch', 'switch (camada 2)'], ['hub', 'hub (camada 1)']], hint: () => `Trocar o equipamento apaga a tabela dele.` },
+  { grid: 'grid-dev', cls: 'g-dev', key: 'sw2', label: 'SW2', name: 'equipamento central direito', type: 'select',
+    options: [['switch', 'switch (camada 2)'], ['hub', 'hub (camada 1)']], hint: () => `Hub: repete em todas as portas, sem ler endereços.` },
+  { grid: 'grid-dev', cls: 'g-sec', key: 'psec', label: 'port security', name: 'portas de acesso (Fa0/x)', type: 'check', text: 'ligado (violation restrict)',
+    hint: () => `switchport port-security maximum ${cfg.psecMax}` },
+  { grid: 'grid-dev', cls: 'g-sec', key: 'psecMax', label: 'máximo de MACs', name: 'por porta de acesso', type: 'range', presets: [1, 2, 3, 4], unit: 'MAC',
+    hint: () => `Excedentes são descartados e contados como violação.` },
+  { grid: 'grid-dev', cls: 'g-sec', key: 'atacante', label: 'PC-X (atacante)', name: 'em SW1 Fa0/4, modo promíscuo', type: 'check', text: 'conectado', reset: true,
+    hint: () => `Aplicado em ↺ Reiniciar.` },
+  { grid: 'grid-dev', cls: 'g-dev', key: 'auto', label: 'tráfego automático', name: 'quadros aleatórios entre hosts', type: 'check', text: 'ligado',
+    hint: () => `Depois do roteiro, a cada 2–7 s do relógio.` },
+  { grid: 'grid-dev', cls: 'g-dev', key: 'fmt', label: 'formato do MAC', name: 'só a exibição', type: 'select',
+    options: [['colon', '00:1A:2B:… (Linux)'], ['ieee', '00-1A-2B-… (Windows)'], ['cisco', '001a.2b00.… (Cisco)']], hint: () => `Mesmo endereço de 48 bits, três notações.` },
+];
+
+function buildParams() {
+  for (const p of PARAMS) {
+    const card = document.createElement('div');
+    card.className = 'param-card ' + p.cls;
+    let inner = `<span class="p-label">${p.label}</span><span class="p-name">${p.name}</span>`;
+    if (p.type === 'range') {
+      inner += `<div class="p-val-row"><span class="p-num" id="pv-${p.key}"></span><span class="p-unit">${p.unit}</span></div>
+                <input type="range" min="0" max="${p.presets.length - 1}" step="1" id="pi-${p.key}">`;
+    } else if (p.type === 'select') {
+      inner += `<select id="pi-${p.key}">${p.options.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>`;
+    } else {
+      inner += `<label class="chk"><input type="checkbox" id="pi-${p.key}"> ${p.text}</label>`;
+    }
+    inner += `<div class="p-hint" id="ph-${p.key}"></div>`;
+    card.innerHTML = inner;
+    $(p.grid).appendChild(card);
+    const el = $('pi-' + p.key);
+    el.addEventListener('input', () => onParam(p, el));
+    el.addEventListener('change', () => onParam(p, el));
+  }
+}
+function syncParams() {
+  for (const p of PARAMS) {
+    const el = $('pi-' + p.key);
+    if (p.type === 'range') {
+      const v = nearest(p.presets, cfg[p.key]);
+      el.value = p.presets.indexOf(v);
+      $('pv-' + p.key).textContent = v.toLocaleString('pt-BR');
+    } else if (p.type === 'select') el.value = String(cfg[p.key]);
+    else el.checked = !!cfg[p.key];
+    $('ph-' + p.key).textContent = p.hint();
+  }
+}
+function onParam(p, el) {
+  let v;
+  if (p.type === 'range') v = p.presets[+el.value];
+  else if (p.type === 'select') v = p.key === 'relogio' ? +el.value : el.value;
+  else v = el.checked;
+  if (cfg[p.key] === v) return;
+  const old = cfg[p.key];
+  cfg[p.key] = v;
+  modified = true;
+  if (p.reset) { $('pending-note').classList.add('show'); }
+  else if (net) {
+    net.cfg = cfg;
+    if (p.key === 'sw1' || p.key === 'sw2') {
+      const sw = p.key.toUpperCase();
+      net.cam[sw].clear();
+      net.decisions[sw] = null;
+      net.log('info', `${sw} agora é ${v === 'hub' ? 'um HUB (camada 1): sem tabela CAM' : 'um SWITCH: tabela CAM vazia'}.`);
+      net.touchCam();
+    } else if (p.key === 'aging') {
+      net.log('info', `mac address-table aging-time ${v} (era ${old} s).`);
+      net.ageOut();
+    } else if (p.key === 'cap') {
+      net.log('info', `Capacidade da CAM: ${v} entradas.`);
+    } else if (p.key === 'psec' || p.key === 'psecMax') {
+      net.log('info', cfg.psec ? `Port security ligado nas portas Fa0/x: máximo ${cfg.psecMax} MAC(s), violation restrict.` : 'Port security desligado.');
+    }
+    net.version++;
+  }
+  syncParams();
+  renderProfileDesc();
+  lastUiVersion = -1;
+}
+
+/* ======================= Perfis (UI) ======================= */
+function buildProfiles() {
+  const row = $('profile-row');
+  for (const [k, p] of Object.entries(PROFILES)) {
+    const b = document.createElement('button');
+    b.className = 'profile-btn';
+    b.dataset.k = k;
+    b.innerHTML = p.name + (p.def ? '<span class="def">padrão</span>' : '');
+    b.addEventListener('click', () => applyProfile(k));
+    row.appendChild(b);
+  }
+}
+function renderProfileDesc() {
+  for (const b of document.querySelectorAll('.profile-btn')) b.classList.toggle('active', b.dataset.k === profKey);
+  const p = PROFILES[profKey];
+  $('profile-desc').innerHTML = `<b>${p.name}</b>${modified ? ' <span class="mod">· parâmetros modificados</span>' : ''} — ${p.desc}`;
+}
+function applyProfile(k, over = {}) {
+  profKey = k;
+  cfg = { ...BASE, ...PROFILES[k].over, ...over, seed: cfg.seed || 1 };
+  modified = Object.keys(over).length > 0;
+  syncParams();
+  resetSim();
+}
+function resetSim() {
+  playing = false;
+  manualOnly = false;
+  selected = null;
+  $('pending-note').classList.remove('show');
+  net = new Net(cfg, PROFILES[profKey].script.map(x => ({ ...x })));
+  net.log('info', `Cenário "${PROFILES[profKey].name}" — CAMs vazias, aging time ${cfg.aging} s, capacidade ${cfg.cap} entradas.`);
+  logShown = 0;
+  $('event-log').innerHTML = '';
+  lastUiVersion = -1;
+  renderProfileDesc();
+  fillSelects();
+  if (charts.cam) resetCharts();
+  refreshAll();
+}
+
+/* ======================= Selects ======================= */
+function fillSelects() {
+  const hs = net.hostList();
+  const opt = (v, t) => `<option value="${v}">${t}</option>`;
+  const prevSrc = $('s-src').value, prevDst = $('s-dst').value;
+  $('s-src').innerHTML = hs.map(h => opt(h.id, `${h.name} (${h.ip})`)).join('');
+  $('s-dst').innerHTML = hs.map(h => opt(h.id, `${h.name} (${h.ip})`)).join('') +
+    opt('bcast', 'broadcast FF:FF:FF:FF:FF:FF') + opt('mcast', 'multicast 01:00:5E:01:01:01');
+  if (hs.some(h => h.id === prevSrc)) $('s-src').value = prevSrc;
+  if ([...$('s-dst').options].some(o => o.value === prevDst)) $('s-dst').value = prevDst; else $('s-dst').value = 'D';
+  const prevH = $('m-host').value;
+  $('m-host').innerHTML = hs.map(h => opt(h.id, `${h.name} (${h.sw} ${h.port})`)).join('');
+  if (hs.some(h => h.id === prevH)) $('m-host').value = prevH; else $('m-host').value = 'C';
+  const fp = net.freePorts();
+  const prevP = $('m-port').value;
+  $('m-port').innerHTML = fp.map(f => opt(f.sw + '|' + f.port, `${f.sw} ${f.port}`)).join('');
+  if (fp.some(f => f.sw + '|' + f.port === prevP)) $('m-port').value = prevP;
+  $('btn-attack').disabled = !net.hosts.X;
+}
+
+/* ======================= Canvas ======================= */
+const CW = 1000, CH = 500;
+const SWPOS = { SW1: { x: 345, y: 245 }, SW2: { x: 655, y: 245 } };
+const SW_W = 140, SW_H = 60;
+const SLOT_Y = [70, 190, 310, 430];
+let C = {};    // cores do tema
+
+function themeColors() {
+  const cs = getComputedStyle(document.documentElement);
+  const g = n => cs.getPropertyValue(n).trim();
+  C = {
+    bg: g('--bg-primary'), bg2: g('--bg-secondary'), bg3: g('--bg-tertiary'),
+    t1: g('--text-primary'), t2: g('--text-secondary'), t3: g('--text-tertiary'),
+    line: g('--border-mid'), blue: g('--blue'), blueD: g('--blue-dark'), green: g('--green'),
+    red: g('--red'), amber: g('--amber'), amberD: g('--amber-dark'), purple: g('--purple'),
+    gray: g('--gray'), slate: g('--slate'),
+  };
+}
+const HOP_COLOR = () => ({ tx: C.slate, fwd: C.blue, flood: C.amber, group: C.purple, hub: C.gray, attack: C.red });
+
+function slotPos(sw, port) {
+  const i = ACCESS_PORTS.indexOf(port);
+  return { x: sw === 'SW1' ? 90 : 910, y: SLOT_Y[i] };
+}
+function portAnchor(sw, port) {
+  const c = SWPOS[sw];
+  if (port === UPLINK) return { x: c.x + (sw === 'SW1' ? SW_W / 2 : -SW_W / 2), y: c.y };
+  const i = ACCESS_PORTS.indexOf(port);
+  return { x: c.x + (sw === 'SW1' ? -SW_W / 2 : SW_W / 2), y: c.y - 21 + i * 14 };
+}
+function hostAnchor(sw, port) {
+  const p = slotPos(sw, port);
+  return { x: p.x + (sw === 'SW1' ? 26 : -26), y: p.y - 8 };
+}
+function endPoint(e) { return e.side === 'host' ? hostAnchor(e.sw, e.port) : portAnchor(e.sw, e.port); }
+
+let ctx, dpr = 1;
+function setupCanvas() {
+  const cv = $('topo-canvas');
+  dpr = window.devicePixelRatio || 1;
+  const r = cv.getBoundingClientRect();
+  cv.width = Math.round(r.width * dpr);
+  cv.height = Math.round(r.width * CH / CW * dpr);
+  ctx = cv.getContext('2d');
+}
+function rr(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function text(s, x, y, size, color, align = 'center', weight = '') {
+  ctx.font = `${weight} ${size}px 'Courier New', Courier, monospace`;
+  ctx.fillStyle = color;
+  ctx.textAlign = align;
+  ctx.textBaseline = 'middle';
+  ctx.fillText(s, x, y);
+}
+
+function draw() {
+  const cv = $('topo-canvas');
+  if (!ctx || cv.width !== Math.round(cv.getBoundingClientRect().width * dpr)) setupCanvas();
+  const s = cv.width / CW;
+  ctx.setTransform(s, 0, 0, s, 0, 0);
+  ctx.clearRect(0, 0, CW, CH);
+  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, CW, CH);
+
+  // domínio de colisão do hub
+  for (const sw of SW_IDS) {
+    if (cfg[sw.toLowerCase()] !== 'hub') continue;
+    const xs = sw === 'SW1' ? [20, SWPOS.SW1.x + SW_W / 2 + 12] : [SWPOS.SW2.x - SW_W / 2 - 12, 980];
+    ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = C.gray; ctx.lineWidth = 1;
+    rr(xs[0], 18, xs[1] - xs[0], 500, 14); ctx.stroke(); ctx.restore();
+    text('um único domínio de colisão', (xs[0] + xs[1]) / 2 + (sw === 'SW1' ? 40 : -40), 30, 10, C.t3);
+  }
+
+  // enlaces
+  ctx.lineWidth = 1.5;
+  for (const sw of SW_IDS) {
+    for (const port of ACCESS_PORTS) {
+      const h = net.hostAt(sw, port);
+      const a = hostAnchor(sw, port), b = portAnchor(sw, port);
+      ctx.strokeStyle = h ? C.t3 : C.line;
+      ctx.save();
+      if (!h) ctx.setLineDash([3, 4]);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.restore();
+      const lx = a.x + (b.x - a.x) * 0.28, ly = a.y + (b.y - a.y) * 0.28;
+      text(port, lx, ly - 8, 10, h ? C.t2 : C.t3);
+    }
+  }
+  const u1 = portAnchor('SW1', UPLINK), u2 = portAnchor('SW2', UPLINK);
+  ctx.strokeStyle = C.t2; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(u1.x, u1.y); ctx.lineTo(u2.x, u2.y); ctx.stroke();
+  text(UPLINK, u1.x + 24, u1.y - 10, 10, C.t2);
+  text(UPLINK, u2.x - 24, u2.y - 10, 10, C.t2);
+  text('uplink', (u1.x + u2.x) / 2, u1.y + 12, 9, C.t3);
+
+  // switches
+  for (const sw of SW_IDS) {
+    const c = SWPOS[sw], hub = cfg[sw.toLowerCase()] === 'hub';
+    rr(c.x - SW_W / 2, c.y - SW_H / 2, SW_W, SW_H, 8);
+    ctx.fillStyle = hub ? C.bg3 : C.bg2; ctx.fill();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = hub ? C.gray : C.blueD; ctx.stroke();
+    text(sw, c.x, c.y - 8, 15, C.t1, 'center', 'bold');
+    text(hub ? 'HUB · camada 1' : 'switch · camada 2', c.x, c.y + 12, 10, hub ? C.amberD : C.t2);
+    for (const port of [...ACCESS_PORTS, UPLINK]) {
+      const a = portAnchor(sw, port);
+      const up = port === UPLINK || net.hostAt(sw, port);
+      const blink = (net.portBlink[sw + '|' + port] || -1) > net.vt;
+      ctx.fillStyle = blink ? C.amber : up ? C.green : C.line;
+      ctx.fillRect(a.x - 3, a.y - 3, 6, 6);
+    }
+    // legenda da última decisão
+    const d = net.decisions[sw];
+    if (d) {
+      const t = decisionShort(d);
+      const col = { forward: C.blue, floodU: C.amberD, floodG: C.purple, filter: C.purple, secdrop: C.red, hub: C.gray }[d.act] || C.t2;
+      text(`#${d.n}: ${t[0]}`, c.x, c.y - SW_H / 2 - 30, 10.5, C.green);
+      text(t[1], c.x, c.y - SW_H / 2 - 14, 10.5, col, 'center', 'bold');
+    }
+    drawMiniCam(sw);
+  }
+
+  // hosts
+  const now = net.vt;
+  for (const sw of SW_IDS) for (const port of ACCESS_PORTS) {
+    const p = slotPos(sw, port);
+    const h = net.hostAt(sw, port);
+    if (!h) { text('porta livre', p.x, p.y - 8, 10, C.t3); continue; }
+    const col = h.attacker ? C.red : C.t2;
+    if (selected === h.id) {
+      ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = C.blue; ctx.lineWidth = 2;
+      rr(p.x - 62, p.y - 34, 124, 96, 10); ctx.stroke(); ctx.restore();
+    }
+    rr(p.x - 24, p.y - 26, 48, 32, 4);
+    ctx.fillStyle = C.bg2; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = col; ctx.stroke();
+    ctx.fillStyle = col; ctx.fillRect(p.x - 4, p.y + 6, 8, 5); ctx.fillRect(p.x - 12, p.y + 11, 24, 2);
+    text(h.id, p.x, p.y - 10, 13, col, 'center', 'bold');
+    text(h.name + (h.attacker ? ' ⚠' : ''), p.x, p.y + 24, 12, h.attacker ? C.red : C.t1, 'center', 'bold');
+    text(h.ip, p.x, p.y + 37, 10, C.t2);
+    text(fmtMac(h.mac, cfg.fmt), p.x, p.y + 50, 10, C.t2);
+    if (h.badge && h.badge.until > now) {
+      const bc = { ok: C.green, drop: C.gray, sniff: C.red }[h.badge.k];
+      const bx = p.x + (sw === 'SW1' ? -32 : 32), by = p.y - 26;
+      ctx.beginPath(); ctx.arc(bx, by, 10, 0, Math.PI * 2); ctx.fillStyle = bc; ctx.fill();
+      text({ ok: '✓', drop: '✕', sniff: '⚠' }[h.badge.k], bx, by + 1, 12, '#fff', 'center', 'bold');
+    }
+  }
+
+  // quadros em trânsito
+  const HC = HOP_COLOR();
+  for (const hop of net.hops) {
+    const a = endPoint(hop.from), b = endPoint(hop.to);
+    const f = Math.max(0, Math.min(1, (now - hop.t0) / (hop.t1 - hop.t0)));
+    const x = a.x + (b.x - a.x) * f, y = a.y + (b.y - a.y) * f;
+    hop._x = x; hop._y = y;
+    rr(x - 19, y - 9, 38, 18, 4);
+    ctx.fillStyle = HC[hop.color] || C.blue; ctx.fill();
+    ctx.lineWidth = 1; ctx.strokeStyle = C.bg; ctx.stroke();
+    text(hopLabel(hop.fr), x, y + 1, 9.5, '#fff', 'center', 'bold');
+  }
+}
+function hopLabel(fr) {
+  if (fr.attack) return 'X?';
+  const s = net.shortOf(fr.src), d = net.shortOf(fr.dst);
+  if (fr.kind === 'arp-req') return 'ARP?';
+  if (fr.kind === 'arp-rep') return 'ARP!';
+  if (fr.kind === 'garp') return 'gARP';
+  if (fr.kind === 'icmp-req') return 'ping';
+  if (fr.kind === 'icmp-rep') return 'pong';
+  return `${s}→${d}`;
+}
+function decisionShort(d) {
+  const learn = {
+    new: `aprendeu ${net.shortOf(d.src)} em ${d.port}`,
+    move: `${net.shortOf(d.src)}: ${d.oldPort} → ${d.port}`,
+    refresh: `${net.shortOf(d.src)} já em ${d.port} (renova)`,
+    full: `CAM cheia: não aprende`,
+    sec: `port security!`,
+    group: '—',
+  }[d.learn] || (d.act === 'hub' ? `entrou por ${d.port}` : '');
+  const act = {
+    forward: `encaminha → ${d.out[0]}`,
+    floodU: `inunda (desconhecido)`,
+    floodG: `inunda (${d.dst === BCAST ? 'broadcast' : 'multicast'})`,
+    filter: `filtra (descarta)`,
+    secdrop: `descarta (violação)`,
+    hub: `repete em todas`,
+  }[d.act];
+  return [learn, act];
+}
+function drawMiniCam(sw) {
+  const c = SWPOS[sw];
+  const x0 = sw === 'SW1' ? 262 : 518, w = 220, y0 = c.y + SW_H / 2 + 26;
+  if (cfg[sw.toLowerCase()] === 'hub') {
+    text('hub: sem tabela CAM', x0 + w / 2, y0 + 10, 11, C.t3);
+    return;
+  }
+  const cam = net.cam[sw];
+  text(`CAM ${sw}  ${cam.size}/${cfg.cap}`, x0 + w / 2, y0, 11, cam.size >= cfg.cap ? C.red : C.t2, 'center', 'bold');
+  ctx.strokeStyle = C.line; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(x0, y0 + 10); ctx.lineTo(x0 + w, y0 + 10); ctx.stroke();
+  const rows = [...cam.entries()].sort((a, b) => a[1].port.localeCompare(b[1].port) || a[0].localeCompare(b[0]));
+  const max = 10;
+  const now = net.vt;
+  const dec = net.decisions[sw];
+  rows.slice(0, rows.length > max ? max - 1 : max).forEach(([mac, e], i) => {
+    const y = y0 + 22 + i * 16;
+    const fresh = e.flashAt !== undefined && now - e.flashAt < HOP_MS * 1.6;
+    if (fresh && e.flash !== 'ref') {
+      ctx.fillStyle = e.flash === 'new' ? 'rgba(29,158,117,0.22)' : 'rgba(239,159,39,0.30)';
+      ctx.fillRect(x0, y - 8, w, 16);
+    }
+    if (dec && dec.hitMac === mac && now - (dec.at || 0) < HOP_MS * 1.6) {
+      ctx.strokeStyle = C.blue; ctx.strokeRect(x0 + 0.5, y - 7.5, w - 1, 15);
+    }
+    const h = net.hostByMac(mac);
+    const age = net.clock - e.t;
+    text(fmtMac(mac, cfg.fmt), x0 + 2, y, 10.5, h ? C.t1 : C.red, 'left');
+    text(e.port, x0 + 150, y, 10.5, e.port === UPLINK ? C.purple : C.blue, 'left', 'bold');
+    const frac = Math.max(0, 1 - age / cfg.aging);
+    ctx.fillStyle = C.bg3; ctx.fillRect(x0 + 196, y - 3, 22, 6);
+    ctx.fillStyle = frac > 0.5 ? C.green : frac > 0.2 ? C.amber : C.red;
+    ctx.fillRect(x0 + 196, y - 3, 22 * frac, 6);
+  });
+  if (rows.length > max) text(`… +${rows.length - max + 1} entradas`, x0 + w / 2, y0 + 22 + (max - 1) * 16, 10.5, C.t3);
+  if (!rows.length) text('(vazia)', x0 + w / 2, y0 + 24, 10.5, C.t3);
+}
+
+/* ---------- interação com o canvas ---------- */
+function canvasPoint(ev) {
+  const cv = $('topo-canvas'), r = cv.getBoundingClientRect();
+  return { x: (ev.clientX - r.left) * CW / r.width, y: (ev.clientY - r.top) * CH / r.height };
+}
+function hostHit(pt) {
+  for (const h of net.hostList()) {
+    const p = slotPos(h.sw, h.port);
+    if (Math.abs(pt.x - p.x) < 60 && pt.y > p.y - 32 && pt.y < p.y + 58) return h;
+  }
+  return null;
+}
+function describeHost(h) {
+  const arp = [...h.arp.entries()].map(([ip, mac]) => `${ip} → ${fmtMac(mac, cfg.fmt)}`);
+  return `${h.name} · IP ${h.ip} · MAC ${fmtMac(h.mac, cfg.fmt)} · ligado em ${h.sw} ${h.port}${h.promisc ? ' · placa em modo promíscuo' : ''} · cache ARP: ${arp.length ? arp.join(' · ') : '(vazio)'}`;
+}
+function describeFrame(hop) {
+  const fr = hop.fr;
+  const kind = { data: 'dados', 'arp-req': 'ARP Request', 'arp-rep': 'ARP Reply', garp: 'ARP gratuito', 'icmp-req': 'ICMP Echo Request', 'icmp-rep': 'ICMP Echo Reply' }[fr.kind];
+  const how = { tx: 'saindo do host', fwd: 'encaminhado', flood: 'cópia de inundação (unicast desconhecido)', group: 'cópia de broadcast/multicast', hub: 'repetido pelo hub', attack: 'quadro do atacante' }[hop.color];
+  return `Quadro #${fr.n} (${kind}${fr.attack ? ', origem falsa' : ''}) · origem ${fmtMac(fr.src, cfg.fmt)} (${net.nameOf(fr.src)}) → destino ${fmtMac(fr.dst, cfg.fmt)} (${net.nameOf(fr.dst)}) · tipo 0x0${fr.etype.toString(16).toUpperCase()} · ${how} · ${hop.from.sw} ${hop.from.port} → ${hop.to.side === 'host' ? 'host em ' + hop.to.port : hop.to.sw + ' ' + hop.to.port}`;
+}
+
+/* ======================= Painéis HTML ======================= */
+const PSEUDO = [
+  ['rx',            'k-rx',     'quadro chega na porta P'],
+  ['c1',            'cm',       '# aprendizado: olha o MAC de ORIGEM'],
+  ['sec',           'k-drop',   'se port-security e P já tem o máximo de MACs: descarta'],
+  ['learn-new',     'k-learn',  'se ORIGEM ∉ CAM: CAM[ORIGEM] ← P  (idade 0)'],
+  ['learn-full',    'k-drop',   '    …mas a CAM está cheia: não aprende'],
+  ['learn-move',    'k-move',   'senão se CAM[ORIGEM] ≠ P: move a entrada para P'],
+  ['learn-refresh', 'k-learn',  'senão: só zera a idade'],
+  ['c2',            'cm',       '# encaminhamento: olha o MAC de DESTINO'],
+  ['dst-group',     'k-flood',  'se DESTINO é broadcast/multicast: INUNDA (todas menos P)'],
+  ['dst-known',     'k-fwd',    'senão se DESTINO ∈ CAM:'],
+  ['filter',        'k-filter', '    se CAM[DESTINO] = P: FILTRA (descarta)'],
+  ['forward',       'k-fwd',    '    senão: ENCAMINHA só para CAM[DESTINO]'],
+  ['flood',         'k-flood',  'senão: INUNDA (unicast desconhecido)'],
+];
+const KIND_NAME = { data: 'dados', 'arp-req': 'ARP Request', 'arp-rep': 'ARP Reply', garp: 'ARP gratuito', 'icmp-req': 'ICMP Echo Req.', 'icmp-rep': 'ICMP Echo Reply' };
+
+function renderDecision(sw) {
+  const el = $('dec-' + sw);
+  const d = net.decisions[sw];
+  const hub = cfg[sw.toLowerCase()] === 'hub';
+  if (!d) {
+    el.innerHTML = `<div class="dec-head">${sw} <span>· ${hub ? 'hub' : 'switch'}</span></div><div class="dec-empty">${hub
+      ? 'Hub: não lê endereços nem tem tabela. Todo sinal que entra numa porta é repetido em todas as outras.'
+      : 'Nenhum quadro passou por aqui ainda.'}</div>`;
+    return;
+  }
+  const f = d.fr;
+  const strip = `<div class="frame-strip">
+    <div><small>preâmb.+SFD</small>8 B</div>
+    <div class="f-dst"><small>destino · 6 B</small>${fmtMac(d.dst, cfg.fmt)}<br>${net.nameOf(d.dst)}</div>
+    <div class="f-src"><small>origem · 6 B</small>${fmtMac(d.src, cfg.fmt)}<br>${f.attack ? 'falso' : net.nameOf(d.src)}</div>
+    <div><small>tipo</small>0x0${d.etype.toString(16).toUpperCase()}</div>
+    <div><small>dados</small>${f.attack ? 'lixo' : KIND_NAME[f.kind]}</div>
+    <div><small>FCS</small>4 B</div>
+  </div>`;
+  let body;
+  if (d.act === 'hub') {
+    body = `<div class="dec-result r-hub">Hub: o sinal que entrou por <b>${d.port}</b> foi repetido em <b>${d.out.join(', ')}</b>. Nenhum endereço foi lido, nada foi aprendido.</div>`;
+  } else {
+    const on = new Set(d.lines);
+    const pseudo = '<div class="pseudo">' + PSEUDO.map(([k, cls, t]) => {
+      if (k === 'sec' && !cfg.psec && !on.has('sec')) return '';
+      if (k === 'learn-full' && !on.has(k)) return '';
+      const c = k.startsWith('c') && cls === 'cm' ? 'cm' : (on.has(k) ? 'on ' + cls : '');
+      return `<div class="${c}">${t.replace(/\bP\b/g, d.port)}</div>`;
+    }).join('') + '</div>';
+    const learnTxt = {
+      new: `<b>Aprendeu</b> ${fmtMac(d.src, cfg.fmt)} em <b>${d.port}</b>.`,
+      move: `<b>MAC move:</b> ${net.nameOf(d.src)} estava em ${d.oldPort}, agora em <b>${d.port}</b>.`,
+      refresh: `${net.nameOf(d.src)} já estava em ${d.port}: idade zerada.`,
+      full: `<b>CAM cheia</b>: ${fmtMac(d.src, cfg.fmt)} não foi aprendido.`,
+      sec: `<b>Violação de port security</b> em ${d.port}: quadro descartado antes de aprender.`,
+      group: '',
+    }[d.learn] || '';
+    const actTxt = {
+      forward: `<b>Encaminhou</b> só por <b>${d.out[0]}</b>.`,
+      floodU: `Destino desconhecido: <b>inundou</b> por ${d.out.join(', ')}.`,
+      floodG: `${d.dst === BCAST ? 'Broadcast' : 'Multicast'}: <b>inundou</b> por ${d.out.join(', ')}.`,
+      filter: `Destino está atrás de ${d.port}, a porta de entrada: <b>filtrou</b> (descartou).`,
+      secdrop: '',
+    }[d.act];
+    const rc = { forward: '', floodU: 'r-flood', floodG: 'r-flood', filter: 'r-filter', secdrop: 'r-drop' }[d.act];
+    body = pseudo + `<div class="dec-result ${rc}">${learnTxt} ${actTxt}</div>`;
+  }
+  el.innerHTML = `<div class="dec-head">${sw} · quadro #${d.n} <span>· entrou por ${d.port} · t = ${fmtS(d.clock)}</span></div>` + strip + body;
+}
+
+function renderCam(sw) {
+  const el = $('cam-' + sw);
+  const hub = cfg[sw.toLowerCase()] === 'hub';
+  if (hub) {
+    el.innerHTML = `<span class="prompt">${sw}#</span> show mac address-table<br><span class="warn">% hub: equipamento de camada 1, não tem tabela de endereços.</span>`;
+    return;
+  }
+  const cam = net.cam[sw];
+  const rows = [...cam.entries()].sort((a, b) => a[1].port.localeCompare(b[1].port) || a[0].localeCompare(b[0]));
+  const d = net.decisions[sw];
+  const now = net.vt;
+  const tr = rows.map(([mac, e]) => {
+    const age = net.clock - e.t;
+    const frac = Math.max(0, 1 - age / cfg.aging);
+    const fresh = e.flashAt !== undefined && now - e.flashAt < HOP_MS * 1.6;
+    let cls = fresh ? { new: 'r-new', move: 'r-move', ref: 'r-ref' }[e.flash] : '';
+    if (d && d.hitMac === mac && now - (d.at || 0) < HOP_MS * 1.6) cls += ' r-hit';
+    const h = net.hostByMac(mac);
+    const bar = `<span class="agebar"><i class="${frac < 0.2 ? 'dying' : frac < 0.5 ? 'old' : ''}" style="width:${(frac * 100).toFixed(0)}%"></i></span>`;
+    return `<tr class="${cls}"><td>1</td><td>${fmtMac(mac, cfg.fmt)}</td><td>DYNAMIC</td><td>${e.port}</td><td>${Math.floor(age)} s${bar}</td><td class="dim">${h ? h.name : '<span class="warn">?</span>'}</td></tr>`;
+  }).join('');
+  const viol = Object.entries(net.secViol[sw]).map(([p, n]) => `${p}: ${n}`).join(', ');
+  el.innerHTML = `<span class="prompt">${sw}#</span> show mac address-table dynamic<br>
+    <span class="dim">          Mac Address Table</span>
+    <table><thead><tr><th>Vlan</th><th>Mac Address</th><th>Type</th><th>Ports</th><th>Idade</th><th></th></tr></thead>
+    <tbody>${tr || '<tr><td colspan="6" class="dim">(nenhuma entrada)</td></tr>'}</tbody></table>
+    <span class="dim">Total Mac Addresses for this criterion: ${cam.size}</span>${cam.size >= cfg.cap ? ` <span class="warn">— CAM CHEIA (${cfg.cap})</span>` : ''}<br>
+    <span class="prompt">${sw}#</span> <span class="dim">show mac address-table aging-time → ${cfg.aging} s</span>${cfg.psec ? `<br><span class="prompt">${sw}#</span> <span class="dim">port-security max ${cfg.psecMax} · violações: ${viol || 'nenhuma'}</span>` : ''}`;
+}
+
+function renderHosts() {
+  const rows = net.hostList().map(h => {
+    const k = sw => {
+      if (cfg[sw.toLowerCase()] === 'hub') return '<span class="knows-no">(hub)</span>';
+      const e = net.cam[sw].get(h.mac);
+      return e ? `<span class="knows-yes">✓ ${e.port}</span>` : '<span class="knows-no">—</span>';
+    };
+    const arp = [...h.arp.entries()].map(([ip, mac]) => `${ip.replace('192.168.1.', '.')} → ${net.shortOf(mac)}`).join(', ');
+    const moved = h.sw !== h.home.sw || h.port !== h.home.port;
+    return `<tr><td>${h.name}${h.attacker ? ' ⚠' : ''}</td><td>${h.ip}</td><td>${fmtMac(h.mac, cfg.fmt)}</td><td>${h.sw} ${h.port}${moved ? ' <span class="knows-no">(movido)</span>' : ''}</td><td>${k('SW1')}</td><td>${k('SW2')}</td><td>${arp || '<span class="knows-no">vazio</span>'}</td></tr>`;
+  }).join('');
+  $('hosts-body').innerHTML = rows;
+}
+
+function renderScript() {
+  const sc = net.script;
+  const ol = $('script-list');
+  if (!sc.length) { ol.innerHTML = '<li class="done">Sem roteiro neste cenário — use o painel "enviar quadro" ou clique nos hosts.</li>'; return; }
+  const cur = net.busy() || net.waitTarget !== null ? net.si - 1 : net.si;
+  ol.innerHTML = sc.map((it, i) => `<li class="${i < net.si && i !== cur ? 'done' : i === cur ? 'cur' : ''}">${it.msg || it.op}</li>`).join('');
+  const c = ol.querySelector('.cur');
+  // rola só a lista (nunca a página), para não tirar a topologia de vista
+  if (c) {
+    const top = c.offsetTop, bottom = top + c.offsetHeight;
+    if (top < ol.scrollTop) ol.scrollTop = top;
+    else if (bottom > ol.scrollTop + ol.clientHeight) ol.scrollTop = bottom - ol.clientHeight;
+  }
+}
+function renderBanner() {
+  const sc = net.script;
+  let html;
+  if (net.waitTarget !== null) html = `<b>⏱ Aguardando…</b> relógio em ${fmtS(net.clock)} → ${fmtS(net.waitTarget)}.`;
+  else if (sc.length && net.si > 0) {
+    const i = Math.min(net.si, sc.length) - 1;
+    const doneAll = net.si >= sc.length && !net.busy();
+    html = `<b>Passo ${i + 1}/${sc.length}${doneAll ? ' (fim do roteiro)' : ''}:</b> ${sc[i].msg}`;
+  } else if (sc.length) html = `<b>Pronto.</b> Clique em <b>Próximo passo ⏭</b> para acompanhar salto a salto, ou em <b>Iniciar ▶</b> para animar o roteiro.`;
+  else html = `<b>Laboratório livre.</b> Clique num host (origem) e depois em outro (destino), ou use o painel de envio.`;
+  if (selected) html += ` <b>· Origem escolhida: ${net.hosts[selected].name}</b> — clique no destino.`;
+  $('banner').innerHTML = html;
+}
+function renderMetrics() {
+  const st = net.stats;
+  $('m-clock').textContent = fmtS(net.clock);
+  $('m-clock-sub').textContent = net.waitTarget !== null ? 'avançando…' : cfg.relogio ? `${cfg.relogio}× com rede ociosa` : 'parado';
+  $('m-orig').textContent = st.orig;
+  $('m-orig-sub').textContent = st.attackFrames ? `+ ${st.attackFrames} do atacante` : 'pelos hosts';
+  $('m-copies').textContent = st.copies;
+  const legit = net.frames.filter(f => !f.attack);
+  let need = 0, tot = 0;
+  for (const f of legit) { const n = f.need === null ? f.copies : Math.min(f.need, f.copies); need += n; tot += f.copies; }
+  $('m-eff').textContent = tot ? Math.round(need / tot * 100) + '%' : '—';
+  $('m-copies-sub').textContent = tot ? `${tot - need} extras (inundação)` : 'cópias de quadros';
+  $('m-wrong').textContent = st.wrong;
+  $('m-wrong-sub').textContent = st.sniffed ? `${st.sniffed} capturadas pelo atacante` : 'unicast em host errado';
+  $('m-fwd').textContent = st.forward;
+  $('m-flood').textContent = st.floodU + st.floodG;
+  $('m-flood-sub').textContent = `${st.floodU} desconhecido · ${st.floodG} bcast/mcast`;
+  $('m-filter').textContent = st.filter;
+  $('m-filter-sub').textContent = st.secDrop ? `+ ${st.secDrop} por port security` : 'destino na porta de entrada';
+  for (const [i, sw] of SW_IDS.entries()) {
+    const hub = cfg[sw.toLowerCase()] === 'hub';
+    $('m-cam' + (i + 1)).textContent = hub ? 'hub' : net.cam[sw].size;
+    $('m-cam' + (i + 1) + '-sub').textContent = hub ? 'sem tabela' : `de ${cfg.cap.toLocaleString('pt-BR')}` + (net.cam[sw].size >= cfg.cap ? ' · CHEIA' : '');
+  }
+}
+function renderLog() {
+  const box = $('event-log');
+  const verbose = $('chk-verbose').checked;
+  const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 30;
+  let html = '';
+  for (; logShown < net.logs.length; logShown++) {
+    const e = net.logs[logShown];
+    html += `<div class="ev ${e.cls}${e.routine ? ' routine' : ''}"${e.routine && !verbose ? ' style="display:none"' : ''}><span class="ev-t">${fmtS(e.clock)}</span>${e.text}</div>`;
+  }
+  if (html) {
+    box.insertAdjacentHTML('beforeend', html);
+    while (box.children.length > 1500) box.removeChild(box.firstChild);
+    if (atBottom) box.scrollTop = box.scrollHeight;
+  }
+}
+
+/* ======================= Gráficos ======================= */
+const charts = {};
+function buildCharts() {
+  if (typeof Chart === 'undefined') return;
+  const grid = C.line, tick = C.t3;
+  const base = (ytitle, stacked) => ({
+    responsive: true, maintainAspectRatio: false, animation: false,
+    interaction: { mode: 'index', intersect: false },
+    plugins: { legend: { labels: { color: C.t2, font: { family: 'Courier New', size: 11 }, boxWidth: 14 } },
+               tooltip: { callbacks: { title: it => it.length ? `quadro #${it[0].label} · t = ${fmtS(net.frames.filter(f => !f.attack)[it[0].dataIndex]?.clock ?? 0)}` : '' } } },
+    scales: {
+      x: { stacked, title: { display: true, text: 'quadro #', color: tick, font: { family: 'Courier New', size: 11 } }, ticks: { color: tick, font: { family: 'Courier New', size: 10 } }, grid: { color: grid } },
+      y: { stacked, beginAtZero: true, title: { display: true, text: ytitle, color: tick, font: { family: 'Courier New', size: 11 } }, ticks: { color: tick, precision: 0, font: { family: 'Courier New', size: 10 } }, grid: { color: grid } },
+    },
+  });
+  charts.cam = new Chart($('chart-cam'), {
+    type: 'line',
+    data: { labels: [], datasets: [
+      { label: 'CAM SW1', data: [], borderColor: '#1D9E75', backgroundColor: '#1D9E75', stepped: true, pointRadius: 2, borderWidth: 2 },
+      { label: 'CAM SW2', data: [], borderColor: '#378ADD', backgroundColor: '#378ADD', stepped: true, pointRadius: 2, borderWidth: 2, borderDash: [5, 3] },
+      { label: 'capacidade', data: [], borderColor: '#D85A30', pointRadius: 0, borderWidth: 1, borderDash: [2, 3] },
+    ] },
+    options: base('entradas', false),
+  });
+  charts.cost = new Chart($('chart-cost'), {
+    type: 'bar',
+    data: { labels: [], datasets: [
+      { label: 'necessárias', data: [], backgroundColor: '#1D9E75' },
+      { label: 'extras (inundação)', data: [], backgroundColor: '#EF9F27' },
+      { label: 'entregas indevidas', data: [], type: 'line', borderColor: '#D85A30', backgroundColor: '#D85A30', pointStyle: 'crossRot', pointRadius: 6, pointBorderWidth: 2.5, borderWidth: 0, showLine: false, stack: 'w', order: -1 },
+    ] },
+    options: base('transmissões', true),
+  });
+  charts.cost.options.scales.y.stacked = true;
+}
+function resetCharts() { lastChartVersion = -1; }
+let lastChartVersion = -1, lastChartTime = 0;
+function refreshCharts(force) {
+  if (!charts.cam) return;
+  const t = performance.now();
+  if (!force && (net.version === lastChartVersion || t - lastChartTime < 300)) return;
+  lastChartVersion = net.version; lastChartTime = t;
+  const fr = net.frames.filter(f => !f.attack);
+  const labels = fr.map(f => f.n);
+  const hub1 = cfg.sw1 === 'hub', hub2 = cfg.sw2 === 'hub';
+  charts.cam.data.labels = labels;
+  charts.cam.data.datasets[0].data = fr.map(f => hub1 ? null : f.camAfter[0]);
+  charts.cam.data.datasets[1].data = fr.map(f => hub2 ? null : f.camAfter[1]);
+  charts.cam.data.datasets[2].data = cfg.cap <= 64 ? fr.map(() => cfg.cap) : [];
+  charts.cam.update('none');
+  charts.cost.data.labels = labels;
+  charts.cost.data.datasets[0].data = fr.map(f => f.need === null ? f.copies : Math.min(f.need, f.copies));
+  charts.cost.data.datasets[1].data = fr.map(f => f.need === null ? 0 : Math.max(0, f.copies - f.need));
+  charts.cost.data.datasets[2].data = fr.map(f => f.wrong || null);
+  charts.cost.update('none');
+}
+
+/* ======================= Laço principal ======================= */
+function refreshAll() {
+  renderMetrics();
+  renderDecision('SW1'); renderDecision('SW2');
+  renderCam('SW1'); renderCam('SW2');
+  renderHosts();
+  renderScript();
+  renderBanner();
+  renderLog();
+  refreshCharts(true);
+  $('btn-play').textContent = playing ? 'Pausar ⏸' : 'Iniciar ▶';
+  lastUiVersion = net.version;
+}
+let lastTs = 0, gapMs = 0, lastSecTick = 0, lastHtmlRefresh = 0;
+function loop(ts) {
+  const dt = Math.min(100, ts - (lastTs || ts));
+  lastTs = ts;
+  if (playing) {
+    const speed = SPEEDS[speedIdx];
+    if (net.busy()) {
+      net.advance(dt * speed);
+      gapMs = 700;
+    } else if (gapMs > 0) {
+      gapMs -= dt * speed;
+    } else if (manualOnly) {
+      // envio manual com a simulação pausada: anima só esse quadro e para
+      net.flushPings();
+      playing = false; manualOnly = false; lastUiVersion = -1;
+    } else {
+      const r = net.idle(dt, cfg.relogio);
+      if (r === 'waited') gapMs = 500;
+      if (r === 'free' && net.script.length && !cfg.auto && !net._stoppedOnce) { net._stoppedOnce = true; playing = false; lastUiVersion = -1; }
+    }
+  }
+  // decisões: marca o instante (para destacar a linha consultada)
+  for (const sw of SW_IDS) { const d = net.decisions[sw]; if (d && d.at === undefined) d.at = net.vt; }
+  draw();
+  // painéis HTML: quando o estado muda e, para as idades, uma vez por segundo
+  if (net.version !== lastUiVersion || ts - lastSecTick > 1000 || (ts - lastHtmlRefresh > 400 && playing)) {
+    if (ts - lastSecTick > 1000) lastSecTick = ts;
+    lastHtmlRefresh = ts;
+    renderMetrics();
+    if (net.version !== lastUiVersion) { renderDecision('SW1'); renderDecision('SW2'); renderHosts(); renderScript(); renderBanner(); renderLog(); }
+    renderCam('SW1'); renderCam('SW2');
+    refreshCharts(false);
+    $('btn-play').textContent = playing ? 'Pausar ⏸' : 'Iniciar ▶';
+    lastUiVersion = net.version;
+  }
+  requestAnimationFrame(loop);
+}
+
+/* ======================= Eventos ======================= */
+function updateSpeed() {
+  const v = SPEEDS[speedIdx];
+  $('speed-out').textContent = `${String(v).replace('.', ',')}× · 1 salto = ${(HOP_MS / v / 1000).toFixed(1).replace('.', ',')} s`;
+}
+function wire() {
+  $('btn-play').addEventListener('click', () => { playing = !playing; manualOnly = false; net._stoppedOnce = false; lastUiVersion = -1; });
+  $('btn-step').addEventListener('click', () => { playing = false; manualOnly = false; net.step(); lastUiVersion = -1; });
+  $('btn-end').addEventListener('click', () => { playing = false; manualOnly = false; net.runToEnd(); lastUiVersion = -1; });
+  $('btn-reset').addEventListener('click', () => resetSim());
+  $('speed-slider').addEventListener('input', e => { speedIdx = +e.target.value; updateSpeed(); });
+  $('btn-send').addEventListener('click', () => {
+    const s = $('s-src').value, d = $('s-dst').value, k = $('s-kind').value;
+    manualSend(s, d, k);
+  });
+  $('btn-move').addEventListener('click', () => {
+    const [sw, port] = ($('m-port').value || '').split('|');
+    if (!sw) return;
+    net.move($('m-host').value, sw, port);
+    fillSelects(); lastUiVersion = -1;
+  });
+  $('btn-clock').addEventListener('click', () => { net.log('info', 'Relógio adiantado em 30 s.'); net.addClock(30); lastUiVersion = -1; });
+  $('btn-clear1').addEventListener('click', () => { if (cfg.sw1 === 'switch') net.clearCam('SW1'); });
+  $('btn-clear2').addEventListener('click', () => { if (cfg.sw2 === 'switch') net.clearCam('SW2'); });
+  $('btn-cleararp').addEventListener('click', () => net.clearArp());
+  $('btn-attack').addEventListener('click', () => { net.attack(24); if (!playing) { playing = true; manualOnly = true; } });
+  $('chk-verbose').addEventListener('change', () => {
+    const v = $('chk-verbose').checked;
+    for (const el of $('event-log').querySelectorAll('.routine')) el.style.display = v ? '' : 'none';
+  });
+
+  const cv = $('topo-canvas');
+  cv.addEventListener('mousemove', ev => {
+    const pt = canvasPoint(ev);
+    let info = '';
+    for (const hop of net.hops) if (hop._x !== undefined && Math.abs(pt.x - hop._x) < 20 && Math.abs(pt.y - hop._y) < 10) { info = describeFrame(hop); break; }
+    let h = null;
+    if (!info) { h = hostHit(pt); if (h) info = describeHost(h); }
+    cv.style.cursor = h ? 'pointer' : 'default';
+    $('topo-info').textContent = info || 'Passe o mouse sobre um host para ver o cache ARP, ou sobre um quadro para ver os endereços. ✓ = host aceitou · ✕ = placa de rede descartou (não era para ele) · ⚠ = capturado em modo promíscuo.';
+  });
+  cv.addEventListener('click', ev => {
+    const h = hostHit(canvasPoint(ev));
+    if (!h) { selected = null; lastUiVersion = -1; return; }
+    if (!selected || selected === h.id) { selected = selected === h.id ? null : h.id; lastUiVersion = -1; return; }
+    const src = selected; selected = null;
+    let k = $('s-kind').value;
+    if (k === 'garp') k = 'data';
+    manualSend(src, h.id, k);
+  });
+  window.addEventListener('resize', () => setupCanvas());
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+    themeColors();
+    if (charts.cam) { charts.cam.destroy(); charts.cost.destroy(); buildCharts(); refreshCharts(true); }
+  });
+}
+function manualSend(s, d, k) {
+  if (k === 'garp') net.garp(s);
+  else if (k === 'ping') {
+    if (d === 'bcast' || d === 'mcast') { net.log('info', 'Ping precisa de um host de destino (escolha um PC).'); lastUiVersion = -1; return; }
+    if (s === d) return;
+    net.ping(s, d);
+  } else {
+    if (s === d) return;
+    net.sendData(s, d, '(manual)');
+  }
+  if (!playing) { playing = true; manualOnly = true; }
+  lastUiVersion = -1;
+}
+
+// Link direto para um experimento: #perfil=aging&aging=60&passos=5
+function applyHash() {
+  const h = location.hash.replace(/^#/, '');
+  if (!h) return false;
+  const q = new URLSearchParams(h);
+  const prof = q.get('perfil');
+  if (!prof || !PROFILES[prof]) return false;
+  const ov = {};
+  for (const [k, v] of q.entries()) {
+    if (!(k in BASE)) continue;
+    ov[k] = typeof BASE[k] === 'boolean' ? (v === '1' || v === 'true') : typeof BASE[k] === 'number' ? parseFloat(v) : v;
+  }
+  if ('aging' in ov) ov.aging = nearest(AGING_PRESETS, ov.aging);
+  if ('cap' in ov) ov.cap = nearest(CAP_PRESETS, ov.cap);
+  applyProfile(prof, ov);
+  if (q.has('fim')) net.runToEnd();
+  else if (q.has('passos')) { const n = parseInt(q.get('passos'), 10) || 0; for (let i = 0; i < n; i++) net.step(); }
+  if (q.has('meio') && net.busy()) net.advance(HOP_MS * Math.min(0.95, parseFloat(q.get('meio')) || 0.5));
+  if (q.has('play')) playing = true;
+  refreshAll();
+  return true;
+}
+
+/* ======================= Init ======================= */
+themeColors();
+buildProfiles();
+buildParams();
+buildCharts();
+wire();
+updateSpeed();
+if (!applyHash()) applyProfile('basico');
+window.addEventListener('hashchange', () => applyHash());
+requestAnimationFrame(loop);
+</script>
+<footer class="bb-foot">Simulador · versão 1.0.0 · © 2026 Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> (uso livre com crédito ao autor, sem fins comerciais e sem modificações) · <a href="../../">Bits&amp;Bytes · B&amp;BLab</a></footer>
+</body>
+</html>

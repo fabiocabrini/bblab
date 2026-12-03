@@ -1,0 +1,2422 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta name="author" content="Fábio Henrique Cabrini">
+<meta name="version" content="1.0.0">
+<meta name="license" content="CC BY-NC-ND 4.0">
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador TCP — Janela Deslizante</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-primary: #ffffff;
+    --bg-secondary: #f4f4f1;
+    --bg-tertiary: #eeecea;
+    --text-primary: #1a1a18;
+    --text-secondary: #6b6b67;
+    --text-tertiary: #9b9b96;
+    --border-light: rgba(0,0,0,0.10);
+    --border-mid: rgba(0,0,0,0.18);
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --blue: #378ADD;
+    --blue-dark: #185FA5;
+    --green: #1D9E75;
+    --red: #D85A30;
+    --red-dark: #993C1D;
+    --amber: #EF9F27;
+    --amber-dark: #BA7517;
+    --purple: #7F77DD;
+    --gray: #8a8a85;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg-primary: #1e1e1c;
+      --bg-secondary: #282825;
+      --bg-tertiary: #323230;
+      --text-primary: #f0ede8;
+      --text-secondary: #a0a09a;
+      --text-tertiary: #6a6a65;
+      --border-light: rgba(255,255,255,0.08);
+      --border-mid: rgba(255,255,255,0.15);
+    }
+  }
+
+  body {
+    font-family: 'Courier New', Courier, monospace;
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+
+  .container { max-width: 1100px; margin: 0 auto; }
+
+  header { margin-bottom: 1.5rem; }
+  header h1 { font-size: 22px; font-weight: 500; letter-spacing: -0.02em; }
+  header p  { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
+
+  .section {
+    background: var(--bg-primary);
+    border: 0.5px solid var(--border-light);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+
+  .section-title {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-tertiary);
+    margin-bottom: 12px;
+  }
+  .section-title.spaced { margin-top: 16px; }
+
+  /* Profiles */
+  .profile-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .profile-btn {
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    border: 0.5px solid var(--border-mid);
+    font-size: 12px;
+    padding: 6px 12px;
+  }
+  .profile-btn:hover { color: var(--text-primary); }
+  .profile-btn.active { background: var(--blue-dark); color: #fff; border-color: var(--blue-dark); }
+  .profile-btn .def { font-size: 9px; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.75; margin-left: 4px; }
+  .profile-desc {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 10px;
+    line-height: 1.7;
+    background: var(--bg-secondary);
+    border-radius: var(--radius-md);
+    padding: 10px 14px;
+  }
+  .profile-desc b { font-weight: 500; color: var(--text-primary); }
+
+  /* Params */
+  .params-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 12px;
+  }
+  .param-card {
+    background: var(--bg-secondary);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    min-width: 0;
+  }
+  .param-card .p-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-tertiary); display: block; margin-bottom: 2px; }
+  .param-card .p-name  { font-size: 12px; color: var(--text-secondary); margin-bottom: 8px; display: block; }
+  .param-card .p-val-row { display: flex; align-items: baseline; gap: 6px; margin-bottom: 6px; }
+  .param-card .p-num   { font-size: 22px; font-weight: 500; }
+  .param-card .p-unit  { font-size: 11px; color: var(--text-tertiary); }
+  .param-card .p-hint  { font-size: 11px; color: var(--text-tertiary); margin-top: 4px; line-height: 1.5; overflow-wrap: anywhere; }
+  .param-card input[type=range] { width: 100%; accent-color: var(--blue); }
+  .param-card input[type=number] {
+    width: 100%; font-family: inherit; font-size: 14px; padding: 5px 8px; border-radius: 6px;
+    border: 0.5px solid var(--border-mid); background: var(--bg-primary); color: var(--text-primary);
+  }
+  .param-card select {
+    width: 100%;
+    font-family: inherit;
+    font-size: 12px;
+    padding: 6px 8px;
+    margin: 4px 0 2px;
+    border-radius: 6px;
+    border: 0.5px solid var(--border-mid);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+  }
+  .chk { display: flex; align-items: flex-start; gap: 6px; font-size: 11px; color: var(--text-secondary); margin-top: 6px; cursor: pointer; line-height: 1.4; }
+  .chk input { accent-color: var(--green); margin-top: 1px; }
+
+  .g-app .p-num { color: var(--green); }
+  .g-tcp .p-num { color: var(--blue); }
+  .g-net .p-num { color: var(--gray); }
+
+  .param-context {
+    overflow-wrap: anywhere;
+    font-size: 11px;
+    color: var(--text-tertiary);
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 0.5px solid var(--border-light);
+    line-height: 1.7;
+  }
+  .param-context b { font-weight: 500; color: var(--text-secondary); }
+
+  /* Metrics */
+  .metrics-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  @media (max-width: 760px) { .metrics-row { grid-template-columns: repeat(2, 1fr); } }
+  .metric { background: var(--bg-secondary); border-radius: var(--radius-md); padding: 10px; text-align: center; min-width: 0; }
+  .metric .m-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-tertiary); display: block; margin-bottom: 3px; }
+  .metric .m-val   { font-size: 18px; font-weight: 500; display: block; overflow-wrap: anywhere; }
+  .metric .m-sub   { font-size: 10px; color: var(--text-tertiary); margin-top: 2px; display: block; overflow-wrap: anywhere; }
+  .metric.c-blue   .m-val { color: var(--blue); }
+  .metric.c-green  .m-val { color: var(--green); }
+  .metric.c-amber  .m-val { color: var(--amber-dark); }
+  .metric.c-purple .m-val { color: var(--purple); }
+  .metric.c-red    .m-val { color: var(--red); }
+  .metric.c-gray   .m-val { color: var(--gray); }
+
+  /* Buttons */
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn-row + .btn-row { margin-top: 8px; }
+  button { font-family: inherit; font-size: 13px; padding: 7px 16px; border-radius: var(--radius-md); cursor: pointer; border: none; transition: background 0.15s, transform 0.08s; }
+  button:active { transform: scale(0.97); }
+  .btn-step   { background: var(--blue);         color: #fff; }
+  .btn-step:hover   { background: var(--blue-dark); }
+  .btn-auto   { background: var(--blue-dark);    color: #fff; }
+  .btn-auto:hover   { background: #0C447C; }
+  .btn-loss   { background: var(--red);          color: #fff; }
+  .btn-loss:hover   { background: var(--red-dark); }
+  .btn-triple { background: var(--amber);        color: #fff; }
+  .btn-triple:hover { background: var(--amber-dark); }
+  .btn-purple { background: var(--purple);       color: #fff; }
+  .btn-purple:hover { background: #5f57c0; }
+  .btn-reset  { background: var(--bg-secondary); color: var(--text-primary); border: 0.5px solid var(--border-mid); }
+  .btn-reset:hover  { background: var(--bg-tertiary); }
+  button.armed { outline: 2px solid var(--text-primary); outline-offset: 1px; }
+  button.small { font-size: 11px; padding: 4px 10px; }
+
+  .speed-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+  .speed-row label { font-size: 12px; color: var(--text-secondary); }
+  .speed-row input[type=range] { flex: 1; min-width: 0; accent-color: var(--blue); }
+  .speed-val { font-size: 12px; color: var(--text-secondary); min-width: 150px; text-align: right; }
+  @media (max-width: 600px) { .speed-val { min-width: 0; } }
+  .pending-note { font-size: 11px; color: var(--amber-dark); margin-top: 8px; display: none; }
+  .pending-note.show { display: block; }
+
+  /* Canvases */
+  .canvas-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  #stack-canvas  { display: block; width: 100%; min-width: 760px; aspect-ratio: 1000 / 600; cursor: default; }
+  #ladder-canvas { display: block; width: 100%; min-width: 760px; aspect-ratio: 1000 / 440; }
+  .canvas-info { font-size: 11px; color: var(--text-tertiary); margin-top: 8px; min-height: 16px; line-height: 1.5; }
+  .ladder-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+  .ladder-bar span { font-size: 11px; color: var(--text-tertiary); margin-left: 4px; }
+
+  .chart-wrap { position: relative; width: 100%; height: 300px; }
+  .chart-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+  .chart-grid > div, .an-grid > div { min-width: 0; }
+  @media (max-width: 860px) { .chart-grid { grid-template-columns: minmax(0, 1fr); } }
+  .chart-caption { font-size: 11px; color: var(--text-tertiary); margin-top: 6px; line-height: 1.5; }
+
+  /* Analysis */
+  .an-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; }
+  @media (max-width: 860px) { .an-grid { grid-template-columns: minmax(0, 1fr); } }
+  .an-bar-row { display: grid; grid-template-columns: 150px 1fr 110px; gap: 8px; align-items: center; font-size: 12px; margin-bottom: 8px; }
+  @media (max-width: 600px) { .an-bar-row { grid-template-columns: 110px 1fr 90px; font-size: 11px; } }
+  .an-bar-row .lbl { color: var(--text-secondary); }
+  .an-bar-row .val { text-align: right; color: var(--text-secondary); }
+  .an-track { background: var(--bg-secondary); border-radius: 4px; height: 12px; overflow: hidden; }
+  .an-fill  { height: 100%; background: var(--gray); border-radius: 4px; }
+  .an-bar-row.bottleneck .lbl, .an-bar-row.bottleneck .val { color: var(--text-primary); font-weight: 500; }
+  .an-bar-row.bottleneck .an-fill { background: var(--red); }
+  .an-box { background: var(--bg-secondary); border-radius: var(--radius-md); padding: 10px 14px; font-size: 12px; line-height: 1.75; color: var(--text-secondary); overflow-wrap: anywhere; }
+  .an-box b { color: var(--text-primary); font-weight: 500; }
+  .an-verdict { margin-top: 10px; font-size: 12px; line-height: 1.6; padding: 8px 12px; border-left: 3px solid var(--red); background: var(--bg-secondary); border-radius: 0 var(--radius-md) var(--radius-md) 0; color: var(--text-secondary); }
+  .an-verdict b { color: var(--text-primary); font-weight: 500; }
+
+  /* Event log */
+  .log-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .log-head .section-title { margin-bottom: 0; }
+  .event-log { background: var(--bg-secondary); border-radius: var(--radius-md); padding: 10px 14px; height: 220px; overflow-y: auto; font-size: 12px; }
+  .event-log .ev { padding: 3px 0; border-bottom: 0.5px solid var(--border-light); color: var(--text-secondary); overflow-wrap: anywhere; }
+  .event-log .ev:last-child { border-bottom: none; }
+  .ev-t      { color: var(--text-tertiary); margin-right: 6px; }
+  .ev.send   { color: #378ADD; }
+  .ev.retx   { color: #D85A30; }
+  .ev.ack    { color: #1D9E75; }
+  .ev.dup    { color: #BA7517; }
+  .ev.loss   { color: #D85A30; font-weight: 500; }
+  .ev.win    { color: #7F77DD; }
+  .ev.app    { color: var(--text-primary); }
+  .ev.ok     { color: #1D9E75; font-weight: 500; }
+  .ev.info   { color: var(--text-tertiary); }
+
+  /* Reference table */
+  .info-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  .info-table th { text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-tertiary); padding: 0 8px 8px 0; font-weight: 500; }
+  .info-table td { overflow-wrap: anywhere; padding: 6px 8px 6px 0; border-top: 0.5px solid var(--border-light); color: var(--text-secondary); vertical-align: top; line-height: 1.5; }
+  .info-table td:first-child { font-weight: 500; color: var(--text-primary); width: 230px; }
+  @media (max-width: 600px) { .info-table td:first-child { width: auto; } }
+
+  .tag { display: inline-block; font-size: 10px; padding: 1px 7px; border-radius: 4px; margin-left: 6px; vertical-align: middle; font-weight: 500; }
+  .tag-rfc    { background: #EEEDFE; color: #3C3489; }
+  .tag-linux  { background: #E1F5EE; color: #0F6E56; }
+  .tag-win    { background: #FDF0DC; color: #8A5510; }
+  .tag-didact { background: #E6F1FB; color: #185FA5; }
+  @media (prefers-color-scheme: dark) {
+    .tag-rfc    { background: #3C3489; color: #CECBF6; }
+    .tag-linux  { background: #085041; color: #9FE1CB; }
+    .tag-win    { background: #6B4210; color: #F8D9A8; }
+    .tag-didact { background: #0C447C; color: #B5D4F4; }
+  }
+
+  footer { text-align: center; font-size: 11px; color: var(--text-tertiary); margin-top: 1.5rem; padding-bottom: 2rem; }
+</style>
+<style id="bb-css">
+.bb-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px max(16px,env(safe-area-inset-left,0px));background:#0f141b;color:#e6ebf1;
+  font:500 13px/1.3 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;position:relative;z-index:1000}
+.bb-bar a{color:inherit;text-decoration:none}.bb-home{font-weight:700;letter-spacing:.01em}.bb-home b{color:#f0b03a}
+.bb-sep,.bb-cat,.bb-ver{color:#9aa6b4}.bb-grow{flex:1}.bb-ver{font:12px ui-monospace,Menlo,Consolas,monospace}
+.bb-btn{border:1px solid #f0b03a;color:#f0b03a!important;padding:4px 11px;border-radius:6px;font-weight:600}
+.bb-btn:hover{background:#f0b03a;color:#0f141b!important}
+.bb-foot{text-align:center;font:12px/1.6 "IBM Plex Sans",system-ui,sans-serif;color:#7d8896;padding:18px 16px 30px}
+.bb-foot a{color:inherit}
+</style>
+</head>
+<body>
+<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores">Bits&amp;Bytes · B&amp;B<b>Lab</b></a><span class="bb-sep">/</span><span class="bb-cat">Redes de Computadores</span><span class="bb-grow"></span><span class="bb-ver">v1.0.0</span><a class="bb-btn" href="documentacao.html" target="_blank" rel="noopener">Documentação</a></nav>
+<div class="container">
+
+  <header>
+    <h1>TCP — Janela Deslizante e Controle de Fluxo</h1>
+    <p>Simulador interativo · buffers de envio e recepção · rwnd · janela zero e persist timer · Silly Window Syndrome (Nagle / Clark) · ACK atrasado · Go-Back-N × SACK</p>
+  </header>
+
+  <!-- Profiles -->
+  <div class="section">
+    <div class="section-title">cenário — perfil de simulação</div>
+    <div class="profile-row" id="profile-row"></div>
+    <div class="profile-desc" id="profile-desc"></div>
+  </div>
+
+  <!-- Parameters -->
+  <div class="section">
+    <div class="section-title">camada de aplicação — quem produz e quem consome os dados</div>
+    <div class="params-grid" id="grid-app"></div>
+
+    <div class="section-title spaced">camada de transporte — TCP (aplicados em ↺ Reiniciar)</div>
+    <div class="params-grid" id="grid-tcp"></div>
+
+    <div class="section-title spaced">camadas inferiores — enlace entre os hosts</div>
+    <div class="params-grid" id="grid-net"></div>
+
+    <div class="param-context">
+      <b>Quem limita a janela?</b> O remetente só pode ter em trânsito <b>min(rwnd, cwnd)</b> bytes não confirmados.
+      Este simulador isola o <b>controle de fluxo</b>: a <b>rwnd</b> é o espaço livre que o receptor anuncia em cada ACK
+      (<b>rwnd = buffer RX − (último byte recebido − último byte lido pela aplicação)</b>), e o buffer de envio limita quanto a aplicação
+      emissora consegue adiantar. A <b>cwnd</b> (controle de congestionamento) é considerada infinita — ela é o assunto do simulador de
+      controle de congestionamento. Números de sequência são <b>relativos</b> (começam em 0, como o Wireshark mostra) e o
+      handshake não é simulado: a conexão já começa estabelecida com rwnd = buffer RX.
+    </div>
+  </div>
+
+  <!-- Metrics -->
+  <div class="section">
+    <div class="section-title">estado atual</div>
+    <div class="metrics-row">
+      <div class="metric c-gray"><span class="m-label">tempo simulado</span><span class="m-val" id="m-time">0</span><span class="m-sub" id="m-time-sub">—</span></div>
+      <div class="metric c-purple"><span class="m-label">rwnd (SND.WND)</span><span class="m-val" id="m-wnd">—</span><span class="m-sub" id="m-wnd-sub">—</span></div>
+      <div class="metric c-amber"><span class="m-label">bytes em voo</span><span class="m-val" id="m-flight">0</span><span class="m-sub">SND.NXT − SND.UNA</span></div>
+      <div class="metric c-blue"><span class="m-label">janela utilizável</span><span class="m-val" id="m-usable">0</span><span class="m-sub">UNA + WND − NXT</span></div>
+      <div class="metric c-gray"><span class="m-label">SRTT · RTO</span><span class="m-val" id="m-rto">—</span><span class="m-sub" id="m-rto-sub">—</span></div>
+      <div class="metric c-blue"><span class="m-label">buffer TX (A)</span><span class="m-val" id="m-sbuf">0</span><span class="m-sub" id="m-sbuf-sub">—</span></div>
+      <div class="metric c-purple"><span class="m-label">buffer RX (B)</span><span class="m-val" id="m-rbuf">0</span><span class="m-sub" id="m-rbuf-sub">—</span></div>
+      <div class="metric c-green"><span class="m-label">vazão útil (app B)</span><span class="m-val" id="m-good">—</span><span class="m-sub" id="m-good-sub">—</span></div>
+      <div class="metric c-gray"><span class="m-label">segmentos · tam. médio</span><span class="m-val" id="m-segs">0</span><span class="m-sub" id="m-segs-sub">—</span></div>
+      <div class="metric c-red"><span class="m-label">retransmissões</span><span class="m-val" id="m-retx">0</span><span class="m-sub" id="m-retx-sub">—</span></div>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="section">
+    <div class="section-title">controles</div>
+    <div class="btn-row">
+      <button class="btn-auto"  id="btn-play">Iniciar ▶</button>
+      <button class="btn-step"  id="btn-step">Próximo evento ⏭</button>
+      <button class="btn-step"  id="btn-end">Executar até o fim ⏩</button>
+      <button class="btn-reset" id="btn-reset">↺ Reiniciar</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn-loss"   id="btn-drop-data">Descartar próximo segmento</button>
+      <button class="btn-triple" id="btn-drop-ack">Descartar próximo ACK</button>
+      <button class="btn-purple" id="btn-pause-app">Pausar app receptora ⏸</button>
+    </div>
+    <div class="speed-row">
+      <label>velocidade</label>
+      <input type="range" min="0" max="10" value="4" id="speed-slider" step="1">
+      <span class="speed-val" id="speed-out"></span>
+    </div>
+    <div class="pending-note" id="pending-note">⚠ Parâmetros alterados — clique em ↺ Reiniciar para aplicá-los.</div>
+  </div>
+
+  <!-- Stack visualization -->
+  <div class="section">
+    <div class="section-title">pilha de protocolos — dados descem no host A, cruzam o meio físico e sobem no host B</div>
+    <div class="canvas-scroll"><canvas id="stack-canvas"></canvas></div>
+    <div class="canvas-info" id="stack-info">Clique num pacote que está no meio físico para descartá-lo. Passe o mouse para ver os detalhes.</div>
+  </div>
+
+  <!-- Analysis -->
+  <div class="section">
+    <div class="section-title">análise — quem limita a vazão?</div>
+    <div class="an-grid">
+      <div>
+        <div id="an-bars"></div>
+        <div class="an-verdict" id="an-verdict"></div>
+      </div>
+      <div class="an-box" id="an-box"></div>
+    </div>
+  </div>
+
+  <!-- Ladder -->
+  <div class="section">
+    <div class="section-title">diagrama de tempo × espaço (escada)</div>
+    <div class="ladder-bar">
+      <button class="btn-reset small" id="lad-follow">Pausar rolagem ⏸</button>
+      <button class="btn-reset small" id="lad-zin">zoom +</button>
+      <button class="btn-reset small" id="lad-zout">zoom −</button>
+      <span id="lad-info"></span>
+    </div>
+    <div class="canvas-scroll"><canvas id="ladder-canvas"></canvas></div>
+    <div class="canvas-info">Role com a roda do mouse (ou arraste) para voltar no tempo. A inclinação de cada seta é o atraso de ida (transmissão + propagação).</div>
+  </div>
+
+  <!-- Charts -->
+  <div class="section">
+    <div class="section-title">gráficos</div>
+    <div class="chart-grid">
+      <div>
+        <div class="chart-wrap"><canvas id="chart-seq"></canvas></div>
+        <div class="chart-caption">Sequência × tempo (estilo tcptrace): cada ponto é um segmento enviado (byte final). A distância vertical entre a linha de ACK e a do limite da janela <b>é</b> a janela; os pontos nunca passam do limite (exceto sondas).</div>
+      </div>
+      <div>
+        <div class="chart-wrap"><canvas id="chart-buf"></canvas></div>
+        <div class="chart-caption">Janela e buffers × tempo: rwnd vista pelo remetente, bytes em voo e ocupação dos buffers de envio e recepção.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Log -->
+  <div class="section">
+    <div class="log-head">
+      <div class="section-title">log de eventos</div>
+      <label class="chk" style="margin-top:0"><input type="checkbox" id="chk-verbose" checked> mostrar cada segmento e ACK</label>
+    </div>
+    <div class="event-log" id="event-log"></div>
+  </div>
+
+  <!-- Reference -->
+  <div class="section">
+    <div class="section-title">referência — variáveis e mecanismos</div>
+    <table class="info-table">
+      <thead><tr><th>Variável / mecanismo</th><th>Significado</th></tr></thead>
+      <tbody>
+        <tr><td>SND.UNA <span class="tag tag-rfc">RFC 9293</span></td><td>Primeiro byte enviado e ainda não confirmado — a borda esquerda da janela de envio. Avança a cada ACK novo: é o "deslizar" da janela.</td></tr>
+        <tr><td>SND.NXT</td><td>Próximo byte a ser enviado. <b>SND.NXT − SND.UNA</b> = bytes em voo (FlightSize).</td></tr>
+        <tr><td>SND.WND</td><td>Janela anunciada pelo receptor no último ACK (rwnd). Borda direita da janela = <b>SND.UNA + SND.WND</b>.</td></tr>
+        <tr><td>Janela utilizável</td><td><b>SND.UNA + SND.WND − SND.NXT</b>: quanto ainda pode ser enviado sem esperar ACK.</td></tr>
+        <tr><td>RCV.NXT</td><td>Próximo byte esperado em ordem. É o número que vai no campo ACK (ACK cumulativo).</td></tr>
+        <tr><td>RCV.WND (rwnd)</td><td>Espaço livre anunciado: <b>buffer RX − (RCV.NXT − último byte lido pela app)</b>. Campo de 16 bits (máx. 65.535 B) — acima disso é preciso <b>Window Scale</b> (RFC 7323).</td></tr>
+        <tr><td>Janela zero e persist timer <span class="tag tag-rfc">RFC 9293 §3.8.6.1</span></td><td>Com rwnd = 0 o remetente para. Para não depender de um ACK de atualização que pode se perder, arma o <b>persist timer</b> e envia sondas de 1 byte com recuo exponencial até a janela reabrir.</td></tr>
+        <tr><td>Silly Window Syndrome</td><td>Receptor anunciando janelas minúsculas e remetente enviando segmentos minúsculos: muito cabeçalho para pouco dado. Remédio no receptor: <b>Clark</b> (só reabre a janela quando liberar min(MSS, buffer/2)). No remetente: <b>Nagle</b> + SWS (só envia segmento pequeno se não houver dados em voo).</td></tr>
+        <tr><td>ACK atrasado <span class="tag tag-rfc">RFC 1122 / 5681</span></td><td>Um ACK a cada 2 segmentos completos ou após um timer (≤ 500 ms; Linux 40 ms mín., Windows 200 ms). Segmentos fora de ordem e preenchimento de buracos geram ACK imediato.</td></tr>
+        <tr><td>Go-Back-N <span class="tag tag-didact">didático</span></td><td>Receptor descarta segmentos fora de ordem; em timeout (ou 3 ACKs dup.) o remetente reenvia tudo a partir de SND.UNA.</td></tr>
+        <tr><td>NewReno <span class="tag tag-rfc">RFC 6582</span></td><td>ACK cumulativo puro: Fast Retransmit do primeiro buraco; cada ACK parcial revela e retransmite o buraco seguinte (um por RTT).</td></tr>
+        <tr><td>SACK — repetição seletiva <span class="tag tag-rfc">RFC 2018 / 6675</span></td><td>O receptor informa os blocos fora de ordem que já tem; o remetente retransmite só os buracos. Padrão em Linux e Windows.</td></tr>
+        <tr><td>Padrões reais <span class="tag tag-linux">Linux</span> <span class="tag tag-win">Windows</span></td><td>Linux: RTO mín. 200 ms, ACK atrasado ≥ 40 ms (quick-ack no início), SACK e Window Scale ligados, buffers autoajustáveis (tcp_rmem/tcp_wmem). Windows: ACK atrasado 200 ms, RTO mín. 300 ms, SACK ligado, autotuning da janela de recepção.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script id="engine">
+// ==== ENGINE START ====
+'use strict';
+const HDR       = 40;      // cabeçalhos IP (20 B) + TCP (20 B)
+const RTO_INIT  = 1000;    // RFC 6298: RTO inicial de 1 s
+const RTO_MAX   = 60000;
+const PERSIST_MAX_BACKOFF = 64;
+const SIM_LIMIT = 600000;  // 10 min simulados
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const nf = v => Math.round(v).toLocaleString('pt-BR');
+function fmtMs(t) {
+  if (!isFinite(t)) return '∞';
+  if (Math.abs(t) < 1000) return t.toFixed(1).replace('.', ',') + ' ms';
+  return (t / 1000).toFixed(3).replace('.', ',') + ' s';
+}
+function fmtRate(Bps) {
+  if (!isFinite(Bps)) return '∞';
+  const bps = Bps * 8;
+  if (bps >= 1e6) return (bps / 1e6).toFixed(bps >= 1e8 ? 0 : 2).replace('.', ',') + ' Mbps';
+  if (bps >= 1e3) return (bps / 1e3).toFixed(bps >= 1e5 ? 0 : 1).replace('.', ',') + ' kbps';
+  return bps.toFixed(0) + ' bps';
+}
+
+// lista ordenada de intervalos [a, b) disjuntos
+function addRange(list, a, b) {
+  const out = [];
+  let placed = false;
+  for (const [x, y] of list) {
+    if (y < a) out.push([x, y]);
+    else if (b < x) { if (!placed) { out.push([a, b]); placed = true; } out.push([x, y]); }
+    else { a = Math.min(a, x); b = Math.max(b, y); }
+  }
+  if (!placed) out.push([a, b]);
+  return out;
+}
+
+// tempo de serialização (ms) de um pacote de `bytes` no enlace
+function txTime(cfg, bytes) { return isFinite(cfg.bw) ? bytes * 8 / cfg.bw * 1000 : 0; }
+
+// Limites teóricos de vazão (bytes/s)
+function theory(cfg) {
+  const txD  = txTime(cfg, cfg.mss + HDR);
+  const txA  = txTime(cfg, HDR);
+  const rtt0 = txD + 2 * cfg.prop + txA;            // RTT de um segmento cheio, sem fila nem ACK atrasado
+  const link = isFinite(cfg.bw) ? cfg.bw / 8 * cfg.mss / (cfg.mss + HDR) : Infinity;  // banda útil (descontando cabeçalhos)
+  const W    = Math.min(cfg.sb, cfg.rb);
+  const win  = W / (rtt0 / 1000);
+  const wr   = cfg.wint > 0 ? cfg.wsize / (cfg.wint / 1000) : Infinity;
+  const rr   = cfg.rmode === 'immediate' ? Infinity : cfg.rsize / (cfg.rint / 1000);
+  const bdp  = isFinite(cfg.bw) ? cfg.bw / 8 * rtt0 / 1000 : Infinity;
+  const bound = Math.min(link, win, wr, rr);
+  return { txD, txA, rtt0, link, W, win, wr, rr, bdp, bound };
+}
+
+class Sim {
+  constructor(cfg) {
+    this.cfg   = cfg;
+    this.rLoss = mulberry32(cfg.seed * 7919 + 1);
+    this.rApp  = mulberry32(cfg.seed * 104729 + 3);
+    this.now = 0;
+    this.q = [];
+    this.evSeq = 0;
+    this.pktSeq = 0;
+    this.packets = [];
+    this.logs = [];
+    this.samples = [];
+    this.marks = [];
+    this.segBounds = new Set();
+    this.link = { AB: 0, BA: 0 };   // instante em que cada sentido do enlace fica livre
+    this.drop = { data: false, ack: false };
+    this.doneAt = null;
+    this.lastPktEnd = 0;
+    this.stats = {
+      segs: 0, newSegs: 0, retx: 0, probes: 0, payload: 0, acks: 0, dupAcks: 0, winUpd: 0,
+      timeouts: 0, fastRetx: 0, lostData: 0, lostAck: 0, oooStored: 0, oooDropped: 0, zeroDrop: 0,
+      busyAB: 0, zeroWinTime: 0, blockedTime: 0, reads: 0, writes: 0,
+    };
+    // remetente (host A)
+    this.s = {
+      una: 0, nxt: 0, max: 0, written: 0, produced: 0, pending: 0, blocked: false,
+      wnd: cfg.rb, maxWnd: cfg.rb, dup: 0, inRec: false, recover: 0,
+      retxQ: [], retxSet: new Set(), sacked: [],
+      srtt: null, rttvar: null, rto: RTO_INIT, rttSeq: null, rttT: 0,
+      rtoEv: null, persistEv: null, persistBackoff: 1, writeEv: null,
+      lastAck: null, lastWrite: null,
+    };
+    // receptor (host B)
+    this.r = {
+      nxt: 0, read: 0, ooo: [], advEdge: cfg.rb, lastAdv: cfg.rb,
+      segsSinceAck: 0, delackEv: null, readEv: null, paused: false,
+      lastRead: null, lastSeg: null, acksSent: 0,
+    };
+    this.log(`Conexão estabelecida (handshake omitido). B anunciou rwnd = ${nf(cfg.rb)} B no SYN-ACK. Arquivo de ${nf(cfg.file)} B.`, 'info');
+    this.schedule(0, 'write');
+    if (cfg.rmode !== 'immediate') this.scheduleRead();
+    this.sample();
+  }
+
+  /* ---------- fila de eventos ---------- */
+  schedule(t, type, data) {
+    const ev = { t, id: this.evSeq++, type, data, dead: false };
+    let lo = 0, hi = this.q.length;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (this.q[m].t <= t) lo = m + 1; else hi = m; }
+    this.q.splice(lo, 0, ev);
+    return ev;
+  }
+  cancel(ev) { if (ev) ev.dead = true; return null; }
+  nextTime() {
+    while (this.q.length && this.q[0].dead) this.q.shift();
+    return this.q.length ? this.q[0].t : Infinity;
+  }
+  idle() { return this.nextTime() === Infinity; }
+
+  runUntil(t) {
+    t = Math.min(t, SIM_LIMIT);
+    for (;;) {
+      const nt = this.nextTime();
+      if (nt > t) break;
+      const ev = this.q.shift();
+      this.now = Math.max(this.now, ev.t);
+      this.handle(ev);
+      this.sample();
+    }
+    if (t > this.now) this.now = t;
+  }
+
+  // processa o próximo instante com eventos (todos os eventos desse instante)
+  stepEvent() {
+    const nt = this.nextTime();
+    if (nt === Infinity || nt > SIM_LIMIT) return false;
+    this.runUntil(nt);
+    return true;
+  }
+
+  runToEnd() {
+    // com a app B pausada a transferência nunca termina: avança só 60 s simulados
+    const limit = this.r.paused ? Math.min(SIM_LIMIT, this.now + 60000) : SIM_LIMIT;
+    let guard = 0;
+    while (!this.idle() && this.nextTime() <= limit && guard++ < 2e6) this.stepEvent();
+    if (this.r.paused) { this.now = Math.max(this.now, limit); this.log('App B continua pausada: simulação avançou 60 s. Retome a app para terminar a transferência.', 'info'); }
+    else this.now = Math.max(this.now, this.lastPktEnd);
+  }
+
+  handle(ev) {
+    switch (ev.type) {
+      case 'write':   this.s.writeEv = null; this.appWrite(); break;
+      case 'read':    this.r.readEv = null;  this.appRead();  break;
+      case 'arrive':  ev.data.kind === 'data' ? this.rcvData(ev.data) : this.sndAck(ev.data); break;
+      case 'lost':    this.log(`✕ ${this.pktDesc(ev.data)} perdido no meio físico.`, 'loss'); break;
+      case 'rto':     this.s.rtoEv = null; this.onRto(); break;
+      case 'persist': this.s.persistEv = null; this.onPersist(); break;
+      case 'delack':  this.r.delackEv = null; this.sendAck('ACK atrasado — timer expirou'); break;
+    }
+  }
+
+  log(msg, cls, verbose) { this.logs.push({ t: this.now, msg, cls: cls || 'info', v: !!verbose }); }
+  mark(side, text, cls) { this.marks.push({ t: this.now, side, text, cls }); }
+
+  sample() {
+    const s = this.s, r = this.r;
+    const prev = this.samples[this.samples.length - 1];
+    if (prev) {
+      const dt = this.now - prev.t;
+      if (prev.wnd === 0) this.stats.zeroWinTime += dt;
+      if (prev.blocked)   this.stats.blockedTime += dt;
+    }
+    const o = {
+      t: this.now, una: s.una, nxt: s.nxt, wnd: s.wnd, edge: s.una + s.wnd,
+      flight: s.nxt - s.una, sbuf: s.written - s.una, rbuf: (r.nxt - r.read) + this.oooBytes(),
+      read: r.read, adv: r.lastAdv, blocked: s.blocked,
+    };
+    if (prev && prev.t === o.t) this.samples[this.samples.length - 1] = o;
+    else this.samples.push(o);
+  }
+
+  oooBytes() { return this.r.ooo.reduce((a, [x, y]) => a + y - x, 0); }
+
+  pktDesc(p) {
+    if (p.kind === 'data') {
+      const tag = p.probe ? ' (sonda)' : p.retx ? ' (retx)' : '';
+      return `segmento seq=${nf(p.seq)} len=${nf(p.len)}${tag}`;
+    }
+    return `ACK ack=${nf(p.ack)} win=${nf(p.win)}`;
+  }
+
+  /* ---------- enlace (camadas 1–3) ---------- */
+  transmit(pkt, dir) {
+    const c = this.cfg;
+    pkt.id   = this.pktSeq++;
+    pkt.dir  = dir;
+    pkt.size = (pkt.len || 0) + HDR;
+    const tx = txTime(c, pkt.size);
+    pkt.tq = this.now;                              // entrou na fila da placa de rede
+    pkt.t0 = Math.max(this.now, this.link[dir]);    // 1º bit no fio
+    pkt.t1 = pkt.t0 + tx;                           // último bit no fio
+    pkt.t2 = pkt.t1 + c.prop;                       // último bit chega ao outro host
+    this.link[dir] = pkt.t1;
+    const isData = pkt.kind === 'data';
+    if (isData) this.stats.busyAB += tx;
+    const u = this.rLoss();
+    let lose = false;
+    if (isData && this.drop.data)       { lose = true; this.drop.data = false; pkt.manual = true; }
+    else if (!isData && this.drop.ack)  { lose = true; this.drop.ack = false;  pkt.manual = true; }
+    else lose = u < (isData ? c.lossData : c.lossAck);
+    if (lose) {
+      pkt.lost   = true;
+      pkt.lostAt = pkt.t1 + c.prop * (0.35 + 0.3 * this.rLoss());
+      if (isData) this.stats.lostData++; else this.stats.lostAck++;
+      this.schedule(pkt.lostAt, 'lost', pkt);
+    } else {
+      pkt.ev = this.schedule(pkt.t2, 'arrive', pkt);
+    }
+    this.lastPktEnd = Math.max(this.lastPktEnd, pkt.lost ? pkt.lostAt : pkt.t2);
+    this.packets.push(pkt);
+    return pkt;
+  }
+
+  // descarte manual de um pacote no meio físico (clique)
+  dropPacket(pkt) {
+    if (pkt.lost || this.now >= pkt.t2) return false;
+    pkt.lost   = true;
+    pkt.manual = true;
+    pkt.lostAt = Math.max(this.now, pkt.t1);
+    this.cancel(pkt.ev);
+    if (pkt.kind === 'data') this.stats.lostData++; else this.stats.lostAck++;
+    this.log(`✕ ${this.pktDesc(pkt)} descartado manualmente.`, 'loss');
+    return true;
+  }
+
+  /* ---------- aplicação A (escritor) ---------- */
+  appWrite() {
+    const s = this.s, c = this.cfg;
+    if (s.pending === 0) {
+      const n = Math.min(c.wsize, c.file - s.produced);
+      if (n <= 0) return;
+      s.pending   = n;
+      s.produced += n;
+      s.lastWrite = { t: this.now, req: n, copied: 0 };
+      this.stats.writes++;
+    }
+    this.copyFromApp();
+    this.trySend();
+  }
+
+  copyFromApp() {
+    const s = this.s, c = this.cfg;
+    if (s.pending === 0) return;
+    const n = Math.min(s.pending, c.sb - (s.written - s.una));
+    if (n > 0) { s.written += n; s.pending -= n; s.lastWrite.copied += n; }
+    if (s.pending > 0) {
+      if (!s.blocked) {
+        s.blocked = true;
+        s.blockedSince = this.now;
+        this.log(`App A: write(${nf(s.lastWrite.req)}) bloqueado — buffer TX cheio (${nf(c.sb)} B). Faltam ${nf(s.pending)} B.`, 'app');
+        this.mark('A', 'write() bloqueado', 'app');
+      }
+      return;
+    }
+    if (s.blocked) {
+      s.blocked = false;
+      this.log(`App A: write() desbloqueado após ${fmtMs(this.now - s.blockedSince)} — ACKs liberaram o buffer TX.`, 'app');
+    }
+    if (s.produced < c.file) {
+      if (!s.writeEv) s.writeEv = this.schedule(this.now + c.wint, 'write');
+    } else {
+      this.log(`App A: arquivo inteiro entregue ao socket (${nf(c.file)} B). O TCP termina o envio sozinho.`, 'app');
+      this.mark('A', 'último write()', 'app');
+    }
+  }
+
+  /* ---------- TCP remetente ---------- */
+  trySend() {
+    const s = this.s, c = this.cfg;
+    for (let guard = 0; guard < 100000; guard++) {
+      const edge = s.una + s.wnd;
+      // 1) retransmissões pendentes (Fast Retransmit, ACK parcial, buracos SACK)
+      while (s.retxQ.length && s.retxQ[0].seq + s.retxQ[0].len <= s.una) s.retxQ.shift();
+      if (s.retxQ.length) {
+        const seg = s.retxQ[0];
+        const a = Math.max(seg.seq, s.una), b = seg.seq + seg.len;
+        if (b <= edge || a === s.una) {
+          s.retxQ.shift();
+          s.retxSet.add(seg.seq);
+          this.sendData(a, b - a, 'retx');
+          continue;
+        }
+      }
+      // 2) dados ainda não enviados
+      const avail = s.written - s.nxt;
+      if (avail <= 0) break;
+      const usable = edge - s.nxt;
+      if (usable <= 0) { this.maybePersist(); break; }
+      const len = Math.min(c.mss, avail, usable);
+      if (c.nagle && len < c.mss) {
+        // RFC 9293 §3.8.6.2.1 (SWS no remetente) + Nagle (RFC 896)
+        const ok = (len === avail && s.nxt === s.una) || len >= s.maxWnd / 2;
+        if (!ok) { this.maybePersist(); break; }
+      }
+      this.sendData(s.nxt, len, s.nxt < s.max ? 'retx' : 'new');
+      s.nxt += len;
+      if (s.nxt > s.max) s.max = s.nxt;
+    }
+  }
+
+  sendData(seq, len, kind) {
+    const s = this.s, c = this.cfg;
+    const probe = kind === 'probe', retx = kind === 'retx';
+    this.transmit({ kind: 'data', seq, len, retx, probe }, 'AB');
+    this.stats.segs++;
+    this.stats.payload += len;
+    if (retx) this.stats.retx++;
+    else if (probe) this.stats.probes++;
+    else this.stats.newSegs++;
+    this.segBounds.add(seq);
+    this.segBounds.add(seq + len);
+    if (retx) s.rttSeq = null;   // algoritmo de Karn: não mede RTT de retransmissões
+    else if (!probe && s.rttSeq == null) { s.rttSeq = seq + len; s.rttT = this.now; }
+    if (!probe && !s.rtoEv) s.rtoEv = this.schedule(this.now + s.rto, 'rto');
+    const tag = retx ? ' — retransmissão' : probe ? ' — sonda de janela zero' : '';
+    this.log(`A → segmento seq=${nf(seq)} len=${nf(len)}${tag}`, retx ? 'retx' : probe ? 'win' : 'send', !(retx || probe));
+  }
+
+  maybePersist() {
+    const s = this.s;
+    if (s.persistEv || s.nxt !== s.una || s.written <= s.nxt) return;
+    const d = this.persistDelay();
+    s.persistEv = this.schedule(this.now + d, 'persist');
+    if (s.wnd === 0) this.log(`A: rwnd = 0 e nada em voo → persist timer armado (${fmtMs(d)}).`, 'win');
+  }
+  persistDelay() { return Math.min(RTO_MAX, Math.max(this.cfg.minRto, this.s.rto) * this.s.persistBackoff); }
+
+  onPersist() {
+    const s = this.s, c = this.cfg;
+    const avail = s.written - s.nxt;
+    if (avail <= 0 || s.nxt !== s.una) return;
+    const usable = s.una + s.wnd - s.nxt;
+    if (usable > 0) {
+      // janela > 0, mas o Nagle/SWS segurava um segmento pequeno: timer de override (RFC 9293)
+      const len = Math.min(c.mss, avail, usable);
+      this.log(`A: timer de override do SWS expirou → envia ${nf(len)} B mesmo sendo menor que o MSS.`, 'win');
+      this.sendData(s.nxt, len, s.nxt < s.max ? 'retx' : 'new');
+      s.nxt += len;
+      if (s.nxt > s.max) s.max = s.nxt;
+      return;
+    }
+    this.sendData(s.nxt, 1, 'probe');
+    this.mark('A', 'sonda 1 B', 'win');
+    s.persistBackoff = Math.min(s.persistBackoff * 2, PERSIST_MAX_BACKOFF);
+    const d = this.persistDelay();
+    s.persistEv = this.schedule(this.now + d, 'persist');
+    this.log(`A: persist timer expirou → sonda de 1 B (seq=${nf(s.nxt)}). Próxima sonda em ${fmtMs(d)} (recuo exponencial).`, 'win');
+  }
+
+  rttSample(R) {
+    const s = this.s;
+    if (s.srtt == null) { s.srtt = R; s.rttvar = R / 2; }
+    else {
+      s.rttvar = 0.75 * s.rttvar + 0.25 * Math.abs(s.srtt - R);
+      s.srtt   = 0.875 * s.srtt + 0.125 * R;
+    }
+    // Linux soma o mínimo à variação (RTO ≥ SRTT + 200 ms); RFC 6298 e Windows aplicam um piso ao total
+    const rto = this.cfg.minRto === 200 ? s.srtt + Math.max(4 * s.rttvar, 200) : Math.max(this.cfg.minRto, s.srtt + Math.max(1, 4 * s.rttvar));
+    s.rto = Math.min(RTO_MAX, rto);
+  }
+
+  // buracos (não confirmados nem SACKed) abaixo do maior bloco SACK
+  holes() {
+    const s = this.s, c = this.cfg;
+    if (!s.sacked.length) return [{ seq: s.una, len: Math.min(c.mss, s.max - s.una) }];
+    const out = [];
+    let p = s.una;
+    for (const [a, b] of s.sacked) {
+      while (p < a) { const l = Math.min(c.mss, a - p); out.push({ seq: p, len: l }); p += l; }
+      p = Math.max(p, b);
+    }
+    return out;
+  }
+
+  queueHoles() {
+    const s = this.s;
+    for (const h of this.holes()) {
+      if (h.len <= 0 || s.retxSet.has(h.seq) || s.retxQ.some(q => q.seq === h.seq)) continue;
+      s.retxQ.push(h);
+    }
+    s.retxQ.sort((x, y) => x.seq - y.seq);
+  }
+
+  fastRetransmit() {
+    const s = this.s, c = this.cfg;
+    s.inRec   = true;
+    s.recover = s.max;
+    s.rttSeq  = null;
+    s.retxSet.clear();
+    this.stats.fastRetx++;
+    this.mark('A', '3 dupACK', 'dup');
+    if (c.retx === 'gbn') {
+      s.nxt = s.una;
+      s.retxQ = [];
+      this.log(`A: 3 ACKs duplicados → Go-Back-N: volta SND.NXT para ${nf(s.una)} e reenvia toda a janela.`, 'retx');
+    } else if (c.retx === 'sack') {
+      s.retxQ = [];
+      this.queueHoles();
+      this.log(`A: 3 ACKs duplicados → Fast Retransmit seletivo (SACK): ${s.retxQ.length} buraco(s) a retransmitir.`, 'retx');
+    } else {
+      s.retxQ = [{ seq: s.una, len: Math.min(c.mss, s.max - s.una) }];
+      this.log(`A: 3 ACKs duplicados → Fast Retransmit de seq=${nf(s.una)} (NewReno).`, 'retx');
+    }
+  }
+
+  onRto() {
+    const s = this.s, c = this.cfg;
+    if (s.una >= s.max) return;
+    this.stats.timeouts++;
+    const old = s.rto;
+    s.rto = Math.min(s.rto * 2, RTO_MAX);
+    s.dup = 0;
+    s.rttSeq = null;
+    s.sacked = [];            // RFC 2018 §8: após timeout, esquece os blocos SACK (o receptor pode ter descartado)
+    s.retxSet.clear();
+    this.mark('A', 'TIMEOUT', 'loss');
+    if (c.retx === 'gbn') {
+      s.inRec = false;
+      s.retxQ = [];
+      s.nxt = s.una;
+      this.log(`A: ⏱ timeout (RTO = ${fmtMs(old)}) — Go-Back-N reenvia tudo a partir de seq=${nf(s.una)}. RTO dobra para ${fmtMs(s.rto)}.`, 'loss');
+    } else {
+      s.inRec   = true;
+      s.recover = s.max;
+      s.retxQ   = [{ seq: s.una, len: Math.min(c.mss, s.max - s.una) }];
+      this.log(`A: ⏱ timeout (RTO = ${fmtMs(old)}) — retransmite seq=${nf(s.una)}. RTO dobra para ${fmtMs(s.rto)}.`, 'loss');
+    }
+    s.rtoEv = this.schedule(this.now + s.rto, 'rto');
+    this.trySend();
+  }
+
+  sndAck(p) {
+    const s = this.s, c = this.cfg;
+    s.lastAck = p;
+    const oldWnd = s.wnd;
+    if (p.ack > s.una) {
+      const acked = p.ack - s.una, oldUna = s.una;
+      s.una = p.ack;
+      if (s.nxt < s.una) s.nxt = s.una;
+      if (s.max < s.una) s.max = s.una;
+      s.dup = 0;
+      if (s.rttSeq != null && p.ack >= s.rttSeq) { this.rttSample(this.now - s.rttT); s.rttSeq = null; }
+      s.wnd = p.win;
+      s.sacked = s.sacked.filter(b => b[1] > s.una).map(b => [Math.max(b[0], s.una), b[1]]);
+      if (s.inRec) {
+        if (p.ack >= s.recover) {
+          s.inRec = false;
+          s.retxQ = [];
+          this.log(`A: ACK ${nf(p.ack)} cobre tudo o que estava em voo na perda → fim da recuperação.`, 'ack');
+        } else if (c.retx === 'newreno') {
+          s.retxQ.push({ seq: s.una, len: Math.min(c.mss, s.max - s.una) });
+          this.log(`A: ACK parcial (${nf(p.ack)} < ${nf(s.recover)}) → próximo buraco em seq=${nf(s.una)} (NewReno).`, 'retx');
+        } else if (c.retx === 'sack') {
+          if (p.sack) for (const [a, b] of p.sack) if (b > s.una) s.sacked = addRange(s.sacked, Math.max(a, s.una), b);
+          this.queueHoles();
+        }
+      }
+      s.rtoEv = this.cancel(s.rtoEv);
+      if (s.una < s.max) s.rtoEv = this.schedule(this.now + s.rto, 'rto');
+      this.log(`A ← ACK ${nf(p.ack)} confirma ${nf(acked)} B: janela desliza (SND.UNA ${nf(oldUna)} → ${nf(s.una)}), rwnd = ${nf(p.win)}.`, 'ack', true);
+      this.copyFromApp();
+    } else if (p.ack === s.una) {
+      const isDup = s.una < s.max && p.win === oldWnd;
+      s.wnd = p.win;
+      if (isDup) {
+        s.dup++;
+        this.stats.dupAcks++;
+        this.log(`A ← ACK duplicado nº ${s.dup} (ack=${nf(p.ack)})${p.sack && p.sack.length ? ' SACK ' + p.sack.map(b => nf(b[0]) + '–' + nf(b[1])).join(', ') : ''}.`, 'dup', true);
+        if (s.dup === 3 && c.fastRetx && !s.inRec) this.fastRetransmit();
+      } else if (p.win !== oldWnd) {
+        this.log(`A ← atualização de janela: rwnd ${nf(oldWnd)} → ${nf(p.win)} B.`, 'win');
+      }
+    } else {
+      return;   // ACK antigo (fora de ordem): ignorado
+    }
+    if (p.sack && c.retx === 'sack') {
+      for (const [a, b] of p.sack) if (b > s.una) s.sacked = addRange(s.sacked, Math.max(a, s.una), b);
+      if (s.inRec) this.queueHoles();
+    }
+    if (s.wnd > s.maxWnd) s.maxWnd = s.wnd;
+    if (s.wnd === 0 && oldWnd > 0) {
+      this.log(`A: recebeu rwnd = 0 — remetente proibido de enviar dados novos.`, 'win');
+      this.mark('A', 'rwnd = 0', 'win');
+    }
+    if (s.wnd > 0 && oldWnd === 0) {
+      this.log(`A: janela reaberta (rwnd = ${nf(s.wnd)} B) — retoma o envio.`, 'win');
+      this.mark('A', 'janela reaberta', 'win');
+    }
+    if (s.wnd > 0 && s.persistEv) { s.persistEv = this.cancel(s.persistEv); }
+    if (s.wnd > 0) s.persistBackoff = 1;
+    this.trySend();
+  }
+
+  /* ---------- TCP receptor ---------- */
+  advertise() {
+    const r = this.r, c = this.cfg;
+    const cap = r.read + c.rb;   // borda direita física do buffer RX
+    if (!c.clark) r.advEdge = Math.max(r.advEdge, cap);
+    else if (cap - r.advEdge >= Math.min(c.rb / 2, c.mss)) r.advEdge = cap;   // Clark: só reabre com ganho ≥ min(MSS, buffer/2)
+    return Math.max(0, r.advEdge - r.nxt);
+  }
+
+  rcvData(p) {
+    const r = this.r, c = this.cfg;
+    r.lastSeg = p;
+    const cap = r.read + c.rb;
+    const hadOoo = r.ooo.length > 0;
+    const end = p.seq + p.len;
+    if (end <= r.nxt) {
+      r.lastSegNote = 'duplicado';
+      this.log(`B ← seq=${nf(p.seq)} len=${nf(p.len)} já recebido (duplicado) → ACK imediato.`, 'dup', true);
+      this.sendAck('duplicado');
+      return;
+    }
+    if (p.seq > r.nxt) {
+      if (c.ooo === 'buffer' && end <= cap) {
+        r.ooo = addRange(r.ooo, p.seq, end);
+        this.stats.oooStored++;
+        r.lastSegNote = 'fora de ordem: guardado';
+        this.log(`B ← seq=${nf(p.seq)} fora de ordem (esperava ${nf(r.nxt)}): guardado no buffer → ACK duplicado.`, 'dup');
+      } else {
+        this.stats.oooDropped++;
+        r.lastSegNote = 'fora de ordem: descartado';
+        this.log(`B ← seq=${nf(p.seq)} fora de ordem (esperava ${nf(r.nxt)}): descartado${c.ooo === 'discard' ? ' (Go-Back-N)' : ' (sem espaço)'} → ACK duplicado.`, 'dup');
+      }
+      this.sendAck('fora de ordem');
+      return;
+    }
+    const acceptEnd = Math.min(end, cap);
+    if (acceptEnd <= r.nxt) {
+      this.stats.zeroDrop++;
+      r.lastSegNote = 'sem espaço: descartado';
+      this.log(`B ← ${p.probe ? 'sonda' : 'segmento'} seq=${nf(p.seq)}: buffer RX cheio (janela zero) → descartado, ACK com win = 0.`, 'win');
+      this.sendAck(p.probe ? 'resposta à sonda' : 'buffer cheio');
+      return;
+    }
+    const before = r.nxt;
+    r.nxt = acceptEnd;
+    let filled = false;
+    while (r.ooo.length && r.ooo[0][0] <= r.nxt) { r.nxt = Math.max(r.nxt, r.ooo[0][1]); r.ooo.shift(); filled = true; }
+    r.lastSegNote = filled ? 'aceito: preencheu buraco' : acceptEnd < end ? 'aceito em parte' : 'aceito';
+    this.log(`B ← seq=${nf(p.seq)} len=${nf(p.len)} aceito${filled ? ', preencheu o buraco' : ''}: RCV.NXT ${nf(before)} → ${nf(r.nxt)}.`, filled ? 'ack' : 'send', !filled);
+    // app bloqueada em read(): o kernel entrega os dados direto a ela antes de montar o ACK
+    if (c.rmode === 'immediate' && !r.paused) this.readNow();
+    if (hadOoo || acceptEnd < end || p.probe || !c.delack) {
+      this.sendAck(hadOoo ? 'preencheu buraco' : p.probe ? 'resposta à sonda' : 'imediato');
+      return;
+    }
+    r.segsSinceAck++;
+    if (r.segsSinceAck >= 2) this.sendAck('2º segmento');
+    else if (!r.delackEv) r.delackEv = this.schedule(this.now + c.delack, 'delack');
+  }
+
+  sendAck(reason) {
+    const r = this.r, c = this.cfg;
+    r.delackEv = this.cancel(r.delackEv);
+    r.segsSinceAck = 0;
+    const win  = this.advertise();
+    const sack = c.retx === 'sack' && r.ooo.length ? r.ooo.slice(0, 4).map(b => b.slice()) : null;
+    const winUpd = reason === 'atualização de janela';
+    this.transmit({ kind: 'ack', ack: r.nxt, win, sack, reason, winUpd, dup: reason === 'fora de ordem' || reason === 'duplicado' }, 'BA');
+    if (winUpd) this.stats.winUpd++;
+    this.stats.acks++;
+    r.acksSent++;
+    r.lastAdv = win;
+    const sk = sack ? ` SACK ${sack.map(b => nf(b[0]) + '–' + nf(b[1])).join(', ')}` : '';
+    this.log(`B → ACK ack=${nf(r.nxt)} win=${nf(win)}${sk} (${reason}).`, winUpd || win === 0 ? 'win' : 'ack', !(winUpd || win === 0));
+  }
+
+  /* ---------- aplicação B (leitora) ---------- */
+  scheduleRead() {
+    const c = this.cfg, r = this.r;
+    if (c.rmode === 'immediate' || r.readEv) return;
+    const dt = c.rmode === 'fixed' ? c.rint : -Math.log(1 - this.rApp()) * c.rint;
+    r.readEv = this.schedule(this.now + Math.max(1, dt), 'read');
+  }
+  kickReader() { if (!this.r.readEv && !this.r.paused) this.r.readEv = this.schedule(this.now, 'read'); }
+
+  setPaused(p) {
+    const r = this.r;
+    r.paused = p;
+    this.log(p ? 'App B pausada: o buffer RX deixa de ser esvaziado.' : 'App B retomada.', 'app');
+    this.mark('B', p ? 'app pausada' : 'app retomada', 'app');
+    if (!p) { if (this.cfg.rmode === 'immediate') this.kickReader(); else this.scheduleRead(); }
+  }
+
+  appRead() {
+    const r = this.r, c = this.cfg;
+    if (r.read >= c.file) return;
+    if (!r.paused) {
+      if (this.readNow() > 0) this.windowUpdateCheck();
+      else if (c.rmode !== 'immediate') r.lastRead = { t: this.now, req: c.rsize, got: 0, calls: 1 };
+      if (this.doneAt != null) return;
+      this.scheduleRead();
+    }
+  }
+
+  // uma ou mais chamadas read() (no modo imediato a app esvazia tudo o que estiver em ordem)
+  readNow() {
+    const r = this.r, c = this.cfg;
+    let total = 0, calls = 0;
+    do {
+      const n = Math.min(c.rsize, r.nxt - r.read);
+      if (n <= 0) break;
+      r.read += n; total += n; calls++;
+      this.stats.reads++;
+    } while (c.rmode === 'immediate' && calls < 10000);
+    if (total > 0) {
+      r.lastRead = { t: this.now, req: c.rsize, got: total, calls };
+      this.log(`App B: read(${nf(c.rsize)})${calls > 1 ? ' ×' + calls : ''} → ${nf(total)} B (total lido ${nf(r.read)} de ${nf(c.file)}).`, 'app', c.rmode === 'immediate');
+      if (c.rmode !== 'immediate') this.mark('B', `read ${nf(total)}`, 'app');
+      if (r.read >= c.file) this.finish();
+    }
+    return total;
+  }
+
+  // depois que a app lê, o receptor pode mandar uma atualização de janela sem esperar dados
+  windowUpdateCheck() {
+    const r = this.r, c = this.cfg;
+    const before = r.lastAdv;
+    const win = this.advertise();
+    if (win > before && (before < c.mss || win >= 2 * before)) this.sendAck('atualização de janela');
+  }
+
+  finish() {
+    const c = this.cfg, st = this.stats;
+    this.doneAt = this.now;
+    const avg = st.segs ? st.payload / st.segs : 0;
+    this.log(`✔ Transferência concluída: ${nf(c.file)} B lidos pela app B em ${fmtMs(this.now)} · vazão útil ${fmtRate(c.file / (this.now / 1000))} · ${st.segs} segmentos (média ${nf(avg)} B, ${st.retx} retransmissões) · ${st.acks} ACKs.`, 'ok');
+    this.mark('B', 'FIM', 'ok');
+  }
+
+  summary() {
+    const st = this.stats, c = this.cfg;
+    const T = this.doneAt || this.now;
+    return {
+      time: this.doneAt, goodput: this.doneAt ? c.file / (this.doneAt / 1000) : null,
+      segs: st.segs, newSegs: st.newSegs, retx: st.retx, probes: st.probes, acks: st.acks, dupAcks: st.dupAcks,
+      winUpd: st.winUpd, timeouts: st.timeouts, fastRetx: st.fastRetx, lostData: st.lostData, lostAck: st.lostAck,
+      avgSeg: st.segs ? st.payload / st.segs : 0, util: T ? st.busyAB / T : 0,
+      zeroWin: st.zeroWinTime, blocked: st.blockedTime, oooStored: st.oooStored, oooDropped: st.oooDropped,
+      overhead: st.payload ? (st.segs + st.acks) * HDR / st.payload : 0,
+    };
+  }
+}
+// ==== ENGINE END ====
+</script>
+
+<script>
+/* ======================= Perfis e parâmetros ======================= */
+const BUF_PRESETS  = [500, 1000, 2000, 3000, 4000, 6000, 8000, 12000, 16000, 24000, 32000, 48000, 64000, 128000];
+const SIZE_PRESETS = [1, 10, 50, 100, 200, 500, 1000, 2000, 4000, 8000, 16000, 64000];
+const FILE_PRESETS = [2000, 4000, 6000, 8000, 10000, 12000, 16000, 20000, 24000, 30000, 40000, 64000, 100000, 250000, 500000, 1000000];
+const BW_PRESETS   = [64e3, 128e3, 256e3, 512e3, 1e6, 2e6, 5e6, 10e6, 100e6, Infinity];
+const SPEEDS       = [0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5];
+
+const BASE = {
+  file: 24000, wsize: 2000, wint: 0, rsize: 2000, rmode: 'random', rint: 200,
+  mss: 1000, sb: 4000, rb: 4000, delack: 0, retx: 'sack', ooo: 'buffer', minRto: 200,
+  fastRetx: true, nagle: false, clark: false,
+  prop: 60, bw: 10e6, lossData: 0, lossAck: 0, seed: 1,
+};
+
+const PROFILES = {
+  tkn: {
+    name: 'Referência TKN', def: true,
+    set: {},
+    desc: '<b>Cenário da animação da TU Berlin, refeito.</b> A app A escreve um arquivo de 24 KB, buffers TX e RX de 4 KB, ' +
+          'e a app B lê blocos de 2 KB em instantes aleatórios. Observe a janela anunciada encolher conforme o buffer RX enche, ' +
+          'chegar a <b>zero</b> e reabrir a cada <b>read()</b> — e o write() da app A bloquear quando o buffer TX enche. ' +
+          'Aqui as camadas estão na ordem do modelo OSI nos <b>dois</b> hosts: a aplicação fica sempre no topo.',
+  },
+  stopwait: {
+    name: 'Stop-and-Wait',
+    set: { file: 10000, wsize: 1000, rsize: 64000, rmode: 'immediate', sb: 1000, rb: 16000, prop: 20, bw: 1e6 },
+    desc: '<b>Janela de 1 segmento.</b> O buffer TX tem exatamente 1 MSS: a app A só consegue escrever o próximo bloco depois que o ACK ' +
+          'libera o buffer. O enlace de 1 Mbps fica ocioso enquanto o ACK não volta. Compare a utilização com o perfil <b>Pipeline</b>, mesma rede.',
+  },
+  pipeline: {
+    name: 'Pipeline (W ≥ BDP)',
+    set: { file: 40000, wsize: 8000, rsize: 64000, rmode: 'immediate', sb: 8000, rb: 8000, prop: 20, bw: 1e6 },
+    desc: '<b>Janela maior que o BDP.</b> Mesma rede do Stop-and-Wait (1 Mbps, 20 ms), mas com buffers de 8 KB: a janela cobre o ' +
+          'produto banda × atraso (~6 KB) e o enlace fica 100% ocupado — os segmentos saem colados no meio físico e o ACK do primeiro ' +
+          'chega antes de a janela acabar.',
+  },
+  zerowin: {
+    name: 'Janela zero',
+    set: { file: 12000, wsize: 4000, rsize: 1000, rmode: 'fixed', rint: 1500, sb: 8000, rb: 3000, prop: 40 },
+    desc: '<b>Receptor lento.</b> A app B lê 1 KB a cada 1,5 s. O buffer RX de 3 KB enche, B anuncia <b>rwnd = 0</b> e A para. ' +
+          'Como nada está em voo, A arma o <b>persist timer</b> e envia <b>sondas de 1 byte</b> com intervalo dobrando até a janela reabrir. ' +
+          'Experimente descartar a atualização de janela (botão <b>Descartar próximo ACK</b> ou clique no ACK roxo): sem o persist timer a conexão travaria para sempre.',
+  },
+  sws: {
+    name: 'Silly Window',
+    set: { file: 10000, wsize: 16000, rsize: 100, rmode: 'fixed', rint: 20, sb: 8000, rb: 2000, prop: 30 },
+    desc: '<b>Silly Window Syndrome.</b> A app B lê só 100 B a cada 20 ms. Sem as proteções, cada read() reabre a janela em 100 B, ' +
+          'B anuncia essa janela minúscula e A responde com segmentos de 100 B — 40 B de cabeçalho para cada 100 B de dados. ' +
+          'Ligue <b>Clark</b> e <b>Nagle + SWS</b> e compare o número de segmentos e o tamanho médio.',
+  },
+  nagle: {
+    name: 'Nagle × ACK atrasado',
+    set: { file: 2000, wsize: 100, wint: 40, rsize: 64000, rmode: 'immediate', sb: 16000, rb: 16000, prop: 5, bw: 10e6, nagle: true, delack: 200 },
+    desc: '<b>App "tagarela".</b> A app A escreve 100 B a cada 40 ms (como alguém digitando num terminal remoto). Com <b>Nagle</b> ligado, A só envia um segmento ' +
+          'pequeno quando não há nada em voo — e B, com <b>ACK atrasado de 200 ms</b>, segura o ACK esperando um 2º segmento que não vem. ' +
+          'Resultado: um segmento a cada ~200 ms. Desligue o Nagle ou o ACK atrasado e compare.',
+  },
+  loss: {
+    name: 'Perdas: GBN × SACK',
+    set: { file: 40000, wsize: 8000, rsize: 64000, rmode: 'immediate', sb: 8000, rb: 8000, prop: 20, bw: 1e6, lossData: 0.05, retx: 'gbn', ooo: 'discard' },
+    desc: '<b>5% de perda de segmentos.</b> Começa em <b>Go-Back-N</b>: B descarta tudo que chega fora de ordem e A reenvia a janela inteira. ' +
+          'Depois troque para <b>SACK</b> + <b>armazena fora de ordem</b> (mesma semente, mesmas perdas iniciais) e compare tempo total e retransmissões.',
+  },
+  custom: {
+    name: 'Personalizado',
+    desc: '<b>Personalizado.</b> Ajuste livremente os parâmetros e clique em <b>↺ Reiniciar</b>.',
+  },
+};
+
+const PARAMS = [
+  // aplicação
+  { id: 'file',  grid: 'app', g: 'g-app', label: 'arquivo', name: 'Tamanho do arquivo', kind: 'preset', presets: FILE_PRESETS, unit: 'B' },
+  { id: 'wsize', grid: 'app', g: 'g-app', label: 'app A · write()', name: 'Bytes por chamada', kind: 'preset', presets: SIZE_PRESETS, unit: 'B' },
+  { id: 'wint',  grid: 'app', g: 'g-app', label: 'app A · intervalo', name: 'Pausa entre writes', kind: 'range', min: 0, max: 1000, step: 5, unit: 'ms' },
+  { id: 'rsize', grid: 'app', g: 'g-app', label: 'app B · read()', name: 'Bytes pedidos por chamada', kind: 'preset', presets: SIZE_PRESETS, unit: 'B' },
+  { id: 'rmode', grid: 'app', g: 'g-app', label: 'app B · quando lê', name: 'Padrão de consumo', kind: 'select',
+    options: [['immediate', 'Imediato (sempre em read())'], ['fixed', 'Intervalo fixo'], ['random', 'Intervalo aleatório (exponencial)']] },
+  { id: 'rint',  grid: 'app', g: 'g-app', label: 'app B · intervalo', name: 'Tempo entre reads (média)', kind: 'range', min: 5, max: 2000, step: 5, unit: 'ms' },
+  // transporte
+  { id: 'mss',   grid: 'tcp', g: 'g-tcp', label: 'MSS', name: 'Maximum Segment Size', kind: 'preset', presets: [100, 500, 536, 1000, 1460], unit: 'B' },
+  { id: 'sb',    grid: 'tcp', g: 'g-tcp', label: 'buffer TX (A)', name: 'Buffer de envio', kind: 'preset', presets: BUF_PRESETS, unit: 'B' },
+  { id: 'rb',    grid: 'tcp', g: 'g-tcp', label: 'buffer RX (B)', name: 'Buffer de recepção', kind: 'preset', presets: BUF_PRESETS, unit: 'B' },
+  { id: 'delack', grid: 'tcp', g: 'g-tcp', label: 'ACK atrasado', name: 'Delayed ACK no receptor', kind: 'select',
+    options: [['0', 'Desligado — ACK por segmento'], ['40', '40 ms (Linux)'], ['200', '200 ms (Windows / RFC 1122)']], num: true },
+  { id: 'retx',  grid: 'tcp', g: 'g-tcp', label: 'retransmissão', name: 'Estratégia do remetente', kind: 'select',
+    options: [['gbn', 'Go-Back-N'], ['newreno', 'TCP NewReno (ACK cumulativo)'], ['sack', 'TCP SACK (repetição seletiva)']] },
+  { id: 'ooo',   grid: 'tcp', g: 'g-tcp', label: 'fora de ordem', name: 'O que B faz com buracos', kind: 'select',
+    options: [['buffer', 'Armazena (TCP real)'], ['discard', 'Descarta (Go-Back-N clássico)']] },
+  { id: 'minRto', grid: 'tcp', g: 'g-tcp', label: 'RTO mínimo', name: 'Timer de retransmissão', kind: 'select',
+    options: [['200', 'Linux: SRTT + máx(4·RTTVAR, 200 ms)'], ['300', 'Windows: mín. 300 ms'], ['1000', 'RFC 6298: mín. 1 s']], num: true },
+  { id: 'mech',  grid: 'tcp', g: 'g-tcp', label: 'mecanismos', name: 'Liga / desliga', kind: 'checks',
+    checks: [['fastRetx', 'Fast Retransmit (3 ACKs dup.)'], ['nagle', 'Nagle + SWS no remetente'], ['clark', 'Clark — SWS no receptor']] },
+  // rede
+  { id: 'prop',  grid: 'net', g: 'g-net', label: 'propagação', name: 'Atraso de ida (um sentido)', kind: 'range', min: 1, max: 500, step: 1, unit: 'ms' },
+  { id: 'bw',    grid: 'net', g: 'g-net', label: 'banda', name: 'Taxa do enlace', kind: 'preset', presets: BW_PRESETS, unit: '' },
+  { id: 'lossData', grid: 'net', g: 'g-net', label: 'perda de dados', name: 'Prob. de perder um segmento', kind: 'range', min: 0, max: 30, step: 1, unit: '%', scale: 100 },
+  { id: 'lossAck',  grid: 'net', g: 'g-net', label: 'perda de ACKs', name: 'Prob. de perder um ACK', kind: 'range', min: 0, max: 30, step: 1, unit: '%', scale: 100 },
+  { id: 'seed',  grid: 'net', g: 'g-net', label: 'semente', name: 'Gerador aleatório (reprodutível)', kind: 'number' },
+];
+
+const $ = id => document.getElementById(id);
+let profile = 'tkn';
+let cfg = {};
+let sim = null;
+let playing = false;
+let speedIdx = 4;
+let dirty = true;
+
+function fmtBw(b) { return !isFinite(b) ? '∞' : b >= 1e6 ? (b / 1e6).toString().replace('.', ',') : (b / 1e3) + ''; }
+function bwUnit(b) { return !isFinite(b) ? 'sem limite' : b >= 1e6 ? 'Mbps' : 'kbps'; }
+
+/* --- construção dos cards --- */
+function buildParams() {
+  for (const p of PARAMS) {
+    const card = document.createElement('div');
+    card.className = 'param-card ' + p.g;
+    let html = `<span class="p-label">${p.label}</span><span class="p-name">${p.name}</span>`;
+    if (p.kind === 'preset' || p.kind === 'range') {
+      html += `<div class="p-val-row"><span class="p-num" id="v-${p.id}"></span><span class="p-unit" id="u-${p.id}">${p.unit}</span></div>`;
+      if (p.kind === 'preset') html += `<input type="range" id="in-${p.id}" min="0" max="${p.presets.length - 1}" step="1">`;
+      else html += `<input type="range" id="in-${p.id}" min="${p.min}" max="${p.max}" step="${p.step}">`;
+    } else if (p.kind === 'select') {
+      html += `<select id="in-${p.id}">${p.options.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>`;
+    } else if (p.kind === 'checks') {
+      html += p.checks.map(([id, t]) => `<label class="chk"><input type="checkbox" id="in-${id}"> ${t}</label>`).join('');
+    } else if (p.kind === 'number') {
+      html += `<input type="number" id="in-${p.id}" min="1" max="999999" step="1">`;
+    }
+    html += `<div class="p-hint" id="h-${p.id}"></div>`;
+    card.innerHTML = html;
+    $('grid-' + p.grid).appendChild(card);
+  }
+  const inputs = [];
+  for (const p of PARAMS) {
+    if (p.kind === 'checks') p.checks.forEach(([id]) => inputs.push($('in-' + id)));
+    else inputs.push($('in-' + p.id));
+  }
+  inputs.forEach(el => el.addEventListener('input', () => {
+    if (el.id !== 'in-seed') markCustom();
+    readParams();
+    $('pending-note').classList.add('show');
+  }));
+}
+
+function setParam(id, v) {
+  const p = PARAMS.find(x => x.id === id);
+  if (!p) { const el = $('in-' + id); if (el && el.type === 'checkbox') el.checked = !!v; return; }
+  const el = $('in-' + id);
+  if (p.kind === 'preset') {
+    let best = 0;
+    p.presets.forEach((x, i) => {
+      const d = Math.abs((isFinite(x) ? x : 1e15) - (isFinite(v) ? v : 1e15));
+      const db = Math.abs((isFinite(p.presets[best]) ? p.presets[best] : 1e15) - (isFinite(v) ? v : 1e15));
+      if (d < db) best = i;
+    });
+    el.value = best;
+  } else if (p.kind === 'range') el.value = p.scale ? Math.round(v * p.scale) : v;
+  else el.value = String(v);
+}
+
+function readParams() {
+  const c = {};
+  for (const p of PARAMS) {
+    if (p.kind === 'checks') { p.checks.forEach(([id]) => c[id] = $('in-' + id).checked); continue; }
+    const el = $('in-' + p.id);
+    if (p.kind === 'preset') c[p.id] = p.presets[parseInt(el.value)];
+    else if (p.kind === 'range') c[p.id] = parseFloat(el.value) / (p.scale || 1);
+    else if (p.kind === 'select') c[p.id] = p.num ? parseInt(el.value) : el.value;
+    else if (p.kind === 'number') c[p.id] = Math.max(1, parseInt(el.value) || 1);
+  }
+  cfg = c;
+  const th = theory(c);
+  // valores exibidos
+  $('v-file').textContent  = nf(c.file);
+  $('v-wsize').textContent = nf(c.wsize);
+  $('v-wint').textContent  = c.wint === 0 ? '0' : nf(c.wint);
+  $('v-rsize').textContent = nf(c.rsize);
+  $('v-rint').textContent  = nf(c.rint);
+  $('v-mss').textContent   = nf(c.mss);
+  $('v-sb').textContent    = nf(c.sb);
+  $('v-rb').textContent    = nf(c.rb);
+  $('v-prop').textContent  = nf(c.prop);
+  $('v-bw').textContent    = fmtBw(c.bw);
+  $('u-bw').textContent    = bwUnit(c.bw);
+  $('v-lossData').textContent = Math.round(c.lossData * 100);
+  $('v-lossAck').textContent  = Math.round(c.lossAck * 100);
+  // dicas
+  $('h-file').textContent  = `≈ ${Math.ceil(c.file / c.mss)} segmentos de ${nf(c.mss)} B`;
+  $('h-wsize').textContent = c.wsize >= c.file ? 'um único write() com o arquivo inteiro' : `${Math.ceil(c.file / c.wsize)} chamadas de write()`;
+  $('h-wint').textContent  = c.wint === 0 ? '0 = escreve sem parar (bloqueia quando o buffer TX enche)' : `produz ≈ ${fmtRate(th.wr)}`;
+  $('h-rsize').textContent = 'read() devolve o que houver, até esse limite';
+  $('h-rmode').textContent = c.rmode === 'immediate' ? 'a app consome assim que os dados chegam' : c.rmode === 'fixed' ? 'lê a cada intervalo exato' : 'intervalos exponenciais com a média abaixo (como na animação TKN)';
+  $('h-rint').textContent  = c.rmode === 'immediate' ? 'não usado no modo imediato' : `consome no máx. ≈ ${fmtRate(th.rr)}`;
+  $('h-mss').textContent   = c.mss === 1460 ? 'Ethernet: MTU 1500 − 40 B' : c.mss === 536 ? 'mínimo padrão da RFC 9293' : 'valor redondo para facilitar a leitura';
+  $('h-sb').textContent    = `${(c.sb / c.mss).toFixed(1).replace('.', ',')} MSS · limita dados não confirmados + não enviados`;
+  $('h-rb').textContent    = `${(c.rb / c.mss).toFixed(1).replace('.', ',')} MSS · rwnd inicial${c.rb > 65535 ? ' · > 65.535 B exige Window Scale' : ''}`;
+  $('h-delack').textContent = c.delack ? 'ACK a cada 2 segmentos ou ao fim do timer' : 'um ACK para cada segmento recebido';
+  $('h-retx').textContent  = { gbn: 'timeout/3 dupACKs: reenvia tudo a partir de SND.UNA', newreno: 'retransmite um buraco por RTT', sack: 'receptor informa blocos; só os buracos são reenviados' }[c.retx];
+  $('h-ooo').textContent   = c.ooo === 'buffer' ? 'segmentos após um buraco ficam no buffer RX' : 'só aceita o segmento esperado (RCV.NXT)';
+  $('h-minRto').textContent = c.minRto === 200 ? 'o piso de 200 ms soma-se ao SRTT: ACKs atrasados não causam timeout espúrio' : 'RTO = máx(piso, SRTT + 4·RTTVAR); RTO inicial = 1 s';
+  $('h-mech').textContent  = 'Nagle/SWS: segura segmentos < MSS se houver dados em voo · Clark: só reabre a janela com ganho ≥ min(MSS, RX/2)';
+  $('h-prop').textContent  = `RTT mín. de um segmento cheio ≈ ${fmtMs(th.rtt0)}`;
+  $('h-bw').textContent    = isFinite(c.bw) ? `1 MSS leva ${fmtMs(th.txD)} para sair · BDP ≈ ${nf(th.bdp)} B` : 'serialização instantânea (só propagação)';
+  $('h-lossData').textContent = 'perdas aleatórias, reprodutíveis pela semente';
+  $('h-lossAck').textContent  = 'ACK perdido costuma ser coberto pelo próximo (cumulativo)';
+  $('h-seed').textContent  = 'mesma semente + mesmos parâmetros = mesma execução';
+}
+
+/* --- perfis --- */
+function buildProfiles() {
+  const row = $('profile-row');
+  for (const [k, p] of Object.entries(PROFILES)) {
+    const b = document.createElement('button');
+    b.className = 'profile-btn';
+    b.dataset.profile = k;
+    b.innerHTML = p.name + (p.def ? '<span class="def">padrão</span>' : '');
+    b.addEventListener('click', () => k === 'custom' ? selectCustom() : applyProfile(k));
+    row.appendChild(b);
+  }
+}
+function renderProfile() {
+  document.querySelectorAll('.profile-btn').forEach(b => b.classList.toggle('active', b.dataset.profile === profile));
+  $('profile-desc').innerHTML = PROFILES[profile].desc;
+}
+function applyProfile(name, overrides) {
+  const vals = Object.assign({}, BASE, PROFILES[name].set || {}, overrides || {});
+  for (const [k, v] of Object.entries(vals)) setParam(k, v);
+  profile = name;
+  readParams();
+  renderProfile();
+  autoSpeed();
+  resetSim();
+}
+function selectCustom() {
+  profile = 'custom';
+  renderProfile();
+  resetSim();
+  $('grid-app').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function markCustom() {
+  if (profile === 'custom') return;
+  profile = 'custom';
+  renderProfile();
+}
+
+/* ======================= Simulação / controle ======================= */
+let logIdx = 0;
+let lastChart = 0, lastMetrics = 0;
+const view = { v0: 0, span: 1 };
+const ladder = { follow: true, tv0: 0, msPerPx: 1 };
+
+function resetSim() {
+  pause();
+  readParams();
+  sim = new Sim(cfg);
+  $('btn-play').textContent = 'Iniciar ▶';
+  logIdx = 0;
+  $('event-log').innerHTML = '';
+  $('pending-note').classList.remove('show');
+  $('btn-pause-app').textContent = 'Pausar app receptora ⏸';
+  $('btn-drop-data').classList.remove('armed');
+  $('btn-drop-ack').classList.remove('armed');
+  const th = theory(cfg);
+  ladder.follow = true;
+  ladder.msPerPx = Math.max(0.02, (cfg.prop + th.txD) / 80);
+  ladder.tv0 = 0;
+  view.v0 = 0;
+  view.snap = true;
+  $('lad-follow').textContent = 'Pausar rolagem ⏸';
+  refreshAll(true);
+}
+
+function autoSpeed() {
+  const th = theory(cfg);
+  const want = th.rtt0 / 1500;   // ~1,5 s reais por RTT
+  let best = 0;
+  SPEEDS.forEach((s, i) => { if (Math.abs(Math.log(s / want)) < Math.abs(Math.log(SPEEDS[best] / want))) best = i; });
+  speedIdx = best;
+  $('speed-slider').value = best;
+  updateSpeedLabel();
+}
+function updateSpeedLabel() {
+  const s = SPEEDS[speedIdx];
+  const real = 1 / s;
+  $('speed-out').textContent = `${String(s).replace('.', ',')}× · 1 s simulado = ${real >= 10 ? Math.round(real) : real.toFixed(1).replace('.', ',')} s reais`;
+}
+
+function play() {
+  if (playing) return;
+  if (sim.idle() && sim.now >= sim.lastPktEnd && sim.doneAt != null) return;
+  playing = true;
+  lastTs = null;
+  $('btn-play').textContent = 'Pausar ⏸';
+}
+function pause() {
+  playing = false;
+  $('btn-play').textContent = 'Continuar ▶';
+  if (sim && sim.now === 0) $('btn-play').textContent = 'Iniciar ▶';
+  dirty = true;
+}
+
+let lastTs = null;
+function loop(ts) {
+  if (playing) {
+    const dt = lastTs == null ? 0 : Math.min(100, ts - lastTs);
+    sim.runUntil(sim.now + dt * SPEEDS[speedIdx]);
+    if (sim.idle() && sim.now >= sim.lastPktEnd + 1) pause();
+    dirty = true;
+  }
+  lastTs = ts;
+  if (dirty) {
+    drawStack();
+    drawLadder();
+    flushLog();
+    if (!playing || ts - lastMetrics > 100) { updateMetrics(); lastMetrics = ts; }
+    if (!playing || ts - lastChart > 400) { refreshCharts(); lastChart = ts; }
+    if (!playing) dirty = false;
+  }
+  requestAnimationFrame(loop);
+}
+
+function refreshAll() {
+  dirty = true;
+  drawStack(); drawLadder(); flushLog(); updateMetrics(); refreshCharts(); renderAnalysis();
+}
+
+/* ======================= Métricas e análise ======================= */
+function updateMetrics() {
+  const s = sim.s, r = sim.r, c = cfg, st = sim.stats;
+  $('m-time').textContent = fmtMs(sim.now);
+  $('m-time-sub').textContent = sim.doneAt != null ? `concluído em ${fmtMs(sim.doneAt)}` : playing ? 'rodando' : 'pausado';
+  $('m-wnd').textContent = nf(s.wnd);
+  $('m-wnd-sub').textContent = s.wnd === 0 ? 'JANELA ZERO' : `borda direita ${nf(s.una + s.wnd)}`;
+  $('m-flight').textContent = nf(s.nxt - s.una);
+  $('m-usable').textContent = nf(Math.max(0, s.una + s.wnd - s.nxt));
+  $('m-rto').textContent = s.srtt == null ? '—' : fmtMs(s.srtt);
+  $('m-rto-sub').textContent = 'RTO ' + fmtMs(s.rto);
+  const sb = s.written - s.una, rb = (r.nxt - r.read) + sim.oooBytes();
+  $('m-sbuf').textContent = nf(sb);
+  $('m-sbuf-sub').textContent = `de ${nf(c.sb)} B (${Math.round(sb / c.sb * 100)}%)${s.blocked ? ' · write bloqueado' : ''}`;
+  $('m-rbuf').textContent = nf(rb);
+  $('m-rbuf-sub').textContent = `de ${nf(c.rb)} B (${Math.round(rb / c.rb * 100)}%)${r.paused ? ' · app pausada' : ''}`;
+  const T = sim.doneAt != null ? sim.doneAt : sim.now;
+  $('m-good').textContent = T > 0 ? fmtRate(r.read / (T / 1000)) : '—';
+  $('m-good-sub').textContent = T > 0 && isFinite(c.bw) ? `enlace ocupado ${Math.round(Math.min(1, st.busyAB / T) * 100)}% do tempo` : 'lido pela app B ÷ tempo';
+  $('m-segs').textContent = st.segs;
+  $('m-segs-sub').textContent = st.segs ? `média ${nf(st.payload / st.segs)} B · ${st.acks} ACKs` : '—';
+  $('m-retx').textContent = st.retx;
+  $('m-retx-sub').textContent = `perdas ${st.lostData} seg / ${st.lostAck} ACK · ${st.timeouts} RTO · ${st.probes} sondas`;
+  renderAnalysis();
+}
+
+function renderAnalysis() {
+  const c = cfg, th = theory(c);
+  const items = [
+    ['Enlace (banda útil)', th.link, 'link'],
+    ['Janela ÷ RTT', th.win, 'win'],
+    ['App A (produção)', th.wr, 'wr'],
+    ['App B (consumo)', th.rr, 'rr'],
+  ];
+  const finite = items.map(i => i[1]).filter(isFinite);
+  const maxV = finite.length ? Math.max(...finite) : 1;
+  $('an-bars').innerHTML = items.map(([lbl, v]) => {
+    const pct = isFinite(v) ? Math.max(2, v / maxV * 100) : 100;
+    const bn = v === th.bound;
+    return `<div class="an-bar-row${bn ? ' bottleneck' : ''}"><span class="lbl">${lbl}</span>` +
+           `<div class="an-track"><div class="an-fill" style="width:${pct}%;${isFinite(v) ? '' : 'opacity:.3'}"></div></div>` +
+           `<span class="val">${fmtRate(v)}</span></div>`;
+  }).join('');
+  const who = th.bound === th.link ? 'o <b>enlace</b>: a janela já cobre o BDP e o fio fica cheio'
+    : th.bound === th.win ? 'a <b>janela</b>: min(buffer TX, buffer RX) é menor que o BDP, então o remetente fica parado esperando ACKs'
+    : th.bound === th.rr ? 'a <b>aplicação receptora</b>: o buffer RX enche e a rwnd segura o remetente — é o controle de fluxo agindo'
+    : 'a <b>aplicação emissora</b>: o TCP envia tudo assim que recebe; o resto da cadeia fica ocioso';
+  const est = c.file / th.bound * 1000;
+  let measured = '';
+  if (sim && sim.doneAt != null) {
+    const g = c.file / (sim.doneAt / 1000);
+    measured = ` Medido: <b>${fmtRate(g)}</b> em <b>${fmtMs(sim.doneAt)}</b> (${Math.round(g / th.bound * 100)}% do limite).`;
+  }
+  $('an-verdict').innerHTML = `Limite teórico ≈ <b>${fmtRate(th.bound)}</b> — gargalo: ${who}. ` +
+    (isFinite(est) ? `Estimativa ≈ ${fmtMs(est + c.prop)} para o arquivo inteiro.` : '') + measured;
+  const W = th.W;
+  const ratio = isFinite(th.bdp) ? W / th.bdp : Infinity;
+  const U = isFinite(th.bdp) ? Math.min(1, W / th.bdp) : null;
+  $('an-box').innerHTML =
+    `RTT₀ = tx(MSS) + 2·prop + tx(ACK) = <b>${fmtMs(th.rtt0)}</b><br>` +
+    `BDP = banda × RTT₀ = <b>${isFinite(th.bdp) ? nf(th.bdp) + ' B' : '∞'}</b>${isFinite(th.bdp) ? ` (≈ ${(th.bdp / c.mss).toFixed(1).replace('.', ',')} MSS)` : ''}<br>` +
+    `Janela máx. W = min(TX, RX) = <b>${nf(W)} B</b> (${(W / c.mss).toFixed(1).replace('.', ',')} MSS)<br>` +
+    `W ÷ BDP = <b>${isFinite(ratio) ? ratio.toFixed(2).replace('.', ',') : '—'}</b> → utilização máx. do enlace pela janela ≈ <b>${U != null ? Math.round(U * 100) + '%' : '—'}</b><br>` +
+    `Stop-and-wait (W = 1 MSS): U = tx ÷ RTT₀ = <b>${isFinite(c.bw) ? Math.round(th.txD / th.rtt0 * 100) + '%' : '—'}</b><br>` +
+    `Cabeçalhos: 40 B por segmento → eficiência máx. ${Math.round(c.mss / (c.mss + HDR) * 100)}% com MSS cheio` +
+    (c.delack ? `<br>ACK atrasado de ${c.delack} ms pode somar até esse valor ao RTT.` : '');
+}
+
+/* ======================= Log ======================= */
+function flushLog() {
+  const el = $('event-log');
+  const verbose = $('chk-verbose').checked;
+  let added = false;
+  while (logIdx < sim.logs.length) {
+    const e = sim.logs[logIdx++];
+    if (e.v && !verbose) continue;
+    const d = document.createElement('div');
+    d.className = 'ev ' + e.cls;
+    d.innerHTML = `<span class="ev-t">[${fmtMs(e.t)}]</span>`;
+    d.appendChild(document.createTextNode(e.msg));
+    el.appendChild(d);
+    added = true;
+  }
+  while (el.childElementCount > 1500) el.removeChild(el.firstChild);
+  if (added) el.scrollTop = el.scrollHeight;
+}
+function rebuildLog() {
+  $('event-log').innerHTML = '';
+  logIdx = 0;
+  flushLog();
+}
+
+/* ======================= Canvas: cores ======================= */
+let TC = null;
+function themeColors() {
+  const cs = getComputedStyle(document.documentElement);
+  const g = n => cs.getPropertyValue(n).trim();
+  const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+  TC = {
+    dark,
+    text: g('--text-primary'), text2: g('--text-secondary'), text3: g('--text-tertiary'),
+    bg: g('--bg-primary'), bg2: g('--bg-secondary'), bg3: g('--bg-tertiary'),
+    border: g('--border-mid'), borderL: g('--border-light'),
+    blue: '#378ADD', blueDark: '#185FA5', green: '#1D9E75', amber: '#EF9F27', amberDark: '#BA7517',
+    red: '#D85A30', purple: '#7F77DD', gray: '#8a8a85',
+    ackedFill: dark ? 'rgba(29,158,117,0.30)' : 'rgba(29,158,117,0.22)',
+    usableFill: dark ? 'rgba(55,138,221,0.38)' : 'rgba(55,138,221,0.25)',
+    grayFill: dark ? 'rgba(160,160,154,0.35)' : 'rgba(138,138,133,0.30)',
+    holeFill: dark ? 'rgba(216,90,48,0.30)' : 'rgba(216,90,48,0.16)',
+  };
+  TC.hatch = makeHatch(dark ? 'rgba(255,255,255,0.13)' : 'rgba(0,0,0,0.12)');
+  TC.hatchBlue = makeHatch(dark ? 'rgba(127,119,221,0.45)' : 'rgba(127,119,221,0.40)');
+}
+function makeHatch(color) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 8;
+  const x = c.getContext('2d');
+  x.strokeStyle = color;
+  x.lineWidth = 1.5;
+  x.beginPath(); x.moveTo(0, 8); x.lineTo(8, 0); x.moveTo(-2, 2); x.lineTo(2, -2); x.moveTo(6, 10); x.lineTo(10, 6); x.stroke();
+  return $('stack-canvas').getContext('2d').createPattern(c, 'repeat');
+}
+
+function fitCanvas(cv, W, H) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.clientHeight || w * H / W;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
+  }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+  return ctx;
+}
+
+function rr(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+const F = (px, w) => `${w || 400} ${px}px "Courier New", Courier, monospace`;
+
+/* ======================= Canvas: pilha de protocolos ======================= */
+const SW = 1000, SH = 600;
+const COL = { A: 20, B: 550 };
+const CW = 430;
+const LAYER = { app: [30, 84], sock: [114, 32], tcp: [146, 236], ip: [390, 26], link: [420, 26], phys: [450, 26] };
+const LANE = {
+  data: { y: 566, x0: 200, x1: 800 },   // A → B (embaixo)
+  ack:  { y: 520, x0: 770, x1: 230 },   // B → A (em cima)
+};
+let hoverPkt = null;
+let pktHits = [];
+
+function updateView() {
+  const c = cfg, s = sim.s, r = sim.r;
+  const span = Math.min(c.file + 0.25 * Math.max(c.sb, c.rb), Math.max(2.4 * Math.max(c.sb, c.rb), 6 * c.mss));
+  let target = Math.min(s.una, r.read) - 0.12 * span;
+  target = Math.max(0, Math.min(target, c.file + 0.25 * Math.max(c.sb, c.rb) - span));
+  view.span = span;
+  if (view.snap || Math.abs(target - view.v0) > span) { view.v0 = target; view.snap = false; }
+  else view.v0 += (target - view.v0) * (playing ? 0.12 : 1);
+  if (Math.abs(target - view.v0) > 0.5) dirty = true;
+}
+
+function drawStack() {
+  if (!TC) themeColors();
+  const cv = $('stack-canvas');
+  const ctx = fitCanvas(cv, SW, SH);
+  ctx.clearRect(0, 0, SW, SH);
+  pktHits = [];
+  updateView();
+  drawHostFrame(ctx, 'A');
+  drawHostFrame(ctx, 'B');
+  drawMedium(ctx);
+  // relógio no centro
+  ctx.textAlign = 'center';
+  ctx.fillStyle = TC.text3;
+  ctx.font = F(9);
+  ctx.fillText('TEMPO', 500, 40);
+  ctx.fillStyle = TC.text;
+  ctx.font = F(13, 600);
+  ctx.fillText(fmtMs(sim.now), 500, 58);
+  ctx.font = F(9);
+  ctx.fillStyle = TC.text3;
+  ctx.fillText(sim.doneAt != null ? 'concluído' : playing ? '▶ rodando' : '⏸ pausado', 500, 74);
+  // setas de fluxo
+  ctx.strokeStyle = TC.border;
+  ctx.fillStyle = TC.text3;
+  ctx.font = F(9);
+  ctx.save();
+  ctx.translate(500, 300);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText('dados: desce em A ↓  ·  sobe em B ↑', 0, 0);
+  ctx.restore();
+  drawAppA(ctx); drawAppB(ctx);
+  drawSock(ctx, 'A'); drawSock(ctx, 'B');
+  drawTcp(ctx, 'A'); drawTcp(ctx, 'B');
+  drawLower(ctx, 'A'); drawLower(ctx, 'B');
+  drawRising(ctx);
+}
+
+function layerBox(ctx, side, key, title, right) {
+  const x = COL[side], [y, h] = LAYER[key];
+  ctx.fillStyle = TC.bg2;
+  rr(ctx, x, y, CW, h, 7);
+  ctx.fill();
+  ctx.fillStyle = TC.text3;
+  ctx.font = F(9.5, 600);
+  ctx.textAlign = 'left';
+  ctx.fillText(title, x + 10, y + (h < 40 ? h / 2 + 3.5 : 15));
+  if (right) {
+    ctx.textAlign = 'right';
+    ctx.font = F(9.5);
+    ctx.fillText(right, x + CW - 10, y + (h < 40 ? h / 2 + 3.5 : 15));
+  }
+}
+
+function drawHostFrame(ctx, side) {
+  const x = COL[side];
+  ctx.strokeStyle = TC.border;
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 3]);
+  rr(ctx, x - 8, 6, CW + 16, 480, 12);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = TC.text;
+  ctx.font = F(11, 600);
+  ctx.textAlign = 'left';
+  ctx.fillText(side === 'A' ? 'HOST A — REMETENTE' : 'HOST B — RECEPTOR', x, 22);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = TC.text3;
+  ctx.font = F(9.5);
+  ctx.fillText(side === 'A' ? 'envia o arquivo' : 'recebe o arquivo', x + CW, 22);
+}
+
+function bar(ctx, x, y, w, h, parts, total) {
+  ctx.fillStyle = TC.bg;
+  rr(ctx, x, y, w, h, 3);
+  ctx.fill();
+  let acc = 0;
+  for (const [v, color] of parts) {
+    if (v <= 0) continue;
+    const a = x + acc / total * w, b = x + Math.min(total, acc + v) / total * w;
+    ctx.fillStyle = color;
+    ctx.fillRect(a, y, Math.max(0.5, b - a), h);
+    acc += v;
+  }
+  ctx.strokeStyle = TC.border;
+  rr(ctx, x, y, w, h, 3);
+  ctx.stroke();
+}
+
+function drawAppA(ctx) {
+  const c = cfg, s = sim.s, x = COL.A, y = LAYER.app[0];
+  layerBox(ctx, 'A', 'app', 'CAMADA 7 · APLICAÇÃO (emissora)', `arquivo ${nf(c.file)} B`);
+  bar(ctx, x + 12, y + 26, CW - 24, 14, [[s.written, TC.blue], [s.pending, TC.amber]], c.file);
+  ctx.font = F(10.5);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = TC.text2;
+  ctx.fillText(`entregue ao TCP: ${nf(s.written)} B (${Math.round(s.written / c.file * 100)}%)` + (s.pending ? ` · aguardando: ${nf(s.pending)} B` : ''), x + 12, y + 56);
+  let st;
+  if (s.written >= c.file) st = '✔ todo o arquivo já foi escrito no socket';
+  else if (s.blocked) st = `⛔ write(${nf(s.lastWrite.req)}) BLOQUEADO — buffer TX cheio`;
+  else if (s.writeEv && !s.writeEv.dead) st = c.wint ? `próximo write(${nf(c.wsize)}) em ${fmtMs(s.writeEv.t - sim.now)}` : `escrevendo blocos de ${nf(c.wsize)} B`;
+  else st = `write(${nf(c.wsize)}) a cada ${c.wint ? fmtMs(c.wint) : '0 ms'}`;
+  ctx.fillStyle = s.blocked ? TC.red : TC.text;
+  ctx.fillText(st, x + 12, y + 72);
+}
+
+function drawAppB(ctx) {
+  const c = cfg, r = sim.r, x = COL.B, y = LAYER.app[0];
+  layerBox(ctx, 'B', 'app', 'CAMADA 7 · APLICAÇÃO (receptora)', `arquivo ${nf(c.file)} B`);
+  bar(ctx, x + 12, y + 26, CW - 24, 14, [[r.read, TC.green]], c.file);
+  ctx.font = F(10.5);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = TC.text2;
+  ctx.fillText(`lido pela aplicação: ${nf(r.read)} B (${Math.round(r.read / c.file * 100)}%)`, x + 12, y + 56);
+  let st;
+  if (sim.doneAt != null) st = `✔ arquivo completo em ${fmtMs(sim.doneAt)}`;
+  else if (r.paused) st = '⏸ PAUSADA — o buffer RX não é esvaziado';
+  else if (c.rmode === 'immediate') st = `bloqueada em read(${nf(c.rsize)}) — lê assim que chega`;
+  else if (r.readEv && !r.readEv.dead) st = `próximo read(${nf(c.rsize)}) em ${fmtMs(r.readEv.t - sim.now)}`;
+  else st = `read(${nf(c.rsize)}) ${c.rmode === 'fixed' ? 'a cada' : 'em média a cada'} ${fmtMs(c.rint)}`;
+  ctx.fillStyle = r.paused ? TC.purple : TC.text;
+  ctx.fillText(st, x + 12, y + 72);
+}
+
+function drawSock(ctx, side) {
+  const x = COL[side], [y, h] = LAYER.sock, A = side === 'A';
+  const cx = x + 150;
+  ctx.strokeStyle = A ? TC.blue : TC.green;
+  ctx.fillStyle = ctx.strokeStyle;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cx, y + 3); ctx.lineTo(cx, y + h - 3);
+  ctx.stroke();
+  ctx.beginPath();
+  if (A) { ctx.moveTo(cx - 5, y + h - 9); ctx.lineTo(cx, y + h - 2); ctx.lineTo(cx + 5, y + h - 9); }
+  else   { ctx.moveTo(cx - 5, y + 9);     ctx.lineTo(cx, y + 2);     ctx.lineTo(cx + 5, y + 9); }
+  ctx.fill();
+  ctx.lineWidth = 1;
+  ctx.font = F(10.5, 600);
+  ctx.textAlign = 'left';
+  ctx.fillText(A ? 'write()' : 'read()', cx + 10, y + h / 2 + 4);
+  ctx.font = F(9.5);
+  ctx.fillStyle = TC.text3;
+  ctx.fillText('API de sockets', x + 4, y + h / 2 + 4 - 0);
+  ctx.textAlign = 'right';
+  if (A) {
+    const w = sim.s.lastWrite;
+    ctx.fillText(w ? `write(${nf(w.req)}) → ${nf(w.copied)} B copiados` : '—', x + CW - 4, y + h / 2 + 4);
+  } else {
+    const r = sim.r.lastRead;
+    ctx.fillText(r ? `read(${nf(r.req)})${r.calls > 1 ? '×' + r.calls : ''} → ${nf(r.got)} B` : '—', x + CW - 4, y + h / 2 + 4);
+  }
+  // cobre o texto "API de sockets" atrás da seta
+  ctx.textAlign = 'left';
+}
+
+function seqTicks(span) {
+  const steps = [100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000, 500000];
+  return steps.find(st => span / st <= 6) || 1000000;
+}
+
+function drawTcp(ctx, side) {
+  const c = cfg, s = sim.s, r = sim.r, A = side === 'A';
+  const x = COL[side], y = LAYER.tcp[0];
+  const occ = A ? s.written - s.una : (r.nxt - r.read) + sim.oooBytes();
+  const cap = A ? c.sb : c.rb;
+  layerBox(ctx, side, 'tcp', 'CAMADA 4 · TRANSPORTE (TCP)', '');
+  // medidor de ocupação do buffer
+  ctx.textAlign = 'right';
+  ctx.font = F(9.5);
+  ctx.fillStyle = TC.text3;
+  ctx.fillText(`buffer ${A ? 'TX' : 'RX'} ${nf(occ)}/${nf(cap)} B`, x + CW - 110, y + 15);
+  bar(ctx, x + CW - 100, y + 7, 88, 10, [[occ, A ? TC.amber : TC.blue]], cap);
+
+  const tx0 = x + 12, tw = CW - 24, ty = y + 52, th = 28;
+  const v0 = view.v0, span = view.span;
+  const X = q => tx0 + (q - v0) / span * tw;
+  const clampX = q => Math.max(tx0, Math.min(tx0 + tw, X(q)));
+  const fill = (a, b, style) => {
+    a = Math.max(a, v0); b = Math.min(b, v0 + span);
+    if (b <= a) return;
+    ctx.fillStyle = style;
+    ctx.fillRect(X(a), ty, Math.max(0.6, X(b) - X(a)), th);
+  };
+  ctx.fillStyle = TC.bg;
+  ctx.fillRect(tx0, ty, tw, th);
+
+  let brW, brB, ptrs, legend;
+  if (A) {
+    const edge = s.una + s.wnd;
+    fill(0, s.una, TC.ackedFill);
+    fill(s.una, s.nxt, TC.amber);
+    for (const [a, b] of s.sacked) fill(Math.max(a, s.una), Math.min(b, s.nxt), TC.purple);
+    fill(s.nxt, Math.min(s.written, Math.max(s.nxt, edge)), TC.usableFill);
+    fill(Math.max(s.nxt, edge), s.written, TC.grayFill);
+    fill(c.file, c.file + 1e9, TC.hatch);
+    brW = [s.una, edge, TC.purple, `janela (SND.WND) = ${nf(s.wnd)} B · utilizável ${nf(Math.max(0, edge - s.nxt))} B`];
+    brB = [s.una, s.una + c.sb, TC.gray, `buffer TX: ${nf(c.sb)} B a partir de SND.UNA`];
+    ptrs = [
+      { q: s.una, l: 'SND.UNA', col: TC.green },
+      { q: s.nxt, l: 'SND.NXT', col: TC.amberDark },
+      { q: edge, l: 'UNA+WND', col: TC.purple },
+      { q: s.written, l: 'escrito', col: TC.text3 },
+    ];
+    legend = [[TC.ackedFill, 'confirmado'], [TC.amber, 'em voo'], [TC.purple, 'SACKed'], [TC.usableFill, 'pode enviar'], [TC.grayFill, 'aguarda janela'], [TC.bg, 'livre']];
+  } else {
+    const capEdge = r.read + c.rb;
+    const adv = r.nxt + r.lastAdv;
+    fill(0, r.read, TC.ackedFill);
+    fill(r.read, r.nxt, TC.blue);
+    const hiOoo = r.ooo.length ? r.ooo[r.ooo.length - 1][1] : r.nxt;
+    fill(r.nxt, hiOoo, TC.holeFill);
+    for (const [a, b] of r.ooo) fill(a, b, TC.purple);
+    fill(Math.max(adv, hiOoo, r.nxt), capEdge, TC.hatchBlue);
+    fill(capEdge, c.file + 1e9, TC.grayFill);
+    fill(c.file, c.file + 1e9, TC.hatch);
+    brW = [r.nxt, adv, TC.purple, `janela anunciada (rwnd) = ${nf(r.lastAdv)} B`];
+    brB = [r.read, capEdge, TC.gray, `buffer RX: ${nf(c.rb)} B a partir do último byte lido`];
+    ptrs = [
+      { q: r.read, l: 'lido', col: TC.green },
+      { q: r.nxt, l: 'RCV.NXT', col: TC.blue },
+      { q: adv, l: 'NXT+WND', col: TC.purple },
+    ];
+    legend = [[TC.ackedFill, 'lido'], [TC.blue, 'espera read'], [TC.purple, 'fora ordem'], [TC.holeFill, 'faltando'], [TC.bg, 'livre (rwnd)'], [TC.hatchBlue, 'não anunciado']];
+  }
+
+  // fronteiras de segmentos
+  ctx.strokeStyle = TC.dark ? 'rgba(0,0,0,0.45)' : 'rgba(255,255,255,0.85)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  const lim = A ? s.max : Math.max(r.nxt, r.ooo.length ? r.ooo[r.ooo.length - 1][1] : 0);
+  for (const q of sim.segBounds) {
+    if (q <= v0 || q >= v0 + span || q > lim) continue;
+    const xx = Math.round(X(q)) + 0.5;
+    ctx.moveTo(xx, ty); ctx.lineTo(xx, ty + th);
+  }
+  ctx.stroke();
+  ctx.strokeStyle = TC.border;
+  ctx.strokeRect(tx0, ty, tw, th);
+
+  // marcas de sequência
+  const step = seqTicks(span);
+  ctx.font = F(8.5);
+  ctx.fillStyle = TC.text3;
+  ctx.textAlign = 'center';
+  for (let q = Math.ceil(v0 / step) * step; q <= v0 + span; q += step) {
+    const xx = X(q);
+    ctx.fillRect(xx, ty + th, 0.8, 3);
+    ctx.fillText(nf(q), Math.max(tx0 + 12, Math.min(tx0 + tw - 12, xx)), ty + th + 11);
+  }
+
+  // colchete da janela (acima)
+  bracket(ctx, brW, ty - 10, true, X, clampX, tx0, tw);
+  // colchete do buffer (abaixo)
+  bracket(ctx, brB, ty + th + 50, false, X, clampX, tx0, tw);
+
+  // ponteiros
+  const groups = [];
+  for (const p of ptrs) {
+    const g = groups.find(g => Math.abs(g.q - p.q) < 0.5);
+    if (g) g.l += '=' + p.l; else groups.push({ ...p });
+  }
+  groups.sort((a, b) => a.q - b.q);
+  let lastX = [-1e9, -1e9];
+  for (const g of groups) {
+    if (g.q < v0 - 0.5 || g.q > v0 + span + 0.5) continue;
+    const xx = X(g.q);
+    ctx.fillStyle = g.col;
+    ctx.beginPath();
+    ctx.moveTo(xx, ty + th + 14); ctx.lineTo(xx - 4, ty + th + 20); ctx.lineTo(xx + 4, ty + th + 20);
+    ctx.fill();
+    ctx.font = F(9, 600);
+    const w = ctx.measureText(g.l).width;
+    const row = (xx - w / 2 < lastX[0] + 4) ? 1 : 0;
+    const lx = Math.max(tx0 + w / 2, Math.min(tx0 + tw - w / 2, xx));
+    ctx.textAlign = 'center';
+    ctx.fillText(g.l, lx, ty + th + 30 + row * 11);
+    lastX[row] = lx + w / 2;
+    if (row === 1) lastX[0] = Math.max(lastX[0], -1e9);
+  }
+
+  // legenda
+  let lx = tx0;
+  ctx.font = F(8.5);
+  ctx.textAlign = 'left';
+  for (const [col, t] of legend) {
+    ctx.fillStyle = col;
+    ctx.fillRect(lx, y + 152, 9, 9);
+    ctx.strokeStyle = TC.border;
+    ctx.strokeRect(lx, y + 152, 9, 9);
+    ctx.fillStyle = TC.text3;
+    ctx.fillText(t, lx + 12, y + 160);
+    lx += 12 + ctx.measureText(t).width + 10;
+  }
+
+  // estado textual
+  ctx.font = F(10.5);
+  ctx.textAlign = 'left';
+  const L = (i, t, col) => { ctx.fillStyle = col || TC.text2; ctx.fillText(t, tx0, y + 180 + i * 14); };
+  if (A) {
+    L(0, `SND.UNA ${nf(s.una)}  SND.NXT ${nf(s.nxt)}  SND.WND ${nf(s.wnd)}`, TC.text);
+    L(1, `em voo ${nf(s.nxt - s.una)} B · no buffer sem enviar ${nf(s.written - s.nxt)} B`);
+    const rto = s.rtoEv && !s.rtoEv.dead ? `RTO ${fmtMs(s.rto)} (expira em ${fmtMs(s.rtoEv.t - sim.now)})` : `RTO ${fmtMs(s.rto)} (parado)`;
+    L(2, rto + (s.srtt != null ? ` · SRTT ${fmtMs(s.srtt)}` : ''));
+    let l3;
+    if (s.persistEv && !s.persistEv.dead) l3 = [`persist: ${s.wnd === 0 ? 'sonda' : 'override'} em ${fmtMs(s.persistEv.t - sim.now)} (recuo ×${s.persistBackoff})`, TC.purple];
+    else if (s.inRec) l3 = [`recuperando perda · ${s.retxQ.length} retx. pendente(s) · dupACKs ${s.dup}`, TC.red];
+    else if (s.wnd === 0) l3 = ['JANELA ZERO — aguardando atualização', TC.purple];
+    else l3 = [s.lastAck ? `último ACK: ack=${nf(s.lastAck.ack)} win=${nf(s.lastAck.win)} · dup ${s.dup}` : 'nenhum ACK recebido ainda', TC.text2];
+    L(3, l3[0], l3[1]);
+  } else {
+    L(0, `RCV.NXT ${nf(r.nxt)}  RCV.WND ${nf(r.lastAdv)}  lido ${nf(r.read)}`, TC.text);
+    L(1, `buffer: ${nf(r.nxt - r.read)} B em ordem + ${nf(sim.oooBytes())} B fora de ordem`);
+    const da = !c.delack ? 'ACK atrasado: desligado' : r.delackEv && !r.delackEv.dead ? `ACK atrasado: pendente (${fmtMs(r.delackEv.t - sim.now)})` : `ACK atrasado: ${c.delack} ms, nada pendente`;
+    L(2, `${da} · ${r.acksSent} ACKs`);
+    const ls = r.lastSeg;
+    L(3, ls ? `último seg.: seq=${nf(ls.seq)} len=${nf(ls.len)} → ${r.lastSegNote}` : 'nenhum segmento recebido ainda', r.lastAdv === 0 ? TC.purple : TC.text2);
+  }
+}
+
+function bracket(ctx, [a, b, col, label], yy, up, X, clampX, tx0, tw) {
+  const xa = clampX(a), xb = clampX(b);
+  ctx.strokeStyle = col;
+  ctx.fillStyle = col;
+  ctx.lineWidth = 1.5;
+  const tick = up ? 5 : -5;
+  ctx.beginPath();
+  if (b > a && xb > xa) {
+    ctx.moveTo(xa, yy); ctx.lineTo(xb, yy);
+    if (X(a) >= tx0 - 0.5) { ctx.moveTo(xa, yy); ctx.lineTo(xa, yy + tick); }
+    if (X(b) <= tx0 + tw + 0.5) { ctx.moveTo(xb, yy); ctx.lineTo(xb, yy + tick); }
+  } else {
+    ctx.moveTo(xa, yy - 4); ctx.lineTo(xa, yy + 4);   // janela zero
+  }
+  ctx.stroke();
+  ctx.lineWidth = 1;
+  ctx.font = F(9.5, 600);
+  const w = ctx.measureText(label).width;
+  let lx = (xa + xb) / 2;
+  lx = Math.max(tx0 + w / 2, Math.min(tx0 + tw - w / 2, lx));
+  ctx.textAlign = 'center';
+  ctx.fillText(label, lx, up ? yy - 5 : yy + 13);
+}
+
+function drawLower(ctx, side) {
+  const c = cfg, A = side === 'A', x = COL[side];
+  const dir = A ? 'AB' : 'BA';
+  layerBox(ctx, side, 'ip', 'CAMADA 3 · REDE (IP)', A ? 'segmento + 20 B → datagrama' : 'datagrama → segmento');
+  const queued = sim.packets.filter(p => p.dir === dir && p.tq <= sim.now && sim.now < p.t0 && !p.lost);
+  layerBox(ctx, side, 'link', 'CAMADA 2 · ENLACE', `fila de saída: ${queued.length}`);
+  // chips da fila
+  const [ly] = LAYER.link;
+  queued.slice(0, 18).forEach((p, i) => {
+    ctx.fillStyle = pktColor(p);
+    rr(ctx, x + 160 + i * 9, ly + 7, 7, 12, 2);
+    ctx.fill();
+  });
+  const txing = sim.packets.find(p => p.dir === dir && p.t0 <= sim.now && sim.now < p.t1);
+  const bwTxt = isFinite(c.bw) ? `${fmtBw(c.bw)} ${bwUnit(c.bw)}` : 'banda ∞';
+  layerBox(ctx, side, 'phys', 'CAMADA 1 · FÍSICA', txing ? '' : `${bwTxt} · ocioso`);
+  if (txing) {
+    const [py] = LAYER.phys;
+    const f = (sim.now - txing.t0) / (txing.t1 - txing.t0);
+    ctx.fillStyle = TC.text3;
+    ctx.font = F(9.5);
+    ctx.textAlign = 'right';
+    ctx.fillText(`transmitindo ${txing.kind === 'data' ? 'seq ' + nf(txing.seq) : 'ACK'}`, x + CW - 110, py + 16.5);
+    bar(ctx, x + CW - 100, py + 8, 88, 10, [[f, pktColor(txing)]], 1);
+  }
+}
+
+function pktColor(p) {
+  if (p.kind === 'data') return p.probe ? TC.purple : p.retx ? TC.red : TC.blue;
+  if (p.winUpd || p.win === 0) return TC.purple;
+  if (p.dup) return TC.amber;
+  return TC.green;
+}
+
+function drawMedium(ctx) {
+  const c = cfg;
+  // cabos
+  ctx.strokeStyle = TC.border;
+  ctx.lineWidth = 6;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const pb = LAYER.phys[0] + LAYER.phys[1];
+  ctx.beginPath();
+  ctx.moveTo(LANE.data.x0, pb); ctx.lineTo(LANE.data.x0, LANE.data.y); ctx.lineTo(LANE.data.x1, LANE.data.y); ctx.lineTo(LANE.data.x1, pb);
+  ctx.moveTo(LANE.ack.x0, pb);  ctx.lineTo(LANE.ack.x0, LANE.ack.y);   ctx.lineTo(LANE.ack.x1, LANE.ack.y);   ctx.lineTo(LANE.ack.x1, pb);
+  ctx.stroke();
+  ctx.lineWidth = 1;
+  ctx.lineCap = 'butt';
+  ctx.fillStyle = TC.text3;
+  ctx.font = F(9.5);
+  ctx.textAlign = 'center';
+  const bwTxt = isFinite(c.bw) ? `${fmtBw(c.bw)} ${bwUnit(c.bw)}` : 'banda ∞';
+  ctx.fillText(`meio físico · dados A → B ▶ · propagação ${fmtMs(c.prop)} · ${bwTxt}`, 500, LANE.data.y + 26);
+  ctx.fillText(`◀ ACKs B → A`, 500, LANE.ack.y - 12);
+
+  const now = sim.now;
+  let lastLbl = { AB: -1e9, BA: 1e9 };
+  const vis = [];
+  for (const p of sim.packets) {
+    if (p.t0 > now) continue;
+    const end = p.lost ? p.lostAt : p.t2;
+    if (now >= end + (p.lost ? Math.max(c.prop * 0.6, 1) : 0)) continue;
+    vis.push(p);
+  }
+  for (const p of vis) {
+    const lane = p.dir === 'AB' ? LANE.data : LANE.ack;
+    const L = lane.x1 - lane.x0;
+    const pos = t => Math.max(0, Math.min(1, (now - t) / c.prop));
+    const front = pos(p.t0), back = pos(p.t1);
+    const xf = lane.x0 + front * L, xb = lane.x0 + back * L;
+    const h = p.kind === 'data' ? 16 : 11;
+    if (p.lost && now >= p.lostAt) {
+      const fx = lane.x0 + Math.max(0, Math.min(1, (p.lostAt - p.t0) / c.prop)) * L;
+      ctx.strokeStyle = TC.red;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(fx - 6, lane.y - 6); ctx.lineTo(fx + 6, lane.y + 6);
+      ctx.moveTo(fx + 6, lane.y - 6); ctx.lineTo(fx - 6, lane.y + 6);
+      ctx.stroke();
+      ctx.lineWidth = 1;
+      continue;
+    }
+    let a = Math.min(xf, xb), b = Math.max(xf, xb);
+    if (b - a < 6) { const m = p.dir === 'AB' ? b : a; a = p.dir === 'AB' ? m - 6 : m; b = a + 6; }
+    ctx.fillStyle = pktColor(p);
+    ctx.globalAlpha = p.lost ? 0.55 : 1;
+    rr(ctx, a, lane.y - h / 2, b - a, h, 3);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    if (hoverPkt === p) {
+      ctx.strokeStyle = TC.text;
+      ctx.lineWidth = 2;
+      rr(ctx, a - 2, lane.y - h / 2 - 2, b - a + 4, h + 4, 4);
+      ctx.stroke();
+      ctx.lineWidth = 1;
+    }
+    pktHits.push({ p, x0: a - 3, x1: b + 3, y0: lane.y - h / 2 - 4, y1: lane.y + h / 2 + 4 });
+    // rótulos
+    ctx.font = F(9);
+    ctx.fillStyle = TC.text2;
+    if (p.dir === 'AB') {
+      const t = p.probe ? '1 B' : nf(p.seq);
+      if (b - lastLbl.AB > 40 || b < lastLbl.AB - 40) {
+        ctx.textAlign = 'center';
+        ctx.fillText(t, (a + b) / 2, lane.y - h / 2 - 4);
+        lastLbl.AB = b;
+      }
+    } else {
+      const t = `${nf(p.ack)}|w${nf(p.win)}`;
+      if (lastLbl.BA - a > 70 || a > lastLbl.BA + 70) {
+        ctx.textAlign = 'center';
+        ctx.fillText(t, (a + b) / 2, lane.y + h / 2 + 11);
+        lastLbl.BA = a;
+      }
+    }
+  }
+}
+
+// pacotes que acabaram de chegar sobem a pilha do host destino; os que acabaram de sair descem
+function drawRising(ctx) {
+  const c = cfg, now = sim.now;
+  const d = Math.max(0.5, Math.min(c.prop * 0.35, 60));
+  const top = LAYER.tcp[0] + LAYER.tcp[1];
+  const bottom = LAYER.phys[0] + LAYER.phys[1];
+  for (const p of sim.packets) {
+    if (p.lost) continue;
+    const toB = p.dir === 'AB';
+    // subida: [t2, t2 + d]
+    if (now >= p.t2 && now < p.t2 + d) {
+      const f = (now - p.t2) / d;
+      const lane = toB ? LANE.data : LANE.ack;
+      drawChip(ctx, p, lane.x1 + (toB ? -18 : 18), bottom - f * (bottom - top), 1 - f * 0.3);
+    }
+    // descida: [tq, tq + d]
+    if (now >= p.tq && now < p.tq + d) {
+      const f = (now - p.tq) / d;
+      const lane = toB ? LANE.data : LANE.ack;
+      drawChip(ctx, p, lane.x0 + (toB ? 18 : -18), top + f * (LAYER.link[0] - top), 1 - f * 0.3);
+    }
+  }
+}
+function drawChip(ctx, p, x, y, alpha) {
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = pktColor(p);
+  rr(ctx, x - 7, y - 6, 14, 12, 3);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+}
+
+/* --- interação com o canvas da pilha --- */
+function canvasPoint(cv, e, W, H) {
+  const rect = cv.getBoundingClientRect();
+  return { x: (e.clientX - rect.left) / rect.width * W, y: (e.clientY - rect.top) / rect.height * H };
+}
+function hitPkt(pt) {
+  for (let i = pktHits.length - 1; i >= 0; i--) {
+    const h = pktHits[i];
+    if (pt.x >= h.x0 && pt.x <= h.x1 && pt.y >= h.y0 && pt.y <= h.y1) return h.p;
+  }
+  return null;
+}
+function pktInfo(p) {
+  const base = sim.pktDesc(p);
+  const extra = p.kind === 'data'
+    ? ` · ${nf(p.size)} B no fio · sai ${fmtMs(p.t0)}, chega ${fmtMs(p.t2)}`
+    : ` · ${p.reason}${p.sack ? ' · SACK ' + p.sack.map(b => nf(b[0]) + '–' + nf(b[1])).join(', ') : ''} · chega ${fmtMs(p.t2)}`;
+  return base + extra + (p.lost ? ' · PERDIDO' : ' · clique para descartar');
+}
+
+/* ======================= Canvas: diagrama escada ======================= */
+const LW = 1000, LH = 440;
+const LX = { A: 170, B: 830 };
+const LTOP = 34, LBOT = 432;
+
+function drawLadder() {
+  if (!TC) themeColors();
+  const cv = $('ladder-canvas');
+  const ctx = fitCanvas(cv, LW, LH);
+  ctx.clearRect(0, 0, LW, LH);
+  const visMs = (LBOT - LTOP) * ladder.msPerPx;
+  if (ladder.follow) ladder.tv0 = Math.max(0, sim.now - visMs * 0.85);
+  const tv0 = ladder.tv0, tv1 = tv0 + visMs;
+  const Y = t => LTOP + (t - tv0) / ladder.msPerPx;
+  $('lad-info').textContent = `janela visível ${fmtMs(visMs)} · ${ladder.follow ? 'seguindo o tempo' : 'rolagem pausada'}`;
+
+  // cabeçalhos e linhas de tempo
+  ctx.font = F(11, 600);
+  ctx.fillStyle = TC.text;
+  ctx.textAlign = 'center';
+  ctx.fillText('A — remetente', LX.A, 18);
+  ctx.fillText('B — receptor', LX.B, 18);
+  // grade de tempo
+  const steps = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 60000];
+  const st = steps.find(s => visMs / s <= 10) || 60000;
+  ctx.font = F(9);
+  ctx.textAlign = 'left';
+  for (let t = Math.ceil(tv0 / st) * st; t <= tv1; t += st) {
+    const yy = Y(t);
+    ctx.strokeStyle = TC.borderL;
+    ctx.beginPath(); ctx.moveTo(LX.A, yy); ctx.lineTo(LX.B, yy); ctx.stroke();
+    ctx.fillStyle = TC.text3;
+    ctx.fillText(fmtMs(t), 4, yy + 3);
+  }
+  ctx.strokeStyle = TC.text3;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(LX.A, LTOP - 6); ctx.lineTo(LX.A, LBOT);
+  ctx.moveTo(LX.B, LTOP - 6); ctx.lineTo(LX.B, LBOT);
+  ctx.stroke();
+  ctx.lineWidth = 1;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, LTOP - 2, LW, LBOT - LTOP + 4);
+  ctx.clip();
+
+  const now = sim.now;
+  let lastLbl = { AB: -1e9, BA: -1e9 };
+  for (const p of sim.packets) {
+    const end = p.lost ? p.lostAt : p.t2;
+    if (p.t0 > tv1 || end < tv0 || p.t0 > now) continue;
+    const AB = p.dir === 'AB';
+    const xs = AB ? LX.A : LX.B, xe = AB ? LX.B : LX.A;
+    const tEnd = Math.min(end, now);
+    const f = (tEnd - p.t0) / (p.t2 - p.t0 || 1);
+    const x2 = xs + (xe - xs) * f, y2 = Y(tEnd);
+    const col = pktColor(p);
+    ctx.strokeStyle = col;
+    ctx.fillStyle = col;
+    ctx.lineWidth = p.kind === 'data' ? 1.6 : 1.2;
+    if (p.lost) ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(xs, Y(p.t0));
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    if (p.lost && now >= p.lostAt) {
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = TC.red;
+      ctx.beginPath();
+      ctx.moveTo(x2 - 5, y2 - 5); ctx.lineTo(x2 + 5, y2 + 5);
+      ctx.moveTo(x2 + 5, y2 - 5); ctx.lineTo(x2 - 5, y2 + 5);
+      ctx.stroke();
+    } else if (!p.lost && now >= p.t2) {
+      // ponta de seta
+      const ang = Math.atan2(y2 - Y(p.t0), x2 - xs);
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - 8 * Math.cos(ang - 0.35), y2 - 8 * Math.sin(ang - 0.35));
+      ctx.lineTo(x2 - 8 * Math.cos(ang + 0.35), y2 - 8 * Math.sin(ang + 0.35));
+      ctx.fill();
+    }
+    ctx.lineWidth = 1;
+    // rótulo junto à origem
+    const ly = Y(p.t0);
+    ctx.font = F(9);
+    if (AB) {
+      if (ly - lastLbl.AB >= 10) {
+        ctx.textAlign = 'right';
+        const t = p.probe ? `sonda seq ${nf(p.seq)} (1 B)` : `seq ${nf(p.seq)}:${nf(p.seq + p.len)}${p.retx ? ' retx' : ''}`;
+        ctx.fillText(t, LX.A - 8, ly + 3);
+        lastLbl.AB = ly;
+      }
+    } else if (ly - lastLbl.BA >= 10) {
+      ctx.textAlign = 'left';
+      ctx.fillText(`ack ${nf(p.ack)} win ${nf(p.win)}${p.sack ? ' +SACK' : ''}`, LX.B + 8, ly + 3);
+      lastLbl.BA = ly;
+    }
+  }
+  // marcas de eventos
+  ctx.font = F(9, 600);
+  for (const m of sim.marks) {
+    if (m.t < tv0 || m.t > tv1) continue;
+    const yy = Y(m.t);
+    const col = m.cls === 'loss' ? TC.red : m.cls === 'win' ? TC.purple : m.cls === 'dup' ? TC.amberDark : m.cls === 'ok' ? TC.green : TC.text2;
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(m.side === 'A' ? LX.A : LX.B, yy, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.textAlign = m.side === 'A' ? 'left' : 'right';
+    ctx.fillText(m.text, m.side === 'A' ? LX.A + 8 : LX.B - 8, yy - 4);
+  }
+  // linha do "agora"
+  if (now >= tv0 && now <= tv1) {
+    ctx.strokeStyle = TC.amberDark;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(40, Y(now)); ctx.lineTo(LW - 10, Y(now)); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  ctx.restore();
+}
+
+/* ======================= Gráficos ======================= */
+let chartSeq = null, chartBuf = null;
+function buildCharts() {
+  if (!window.Chart) return;
+  const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+  const grid = dark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)';
+  const tcol = dark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.45)';
+  const ticks = { color: tcol, font: { size: 10, family: 'Courier New' }, maxTicksLimit: 8 };
+  const line = (label, color, dash) => ({ label, data: [], borderColor: color, backgroundColor: color, showLine: true, stepped: 'after', pointRadius: 0, borderWidth: 1.6, borderDash: dash || [] });
+  const pts = (label, color, style) => ({ label, data: [], borderColor: color, backgroundColor: color, showLine: false, pointRadius: 2.6, pointStyle: style || 'circle' });
+  const opts = (yTitle) => ({
+    responsive: true, maintainAspectRatio: false, animation: false, parsing: false, normalized: true,
+    interaction: { mode: 'nearest', intersect: false },
+    plugins: {
+      legend: { position: 'bottom', labels: { color: tcol, boxWidth: 10, font: { size: 10, family: 'Courier New' } } },
+      tooltip: { callbacks: { label: it => `${it.dataset.label}: ${nf(it.parsed.y)} B @ ${fmtMs(it.parsed.x)}` } },
+    },
+    scales: {
+      x: { type: 'linear', min: 0, ticks: { ...ticks, includeBounds: false, callback: v => fmtMs(v) }, grid: { color: grid }, title: { display: true, text: 'tempo', color: tcol, font: { size: 10 } } },
+      y: { min: 0, ticks: { ...ticks, callback: v => nf(v) }, grid: { color: grid }, title: { display: true, text: yTitle, color: tcol, font: { size: 10 } } },
+    },
+  });
+  chartSeq = new Chart($('chart-seq'), {
+    type: 'scatter',
+    data: { datasets: [
+      line('ACK (SND.UNA)', '#1D9E75'),
+      line('limite da janela (UNA+WND)', '#7F77DD', [5, 3]),
+      line('lido pela app B', '#8a8a85', [2, 2]),
+      pts('segmento novo', '#378ADD'),
+      pts('retransmissão', '#D85A30', 'triangle'),
+      pts('sonda / override', '#7F77DD', 'rect'),
+      pts('perdido', '#D85A30', 'crossRot'),
+    ] },
+    options: opts('número de sequência (bytes)'),
+  });
+  chartSeq.data.datasets[6].pointRadius = 5;
+  chartBuf = new Chart($('chart-buf'), {
+    type: 'scatter',
+    data: { datasets: [
+      line('rwnd (SND.WND)', '#7F77DD'),
+      line('em voo', '#EF9F27'),
+      line('buffer TX ocupado', '#8a8a85', [4, 3]),
+      line('buffer RX ocupado', '#378ADD', [2, 2]),
+    ] },
+    options: opts('bytes'),
+  });
+}
+
+function decimate(arr, max) {
+  if (arr.length <= max) return arr;
+  const step = arr.length / max, out = [];
+  for (let i = 0; i < max; i++) out.push(arr[Math.floor(i * step)]);
+  out.push(arr[arr.length - 1]);
+  return out;
+}
+
+function refreshCharts() {
+  if (!chartSeq) return;
+  const now = sim.now;
+  const S = decimate(sim.samples, 1500);
+  const tail = S.length ? [{ ...S[S.length - 1], t: now }] : [];
+  const SS = S.concat(tail);
+  const d = chartSeq.data.datasets;
+  d[0].data = SS.map(o => ({ x: o.t, y: o.una }));
+  d[1].data = SS.map(o => ({ x: o.t, y: o.edge }));
+  d[2].data = SS.map(o => ({ x: o.t, y: o.read }));
+  const data = sim.packets.filter(p => p.kind === 'data' && p.t0 <= now);
+  const pt = p => ({ x: p.t0, y: p.seq + p.len });
+  d[3].data = data.filter(p => !p.retx && !p.probe).map(pt);
+  d[4].data = data.filter(p => p.retx).map(pt);
+  d[5].data = data.filter(p => p.probe).map(pt);
+  d[6].data = data.filter(p => p.lost && p.lostAt <= now).map(pt);
+  const xmax = Math.max(10, now);
+  chartSeq.options.scales.x.max = xmax;
+  chartSeq.update('none');
+  const b = chartBuf.data.datasets;
+  b[0].data = SS.map(o => ({ x: o.t, y: o.wnd }));
+  b[1].data = SS.map(o => ({ x: o.t, y: o.flight }));
+  b[2].data = SS.map(o => ({ x: o.t, y: o.sbuf }));
+  b[3].data = SS.map(o => ({ x: o.t, y: o.rbuf }));
+  chartBuf.options.scales.x.max = xmax;
+  chartBuf.options.scales.y.suggestedMax = Math.max(cfg.sb, cfg.rb);
+  chartBuf.update('none');
+}
+
+/* ======================= Eventos de UI ======================= */
+function wire() {
+  $('btn-play').addEventListener('click', () => playing ? pause() : play());
+  $('btn-step').addEventListener('click', () => { pause(); sim.stepEvent(); refreshAll(); });
+  $('btn-end').addEventListener('click', () => { pause(); sim.runToEnd(); refreshAll(); });
+  $('btn-reset').addEventListener('click', resetSim);
+  $('btn-drop-data').addEventListener('click', () => {
+    sim.drop.data = !sim.drop.data;
+    $('btn-drop-data').classList.toggle('armed', sim.drop.data);
+  });
+  $('btn-drop-ack').addEventListener('click', () => {
+    sim.drop.ack = !sim.drop.ack;
+    $('btn-drop-ack').classList.toggle('armed', sim.drop.ack);
+  });
+  $('btn-pause-app').addEventListener('click', () => {
+    sim.setPaused(!sim.r.paused);
+    $('btn-pause-app').textContent = sim.r.paused ? 'Retomar app receptora ▶' : 'Pausar app receptora ⏸';
+    refreshAll();
+  });
+  $('speed-slider').addEventListener('input', () => { speedIdx = parseInt($('speed-slider').value); updateSpeedLabel(); });
+  $('chk-verbose').addEventListener('change', rebuildLog);
+
+  const cv = $('stack-canvas');
+  cv.addEventListener('mousemove', e => {
+    const p = hitPkt(canvasPoint(cv, e, SW, SH));
+    if (p !== hoverPkt) { hoverPkt = p; dirty = true; }
+    cv.style.cursor = p ? 'pointer' : 'default';
+    $('stack-info').textContent = p ? pktInfo(p) : 'Clique num pacote que está no meio físico para descartá-lo. Passe o mouse para ver os detalhes.';
+  });
+  cv.addEventListener('mouseleave', () => { hoverPkt = null; dirty = true; });
+  cv.addEventListener('click', e => {
+    const p = hitPkt(canvasPoint(cv, e, SW, SH));
+    if (p && sim.dropPacket(p)) refreshAll();
+  });
+
+  const lc = $('ladder-canvas');
+  const scrollBy = dy => {
+    ladder.follow = false;
+    ladder.tv0 = Math.max(0, ladder.tv0 + dy * ladder.msPerPx);
+    $('lad-follow').textContent = 'Seguir o tempo ⤓';
+    dirty = true;
+  };
+  lc.addEventListener('wheel', e => { e.preventDefault(); scrollBy(e.deltaY * 0.6); }, { passive: false });
+  let drag = null;
+  lc.addEventListener('pointerdown', e => { drag = e.clientY; lc.setPointerCapture(e.pointerId); });
+  lc.addEventListener('pointermove', e => {
+    if (drag == null) return;
+    const rect = lc.getBoundingClientRect();
+    scrollBy(-(e.clientY - drag) / rect.height * LH);
+    drag = e.clientY;
+  });
+  lc.addEventListener('pointerup', () => { drag = null; });
+  $('lad-follow').addEventListener('click', () => {
+    ladder.follow = !ladder.follow;
+    $('lad-follow').textContent = ladder.follow ? 'Pausar rolagem ⏸' : 'Seguir o tempo ⤓';
+    dirty = true;
+  });
+  const zoom = k => {
+    const center = ladder.tv0 + (LBOT - LTOP) * ladder.msPerPx / 2;
+    ladder.msPerPx = Math.max(0.005, ladder.msPerPx * k);
+    if (!ladder.follow) ladder.tv0 = Math.max(0, center - (LBOT - LTOP) * ladder.msPerPx / 2);
+    dirty = true;
+  };
+  $('lad-zin').addEventListener('click', () => zoom(1 / 1.5));
+  $('lad-zout').addEventListener('click', () => zoom(1.5));
+
+  window.addEventListener('resize', () => { dirty = true; });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+    themeColors();
+    if (chartSeq) { chartSeq.destroy(); chartBuf.destroy(); buildCharts(); }
+    dirty = true;
+  });
+}
+
+// Link direto para um experimento: #perfil=sws&clark=1&nagle=1&t=1500
+function applyHash() {
+  const h = location.hash.replace(/^#/, '');
+  if (!h) return false;
+  const q = new URLSearchParams(h);
+  const prof = q.get('perfil');
+  if (!prof || !PROFILES[prof] || prof === 'custom') return false;
+  const ov = {};
+  let changed = false;
+  for (const [k, v] of q.entries()) {
+    if (k === 'perfil' || k === 't' || k === 'fim') continue;
+    if (k in BASE) {
+      ov[k] = typeof BASE[k] === 'boolean' ? v === '1' || v === 'true'
+            : typeof BASE[k] === 'number' ? (v === 'inf' ? Infinity : parseFloat(v)) : v;
+      changed = true;
+    }
+  }
+  applyProfile(prof, ov);
+  if (changed) markCustom();
+  if (q.has('fim')) sim.runToEnd();
+  else if (q.has('t')) sim.runUntil(parseFloat(q.get('t')));
+  refreshAll();
+  return true;
+}
+
+/* ======================= Init ======================= */
+buildProfiles();
+buildParams();
+themeColors();
+buildCharts();
+wire();
+if (!applyHash()) applyProfile('tkn');
+requestAnimationFrame(loop);
+</script>
+<footer class="bb-foot">Simulador · versão 1.0.0 · © 2026 Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> (uso livre com crédito ao autor, sem fins comerciais e sem modificações) · <a href="../../">Bits&amp;Bytes · B&amp;BLab</a></footer>
+</body>
+</html>

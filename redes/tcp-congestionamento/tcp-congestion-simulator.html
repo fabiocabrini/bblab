@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta name="author" content="Fábio Henrique Cabrini">
+<meta name="version" content="1.0.0">
+<meta name="license" content="CC BY-NC-ND 4.0">
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador TCP — Controle de Congestionamento</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-primary: #ffffff;
+    --bg-secondary: #f4f4f1;
+    --bg-tertiary: #eeecea;
+    --text-primary: #1a1a18;
+    --text-secondary: #6b6b67;
+    --text-tertiary: #9b9b96;
+    --border-light: rgba(0,0,0,0.10);
+    --border-mid: rgba(0,0,0,0.18);
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --blue: #378ADD;
+    --blue-dark: #185FA5;
+    --green: #1D9E75;
+    --red: #D85A30;
+    --red-dark: #993C1D;
+    --amber: #EF9F27;
+    --amber-dark: #BA7517;
+    --purple: #7F77DD;
+    --gray: #8a8a85;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg-primary: #1e1e1c;
+      --bg-secondary: #282825;
+      --bg-tertiary: #323230;
+      --text-primary: #f0ede8;
+      --text-secondary: #a0a09a;
+      --text-tertiary: #6a6a65;
+      --border-light: rgba(255,255,255,0.08);
+      --border-mid: rgba(255,255,255,0.15);
+    }
+  }
+
+  body {
+    font-family: 'Courier New', Courier, monospace;
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+
+  .container { max-width: 920px; margin: 0 auto; }
+
+  header { margin-bottom: 1.5rem; }
+  header h1 { font-size: 22px; font-weight: 500; letter-spacing: -0.02em; }
+  header p  { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
+
+  .section {
+    background: var(--bg-primary);
+    border: 0.5px solid var(--border-light);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+
+  .section-title {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-tertiary);
+    margin-bottom: 12px;
+  }
+  .section-title.spaced { margin-top: 16px; }
+
+  /* Profiles */
+  .profile-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .profile-btn {
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    border: 0.5px solid var(--border-mid);
+    font-size: 12px;
+    padding: 6px 12px;
+  }
+  .profile-btn:hover { color: var(--text-primary); }
+  .profile-btn.active { background: var(--blue-dark); color: #fff; border-color: var(--blue-dark); }
+  .profile-btn .def { font-size: 9px; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.75; margin-left: 4px; }
+  .profile-desc {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 10px;
+    line-height: 1.7;
+    background: var(--bg-secondary);
+    border-radius: var(--radius-md);
+    padding: 10px 14px;
+  }
+  .profile-desc b { font-weight: 500; color: var(--text-primary); }
+
+  /* Params */
+  .params-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 12px;
+  }
+
+  .param-card {
+    background: var(--bg-secondary);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    transition: opacity 0.15s;
+  }
+  .param-card.disabled { opacity: 0.45; }
+  .param-card .p-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-tertiary); display: block; margin-bottom: 2px; }
+  .param-card .p-name  { font-size: 12px; color: var(--text-secondary); margin-bottom: 8px; display: block; }
+  .param-card .p-val-row { display: flex; align-items: baseline; gap: 6px; margin-bottom: 6px; }
+  .param-card .p-num   { font-size: 22px; font-weight: 500; }
+  .param-card .p-unit  { font-size: 11px; color: var(--text-tertiary); }
+  .param-card .p-hint  { font-size: 11px; color: var(--text-tertiary); margin-top: 4px; line-height: 1.5; }
+  .param-card input[type=range] { width: 100%; accent-color: var(--blue); }
+  .param-card select {
+    width: 100%;
+    font-family: inherit;
+    font-size: 12px;
+    padding: 6px 8px;
+    margin: 4px 0 2px;
+    border-radius: 6px;
+    border: 0.5px solid var(--border-mid);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+  }
+  .chk { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-secondary); margin-top: 6px; cursor: pointer; }
+  .chk input { accent-color: var(--green); }
+
+  .param-card.mss   .p-num { color: var(--purple); }
+  .param-card.sst   .p-num { color: var(--green); }
+  .param-card.icwnd .p-num { color: var(--blue); }
+  .param-card.net   .p-num { color: var(--gray); }
+
+  .net-toggle { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary); margin-bottom: 10px; cursor: pointer; }
+  .net-toggle input { accent-color: var(--blue); }
+
+  .param-context {
+    overflow-wrap: anywhere;
+    font-size: 11px;
+    color: var(--text-tertiary);
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 0.5px solid var(--border-light);
+    line-height: 1.7;
+  }
+  .param-context b { font-weight: 500; color: var(--text-secondary); }
+
+  /* Metrics */
+  .metrics-row {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+  }
+  @media (max-width: 720px) { .metrics-row { grid-template-columns: repeat(3, 1fr); } }
+
+  .metric { background: var(--bg-secondary); border-radius: var(--radius-md); padding: 10px; text-align: center; }
+  .metric .m-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-tertiary); display: block; margin-bottom: 3px; }
+  .metric .m-val   { font-size: 20px; font-weight: 500; display: block; }
+  .metric .m-sub   { font-size: 10px; color: var(--text-tertiary); margin-top: 2px; display: block; }
+
+  .metric.cwnd  .m-val { color: var(--blue); }
+  .metric.sst   .m-val { color: var(--green); }
+  .metric.rtt   .m-val { color: var(--amber-dark); }
+  .metric.queue .m-val { color: var(--gray); }
+  .metric.bw    .m-val { font-size: 16px; color: var(--purple); }
+  .metric.phase .m-val { font-size: 12px; }
+
+  .phase-badge { display: inline-block; font-size: 11px; padding: 3px 10px; border-radius: var(--radius-md); font-weight: 500; letter-spacing: 0.04em; }
+  .badge-ss  { background: #E6F1FB; color: #185FA5; }
+  .badge-css { background: #FDF0DC; color: #8A5510; }
+  .badge-ca  { background: #E1F5EE; color: #0F6E56; }
+  .badge-rec { background: #EEEDFE; color: #3C3489; }
+  .badge-to  { background: #FCEBEB; color: #A32D2D; }
+
+  @media (prefers-color-scheme: dark) {
+    .badge-ss  { background: #0C447C; color: #B5D4F4; }
+    .badge-css { background: #6B4210; color: #F8D9A8; }
+    .badge-ca  { background: #085041; color: #9FE1CB; }
+    .badge-rec { background: #3C3489; color: #CECBF6; }
+    .badge-to  { background: #791F1F; color: #F7C1C1; }
+  }
+
+  /* Buttons */
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  button { font-family: inherit; font-size: 13px; padding: 7px 16px; border-radius: var(--radius-md); cursor: pointer; border: none; transition: background 0.15s, transform 0.08s; }
+  button:active { transform: scale(0.97); }
+  .btn-step   { background: var(--blue);         color: #fff; }
+  .btn-step:hover   { background: var(--blue-dark); }
+  .btn-auto   { background: var(--blue-dark);    color: #fff; }
+  .btn-auto:hover   { background: #0C447C; }
+  .btn-loss   { background: var(--red);          color: #fff; }
+  .btn-loss:hover   { background: var(--red-dark); }
+  .btn-triple { background: var(--amber);        color: #fff; }
+  .btn-triple:hover { background: var(--amber-dark); }
+  .btn-reset  { background: var(--bg-secondary); color: var(--text-primary); border: 0.5px solid var(--border-mid); }
+  .btn-reset:hover  { background: var(--bg-tertiary); }
+
+  .speed-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+  .speed-row label { font-size: 12px; color: var(--text-secondary); }
+  .speed-row input[type=range] { flex: 1; min-width: 0; accent-color: var(--blue); }
+  .speed-val { font-size: 12px; color: var(--text-secondary); min-width: 52px; text-align: right; }
+
+  /* Chart */
+  .chart-wrap { position: relative; width: 100%; height: 280px; }
+
+  .legend-row { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; }
+  .leg { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); }
+  .leg-box    { width: 10px; height: 10px; border-radius: 2px; }
+  .leg-dash   { width: 14px; height: 2px; }
+  .leg-dash.sst { background: repeating-linear-gradient(90deg, #1D9E75 0, #1D9E75 4px, transparent 4px, transparent 8px); }
+  .leg-dash.bdp { background: repeating-linear-gradient(90deg, #7F77DD 0, #7F77DD 2px, transparent 2px, transparent 4px); }
+  .leg-dash.cap { background: repeating-linear-gradient(90deg, #8a8a85 0, #8a8a85 6px, transparent 6px, transparent 9px); }
+  .leg-dash.wmax { background: repeating-linear-gradient(90deg, #BA7517 0, #BA7517 8px, transparent 8px, transparent 10px, #BA7517 10px, #BA7517 12px, transparent 12px, transparent 14px); }
+  .leg-circle { width: 10px; height: 10px; border-radius: 50%; }
+
+  /* Event log */
+  .event-log { background: var(--bg-secondary); border-radius: var(--radius-md); padding: 10px 14px; height: 150px; overflow-y: auto; font-size: 12px; }
+  .event-log .ev { padding: 3px 0; border-bottom: 0.5px solid var(--border-light); color: var(--text-secondary); }
+  .event-log .ev:last-child { border-bottom: none; }
+  .ev-rtt    { color: var(--text-tertiary); margin-right: 6px; }
+  .ev.ss     { color: #378ADD; }
+  .ev.css    { color: #BA7517; }
+  .ev.ca     { color: #1D9E75; }
+  .ev.loss   { color: #D85A30; }
+  .ev.triple { color: #BA7517; }
+  .ev.rec    { color: #7F77DD; }
+  .ev.hy     { color: #7F77DD; }
+  .ev.info   { color: var(--text-tertiary); }
+
+  /* Reference table */
+  .info-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  .info-table th { text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-tertiary); padding: 0 8px 8px 0; font-weight: 500; }
+  .info-table td { overflow-wrap: anywhere; padding: 6px 8px 6px 0; border-top: 0.5px solid var(--border-light); color: var(--text-secondary); vertical-align: top; line-height: 1.5; }
+  .info-table td:first-child { font-weight: 500; color: var(--text-primary); width: 230px; }
+  @media (max-width: 600px) { .info-table td:first-child { width: auto; } }
+
+  .tag { display: inline-block; font-size: 10px; padding: 1px 7px; border-radius: 4px; margin-left: 6px; vertical-align: middle; font-weight: 500; }
+  .tag-rfc    { background: #EEEDFE; color: #3C3489; }
+  .tag-linux  { background: #E1F5EE; color: #0F6E56; }
+  .tag-win    { background: #FDF0DC; color: #8A5510; }
+  .tag-didact { background: #E6F1FB; color: #185FA5; }
+  @media (prefers-color-scheme: dark) {
+    .tag-rfc    { background: #3C3489; color: #CECBF6; }
+    .tag-linux  { background: #085041; color: #9FE1CB; }
+    .tag-win    { background: #6B4210; color: #F8D9A8; }
+    .tag-didact { background: #0C447C; color: #B5D4F4; }
+  }
+
+  footer { text-align: center; font-size: 11px; color: var(--text-tertiary); margin-top: 1.5rem; padding-bottom: 2rem; }
+</style>
+<style id="bb-css">
+.bb-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px max(16px,env(safe-area-inset-left,0px));background:#0f141b;color:#e6ebf1;
+  font:500 13px/1.3 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;position:relative;z-index:1000}
+.bb-bar a{color:inherit;text-decoration:none}.bb-home{font-weight:700;letter-spacing:.01em}.bb-home b{color:#f0b03a}
+.bb-sep,.bb-cat,.bb-ver{color:#9aa6b4}.bb-grow{flex:1}.bb-ver{font:12px ui-monospace,Menlo,Consolas,monospace}
+.bb-btn{border:1px solid #f0b03a;color:#f0b03a!important;padding:4px 11px;border-radius:6px;font-weight:600}
+.bb-btn:hover{background:#f0b03a;color:#0f141b!important}
+.bb-foot{text-align:center;font:12px/1.6 "IBM Plex Sans",system-ui,sans-serif;color:#7d8896;padding:18px 16px 30px}
+.bb-foot a{color:inherit}
+</style>
+</head>
+<body>
+<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores">Bits&amp;Bytes · B&amp;B<b>Lab</b></a><span class="bb-sep">/</span><span class="bb-cat">Redes de Computadores</span><span class="bb-grow"></span><span class="bb-ver">v1.0.0</span><a class="bb-btn" href="documentacao.html" target="_blank" rel="noopener">Documentação</a></nav>
+<div class="container">
+
+  <header>
+    <h1>TCP — Controle de Congestionamento</h1>
+    <p>Simulador interativo · Slow Start · HyStart / HyStart++ · Reno / CUBIC · Fast Recovery · Timeout</p>
+  </header>
+
+  <!-- Profiles -->
+  <div class="section">
+    <div class="section-title">modo de simulação — perfil do remetente</div>
+    <div class="profile-row" id="profile-row">
+      <button class="profile-btn" data-profile="rfc">RFC 5681 + 6928<span class="def">padrão</span></button>
+      <button class="profile-btn" data-profile="linux">Linux (HyStart)</button>
+      <button class="profile-btn" data-profile="windows">Windows (HyStart++)</button>
+      <button class="profile-btn" data-profile="didatico">Didático (anos 90)</button>
+      <button class="profile-btn" data-profile="custom">Personalizado</button>
+    </div>
+    <div class="profile-desc" id="profile-desc"></div>
+  </div>
+
+  <!-- Parameters -->
+  <div class="section">
+    <div class="section-title">remetente — parâmetros iniciais (aplicados em ↺ Reiniciar)</div>
+    <div class="params-grid">
+
+      <div class="param-card mss">
+        <span class="p-label">MSS</span>
+        <span class="p-name">Maximum Segment Size</span>
+        <div class="p-val-row">
+          <span class="p-num" id="p-mss">1460</span>
+          <span class="p-unit">bytes</span>
+        </div>
+        <input type="range" min="1" max="9" value="5" id="sl-mss" step="1">
+        <div class="p-hint" id="p-mss-hint"></div>
+      </div>
+
+      <div class="param-card icwnd">
+        <span class="p-label">cwnd inicial (IW)</span>
+        <span class="p-name">Initial Congestion Window</span>
+        <div class="p-val-row">
+          <span class="p-num" id="p-icwnd">10</span>
+          <span class="p-unit">MSS</span>
+        </div>
+        <input type="range" min="1" max="20" value="10" id="sl-icwnd" step="1">
+        <div class="p-hint" id="p-icwnd-hint"></div>
+      </div>
+
+      <div class="param-card sst">
+        <span class="p-label">ssthresh inicial</span>
+        <span class="p-name">Slow Start Threshold</span>
+        <div class="p-val-row">
+          <span class="p-num" id="p-sst">∞</span>
+          <span class="p-unit">MSS</span>
+        </div>
+        <input type="range" min="2" max="64" value="64" id="sl-sst" step="1">
+        <label class="chk"><input type="checkbox" id="chk-sst-inf" checked> ∞ arbitrariamente alto (RFC 5681 §3.1)</label>
+        <div class="p-hint" id="p-sst-hint"></div>
+      </div>
+
+      <div class="param-card exit">
+        <span class="p-label">saída do Slow Start</span>
+        <span class="p-name">Heurística de fim do SS</span>
+        <select id="sel-exit">
+          <option value="loss">Somente perda (RFC)</option>
+          <option value="hystart">HyStart (Linux)</option>
+          <option value="hspp">HyStart++ (Windows)</option>
+        </select>
+        <div class="p-hint" id="p-exit-hint"></div>
+      </div>
+
+      <div class="param-card ca">
+        <span class="p-label">congestion avoidance</span>
+        <span class="p-name">Algoritmo após o Slow Start</span>
+        <select id="sel-ca">
+          <option value="reno">Reno (RFC 5681)</option>
+          <option value="cubic">CUBIC (RFC 9438)</option>
+        </select>
+        <div class="p-hint" id="p-ca-hint"></div>
+      </div>
+
+    </div>
+
+    <div class="section-title spaced">caminho de rede — gargalo simulado</div>
+    <label class="net-toggle"><input type="checkbox" id="chk-net" checked> Modelar gargalo: fila cresce quando cwnd &gt; BDP e há perda automática quando cwnd &gt; BDP + buffer</label>
+    <div class="params-grid" id="net-grid">
+
+      <div class="param-card net">
+        <span class="p-label">BDP</span>
+        <span class="p-name">Bandwidth-Delay Product</span>
+        <div class="p-val-row">
+          <span class="p-num" id="p-bdp">40</span>
+          <span class="p-unit">MSS</span>
+        </div>
+        <input type="range" min="8" max="200" value="40" id="sl-bdp" step="1">
+        <div class="p-hint" id="p-bdp-hint"></div>
+      </div>
+
+      <div class="param-card net">
+        <span class="p-label">buffer do gargalo</span>
+        <span class="p-name">Fila do roteador</span>
+        <div class="p-val-row">
+          <span class="p-num" id="p-buf">40</span>
+          <span class="p-unit">MSS</span>
+        </div>
+        <input type="range" min="0" max="200" value="40" id="sl-buf" step="1">
+        <div class="p-hint" id="p-buf-hint"></div>
+      </div>
+
+      <div class="param-card net">
+        <span class="p-label">RTT base</span>
+        <span class="p-name">RTT sem fila (propagação)</span>
+        <div class="p-val-row">
+          <span class="p-num" id="p-rttb">40</span>
+          <span class="p-unit">ms</span>
+        </div>
+        <input type="range" min="5" max="300" value="40" id="sl-rttb" step="5">
+        <div class="p-hint" id="p-rttb-hint"></div>
+      </div>
+
+    </div>
+
+    <div class="param-context">
+      <b>Como Linux e Windows realmente começam?</b>
+      Ambos usam <b>IW = 10 MSS</b> (RFC 6928) e <b>ssthresh inicial = ∞</b> (RFC 5681 §3.1: "arbitrariamente alto";
+      no Linux, <b>TCP_INFINITE_SSTHRESH</b>). Toda conexão nova começa, portanto, em <b>Slow Start</b> — o ssthresh só
+      ganha um valor finito na <b>primeira perda</b> (ssthresh = FlightSize/2) ou quando uma heurística de atraso encerra o Slow Start
+      antes: <b>HyStart</b> no CUBIC do Linux, <b>HyStart++</b> (RFC 9406) no Windows.
+      A fórmula <b>min(4·MSS, max(2·MSS, 4380 B))</b> da RFC 5681 é a <b>janela inicial</b> antiga, não o ssthresh.
+      Valores como <b>ssthresh = 64 MSS</b> são exemplos didáticos de livros.
+    </div>
+  </div>
+
+  <!-- Metrics -->
+  <div class="section">
+    <div class="section-title">estado atual</div>
+    <div class="metrics-row">
+      <div class="metric cwnd">
+        <span class="m-label">cwnd</span>
+        <span class="m-val" id="m-cwnd">10</span>
+        <span class="m-sub" id="m-cwnd-b">14.600 B</span>
+      </div>
+      <div class="metric sst">
+        <span class="m-label">ssthresh</span>
+        <span class="m-val" id="m-sst">∞</span>
+        <span class="m-sub" id="m-sst-b">não definido</span>
+      </div>
+      <div class="metric phase">
+        <span class="m-label">fase</span>
+        <span class="m-val" id="m-phase"></span>
+      </div>
+      <div class="metric rtt">
+        <span class="m-label">RTT #</span>
+        <span class="m-val" id="m-rtt">0</span>
+      </div>
+      <div class="metric queue">
+        <span class="m-label">fila no gargalo</span>
+        <span class="m-val" id="m-queue">0</span>
+        <span class="m-sub" id="m-queue-sub">RTT 40 ms</span>
+      </div>
+      <div class="metric bw">
+        <span class="m-label">vazão estimada</span>
+        <span class="m-val" id="m-bw">—</span>
+        <span class="m-sub" id="m-bw-sub">min(cwnd, BDP) / RTT</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="section">
+    <div class="section-title">controles</div>
+    <div class="btn-row">
+      <button class="btn-step"   id="btn-step">Próximo RTT ▶</button>
+      <button class="btn-auto"   id="btn-auto">Auto-play ⏵</button>
+      <button class="btn-loss"   id="btn-loss">Injetar Timeout</button>
+      <button class="btn-triple" id="btn-triple">Injetar 3× ACK dup.</button>
+      <button class="btn-reset"  id="btn-reset">↺ Reiniciar</button>
+    </div>
+    <div class="speed-row">
+      <label>velocidade auto-play</label>
+      <input type="range" min="100" max="1200" value="600" id="speed-slider" step="100">
+      <span class="speed-val" id="speed-out">700 ms/RTT</span>
+    </div>
+  </div>
+
+  <!-- Chart -->
+  <div class="section">
+    <div class="section-title">gráfico cwnd × RTT (em MSS)</div>
+    <div class="chart-wrap">
+      <canvas id="tcp-chart"></canvas>
+    </div>
+    <div class="legend-row">
+      <div class="leg"><div class="leg-box" style="background:#378ADD;"></div>cwnd</div>
+      <div class="leg"><div class="leg-dash sst"></div>ssthresh (oculto quando ∞)</div>
+      <div class="leg"><div class="leg-dash bdp"></div>BDP</div>
+      <div class="leg"><div class="leg-dash cap"></div>BDP + buffer (capacidade)</div>
+      <div class="leg"><div class="leg-dash wmax"></div>W_max (CUBIC)</div>
+      <div class="leg"><div class="leg-circle" style="background:#D85A30;"></div>Timeout</div>
+      <div class="leg"><div class="leg-circle" style="background:#EF9F27;"></div>Perda (3× ACK dup.)</div>
+      <div class="leg"><div class="leg-circle" style="background:#7F77DD;"></div>Saída HyStart / HyStart++</div>
+    </div>
+  </div>
+
+  <!-- Log -->
+  <div class="section">
+    <div class="section-title">log de eventos</div>
+    <div class="event-log" id="event-log"></div>
+  </div>
+
+  <!-- Reference -->
+  <div class="section">
+    <div class="section-title">referência — algoritmos e valores reais</div>
+    <table class="info-table">
+      <thead><tr><th>Fase / Parâmetro</th><th>Comportamento / Valor</th></tr></thead>
+      <tbody>
+        <tr><td>Slow Start</td><td>cwnd += 1 MSS por ACK → dobra a cada RTT, enquanto cwnd &lt; ssthresh e não houver perda.</td></tr>
+        <tr><td>Congestion Avoidance <span class="tag tag-rfc">Reno</span></td><td>cwnd += 1 MSS por RTT (linear). Em perda: ssthresh = FlightSize/2 (β = 0,5).</td></tr>
+        <tr><td>Congestion Avoidance <span class="tag tag-rfc">CUBIC</span></td><td>RFC 9438 — padrão em Linux e Windows. cwnd segue W(t) = C·(t − K)³ + W_max, com C = 0,4 e t em segundos desde a última perda: cresce rápido longe de W_max, quase para perto dele (região côncava) e volta a acelerar depois (convexa). Em perda: ssthresh = 0,7 × FlightSize (β = 0,7). Nunca cresce mais devagar que um Reno equivalente (região Reno-friendly).</td></tr>
+        <tr><td>Timeout (RTO)</td><td>ssthresh = max(β × FlightSize, 2) (β = 0,5 Reno · 0,7 CUBIC) · cwnd = 1 (Loss Window) · volta ao Slow Start.</td></tr>
+        <tr><td>3 ACKs duplicados</td><td>Reno: ssthresh = max(FlightSize/2, 2) · cwnd = ssthresh+3. CUBIC: ssthresh = 0,7 × FlightSize · cwnd = ssthresh. Fast Retransmit sem esperar o RTO.</td></tr>
+        <tr><td>Fast Recovery</td><td>No ACK que confirma o segmento retransmitido: cwnd = ssthresh → Congestion Avoidance.</td></tr>
+        <tr><td>ssthresh inicial <span class="tag tag-rfc">RFC 5681</span></td><td><b>Arbitrariamente alto</b> (ex.: a maior janela anunciável). Só é reduzido em resposta a congestionamento.</td></tr>
+        <tr><td>IW <span class="tag tag-rfc">RFC 5681 / 3390</span></td><td>min(4·MSS, max(2·MSS, 4380 B)) → <b>3 MSS</b> com MSS = 1460 B. É a janela <b>inicial</b>, não o ssthresh.</td></tr>
+        <tr><td>IW <span class="tag tag-rfc">RFC 6928</span></td><td>min(10·MSS, max(2·MSS, 14600 B)) → <b>10 MSS</b> com MSS = 1460 B.</td></tr>
+        <tr><td>Início no Linux <span class="tag tag-linux">Linux</span></td><td>IW = 10 (TCP_INIT_CWND, desde 2.6.39) · ssthresh = TCP_INFINITE_SSTHRESH · CUBIC com <b>HyStart</b>: ao detectar aumento de RTT (ou trem de ACKs), faz ssthresh = cwnd e passa a CA. Desde o kernel 5.7 o ssthresh de conexões anteriores não é mais reaproveitado (net.ipv4.tcp_no_ssthresh_metrics_save = 1).</td></tr>
+        <tr><td>Início no Windows <span class="tag tag-win">Windows</span></td><td>IW = 10 · ssthresh inicial alto · CUBIC (padrão desde o Windows 10 1709) com <b>HyStart++</b> (RFC 9406): ao detectar aumento de RTT entra em Conservative Slow Start (cwnd × 1,25 por RTT) por até 5 RTTs e então passa a CA.</td></tr>
+        <tr><td>ssthresh = 64 MSS · IW = 1 <span class="tag tag-didact">didático</span></td><td>Valores de exemplos de livros (Kurose &amp; Ross, Tanenbaum). Úteis para ver o Slow Start terminar num limiar fixo, mas <b>não</b> é assim que um kernel atual inicia uma conexão.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const MAX_POINTS  = 80;
+const MAX_RTT     = 150;
+const RWND_MAX    = 1024;  // janela anunciada máxima simulada (MSS)
+
+// HyStart (Linux tcp_cubic.c) e HyStart++ (RFC 9406)
+const HYSTART_LOW_WINDOW = 16;  // Linux: HyStart só atua com cwnd >= 16
+const HSPP_MIN_SAMPLES   = 8;   // RFC 9406: N_RTT_SAMPLE
+const MIN_RTT_THRESH     = 4;   // ms
+const MAX_RTT_THRESH     = 16;  // ms
+const MIN_RTT_DIVISOR    = 8;
+const CSS_GROWTH_DIVISOR = 4;
+const CSS_ROUNDS         = 5;
+
+// CUBIC (RFC 9438)
+const CUBIC_C     = 0.4;   // MSS / s³
+const CUBIC_BETA  = 0.7;
+const CUBIC_ALPHA = 3 * (1 - CUBIC_BETA) / (1 + CUBIC_BETA);  // ≈ 0,53 MSS por RTT (região Reno-friendly)
+const RENO_BETA   = 0.5;
+
+const MSS_PRESETS = [512, 536, 1024, 1220, 1460, 1500, 2048, 4096, 9000];
+const MSS_HINTS   = [
+  '512 B — mínimo histórico (RFC antigo)',
+  '536 B — RFC 879, padrão pré-Ethernet',
+  '1024 B — redes intermediárias / VPN',
+  '1220 B — IPv6 sobre PPPoE',
+  '1460 B — Ethernet padrão (MTU 1500 − 40 B IP+TCP)',
+  '1500 B — jumbo leve / alguns ISPs',
+  '2048 B — redes internas customizadas',
+  '4096 B — configurações de datacenter',
+  '9000 B — jumbo frames (datacenters / storage)',
+];
+
+const EXIT_HINTS = {
+  loss:    'Slow Start só termina quando cwnd ≥ ssthresh ou na 1ª perda — comportamento base da RFC 5681.',
+  hystart: 'Linux: ao detectar aumento de RTT ≥ limiar (cwnd ≥ 16), faz ssthresh = cwnd e vai para CA.',
+  hspp:    'Windows: ao detectar aumento de RTT, entra em Conservative Slow Start (×1,25/RTT) por 5 RTTs; depois CA.',
+};
+const EXIT_NAMES = { loss: 'somente perda', hystart: 'HyStart', hspp: 'HyStart++' };
+
+const CA_HINTS = {
+  reno:  'Reno: +1 MSS por RTT; em perda, ssthresh = metade da janela (β = 0,5).',
+  cubic: 'CUBIC: W(t) = 0,4·(t − K)³ + W_max; em perda, ssthresh = 0,7 × janela. Padrão em Linux e Windows.',
+};
+const CA_NAMES = { reno: 'Reno', cubic: 'CUBIC' };
+
+const PROFILES = {
+  rfc: {
+    name: 'RFC 5681 + 6928', icwnd: 10, sstInf: true, sst: 64, exit: 'loss', ca: 'reno', net: true,
+    desc: '<b>Modo padrão, fiel às RFCs.</b> IW = 10 MSS (RFC 6928) e ssthresh inicial = ∞ (RFC 5681 §3.1). ' +
+          'A conexão começa em <b>Slow Start</b> e dobra a janela até ultrapassar a capacidade do caminho; ' +
+          'a 1ª perda define o ssthresh (= metade da janela). Depois segue Reno (RFC 5681). É a base normativa comum a Linux e Windows, sem as heurísticas de atraso nem o CUBIC.',
+  },
+  linux: {
+    name: 'Linux (CUBIC + HyStart)', icwnd: 10, sstInf: true, sst: 64, exit: 'hystart', ca: 'cubic', net: true,
+    desc: '<b>Linux moderno.</b> IW = 10 (TCP_INIT_CWND), ssthresh = TCP_INFINITE_SSTHRESH, Slow Start desde o 1º RTT. ' +
+          'O <b>HyStart</b> do CUBIC encerra o Slow Start ao perceber a fila começando a crescer (aumento de RTT), ' +
+          'definindo ssthresh = cwnd — normalmente antes de haver perda. Depois, <b>CUBIC</b> (RFC 9438) na fase de Congestion Avoidance.',
+  },
+  windows: {
+    name: 'Windows (CUBIC + HyStart++)', icwnd: 10, sstInf: true, sst: 64, exit: 'hspp', ca: 'cubic', net: true,
+    desc: '<b>Windows 10/11 e Server.</b> IW = 10, ssthresh inicial alto, Slow Start desde o 1º RTT. ' +
+          'O <b>HyStart++</b> (RFC 9406, autores da Microsoft) ao detectar aumento de RTT entra em ' +
+          '<b>Conservative Slow Start</b> (crescimento de 1/4 por RTT) por até 5 RTTs antes de ir para CA, que segue <b>CUBIC</b> (padrão desde o Windows 10 1709).',
+  },
+  didatico: {
+    name: 'Didático (livros anos 90)', icwnd: 1, sstInf: false, sst: 64, exit: 'loss', ca: 'reno', net: false,
+    desc: '<b>Exemplo de livro-texto</b> (Kurose &amp; Ross, Tanenbaum): IW = 1 e ssthresh fixo de 64 MSS, sem gargalo modelado. ' +
+          'Bom para visualizar o Slow Start terminando num limiar pré-definido e usar as perdas injetadas manualmente — ' +
+          '<b>não</b> representa como Linux ou Windows iniciam uma conexão.',
+  },
+  custom: {
+    name: 'Personalizado',
+    desc: '<b>Personalizado.</b> Ajuste livremente IW, ssthresh, saída do Slow Start, algoritmo de CA e gargalo nos parâmetros abaixo e clique em <b>↺ Reiniciar</b> para aplicar. ' +
+          'Lembre: se cwnd inicial ≥ ssthresh, a simulação começa direto em Congestion Avoidance — algo que um kernel real não faz numa conexão nova.',
+  },
+};
+
+let profile = 'rfc';
+let cfg = {};
+let state = {};
+let chart = null;
+let autoTimer = null;
+
+const $ = id => document.getElementById(id);
+
+function fmtBytes(n) {
+  n = Math.round(n);
+  if (n >= 1048576) return (n / 1048576).toFixed(2) + ' MB';
+  if (n >= 1024)    return (n / 1024).toFixed(1) + ' KB';
+  return n.toLocaleString('pt-BR') + ' B';
+}
+function fmtMbps(bps) {
+  const m = bps / 1e6;
+  return (m >= 100 ? m.toFixed(0) : m.toFixed(1)).replace('.', ',') + ' Mbps';
+}
+function fmtSst(v) { return isFinite(v) ? String(Math.round(v)) : '∞'; }
+
+function phaseLabel(p) {
+  return {
+    ss:  '<span class="phase-badge badge-ss">Slow Start</span>',
+    css: '<span class="phase-badge badge-css">Cons. Slow Start</span>',
+    ca:  `<span class="phase-badge badge-ca">Cong. Avoid. · ${CA_NAMES[cfg.ca]}</span>`,
+    rec: '<span class="phase-badge badge-rec">Fast Recovery</span>',
+    to:  '<span class="phase-badge badge-to">Timeout</span>',
+  }[p] || p;
+}
+
+/* Modelo do caminho de rede */
+function capacity()     { return cfg.bdp + cfg.buffer; }
+function bottleneckBps(){ return cfg.bdp * cfg.mss * 8 / (cfg.rttBase / 1000); }
+function delayThreshMs(){ return Math.min(Math.max(cfg.rttBase / MIN_RTT_DIVISOR, MIN_RTT_THRESH), MAX_RTT_THRESH); }
+// cwnd a partir do qual a fila adiciona >= delayThreshMs ao RTT
+function detectPoint()  { return cfg.bdp + Math.ceil(delayThreshMs() / cfg.rttBase * cfg.bdp); }
+function queueOf(cwnd)  { return Math.max(0, Math.min(cwnd, capacity()) - cfg.bdp); }
+function rttOf(cwnd)    { return cfg.net ? cfg.rttBase * (1 + queueOf(cwnd) / cfg.bdp) : cfg.rttBase; }
+function beta()         { return cfg.ca === 'cubic' ? CUBIC_BETA : RENO_BETA; }
+
+function updateMetrics() {
+  const cwnd = Math.round(state.cwnd);
+  $('m-cwnd').textContent   = cwnd;
+  $('m-cwnd-b').textContent = fmtBytes(cwnd * cfg.mss);
+  $('m-sst').textContent    = fmtSst(state.ssthresh);
+  $('m-sst-b').textContent  = isFinite(state.ssthresh) ? fmtBytes(Math.round(state.ssthresh) * cfg.mss) : 'ainda não definido';
+  $('m-phase').innerHTML    = phaseLabel(state.phase);
+  $('m-rtt').textContent    = state.rtt;
+  if (cfg.net) {
+    $('m-queue').textContent     = Math.round(queueOf(state.cwnd));
+    $('m-queue-sub').textContent = `MSS · RTT ${Math.round(rttOf(state.cwnd))} ms`;
+    $('m-bw').textContent        = fmtMbps(Math.min(state.cwnd, cfg.bdp) * cfg.mss * 8 / (cfg.rttBase / 1000));
+    $('m-bw-sub').textContent    = 'gargalo ' + fmtMbps(bottleneckBps());
+  } else {
+    $('m-queue').textContent     = '—';
+    $('m-queue-sub').textContent = 'gargalo desativado';
+    $('m-bw').textContent        = '—';
+    $('m-bw-sub').textContent    = 'gargalo desativado';
+  }
+}
+
+function log(msg, cls) {
+  const el  = $('event-log');
+  const div = document.createElement('div');
+  div.className = 'ev ' + (cls || '');
+  div.innerHTML = `<span class="ev-rtt">[RTT ${state.rtt}]</span>${msg}`;
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+}
+
+function pushHistory(evt) {
+  state.history.push({ rtt: state.rtt, cwnd: state.cwnd, ssthresh: state.ssthresh, phase: state.phase, wmax: state.wmax, event: evt || null });
+  if (state.history.length > MAX_POINTS) state.history.shift();
+}
+
+/* Perfis */
+function renderProfile() {
+  document.querySelectorAll('.profile-btn').forEach(b => b.classList.toggle('active', b.dataset.profile === profile));
+  $('profile-desc').innerHTML = PROFILES[profile].desc;
+}
+
+function applyProfile(name) {
+  const p = PROFILES[name];
+  $('sl-icwnd').value      = p.icwnd;
+  $('chk-sst-inf').checked = p.sstInf;
+  $('sl-sst').value        = p.sst;
+  $('sel-exit').value      = p.exit;
+  $('sel-ca').value        = p.ca;
+  $('chk-net').checked     = p.net;
+  profile = name;
+  readParams();
+  renderProfile();
+  resetSim();
+}
+
+function selectCustom() {
+  profile = 'custom';
+  renderProfile();
+  resetSim();
+  document.querySelector('.params-grid').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function markCustom() {
+  if (profile === 'custom') return;
+  profile = 'custom';
+  renderProfile();
+}
+
+/* Leitura e exibição dos parâmetros */
+function readParams() {
+  const mssIdx = parseInt($('sl-mss').value) - 1;
+  const inf    = $('chk-sst-inf').checked;
+  cfg = {
+    mss:      MSS_PRESETS[mssIdx],
+    icwnd:    parseInt($('sl-icwnd').value),
+    ssthresh: inf ? Infinity : parseInt($('sl-sst').value),
+    exit:     $('sel-exit').value,
+    ca:       $('sel-ca').value,
+    net:      $('chk-net').checked,
+    bdp:      parseInt($('sl-bdp').value),
+    buffer:   parseInt($('sl-buf').value),
+    rttBase:  parseInt($('sl-rttb').value),
+  };
+
+  $('p-mss').textContent      = cfg.mss.toLocaleString('pt-BR');
+  $('p-mss-hint').textContent = MSS_HINTS[mssIdx];
+
+  $('p-icwnd').textContent = cfg.icwnd;
+  const iwRfc5681 = Math.min(4 * cfg.mss, Math.max(2 * cfg.mss, 4380));
+  const iwNote = cfg.icwnd === 1  ? ' — histórico (RFC 2581 / livros)' :
+                 cfg.icwnd === Math.floor(iwRfc5681 / cfg.mss) ? ' — IW da RFC 5681 / 3390' :
+                 cfg.icwnd <= 4  ? ' — IW antigo (RFC 3390)' :
+                 cfg.icwnd === 10 ? ' — RFC 6928 · padrão Linux e Windows' : '';
+  $('p-icwnd-hint').textContent = fmtBytes(cfg.icwnd * cfg.mss) + iwNote;
+
+  $('sl-sst').disabled = inf;
+  if (inf) {
+    $('p-sst').textContent      = '∞';
+    $('p-sst-hint').textContent = 'Padrão real (Linux e Windows): o limiar só é descoberto na 1ª perda ou pelo HyStart.';
+  } else {
+    const v = cfg.ssthresh;
+    $('p-sst').textContent = v;
+    const note = v >= 32 ? ' — valor didático (livros anos 90)' : ' — valor fixo: não é o padrão de nenhum kernel';
+    $('p-sst-hint').textContent = fmtBytes(v * cfg.mss) + note;
+  }
+
+  $('p-exit-hint').textContent = EXIT_HINTS[cfg.exit];
+  $('p-ca-hint').textContent   = CA_HINTS[cfg.ca];
+
+  $('p-bdp').textContent  = cfg.bdp;
+  $('p-buf').textContent  = cfg.buffer;
+  $('p-rttb').textContent = cfg.rttBase;
+  $('p-bdp-hint').textContent  = `${fmtBytes(cfg.bdp * cfg.mss)} · gargalo ≈ ${fmtMbps(bottleneckBps())}`;
+  $('p-buf-hint').textContent  = `${(cfg.buffer / cfg.bdp).toFixed(2).replace('.', ',')} × BDP · capacidade = ${capacity()} MSS`;
+  $('p-rttb-hint').textContent = `limiar de atraso HyStart = ${delayThreshMs().toFixed(1).replace('.', ',')} ms → detecção em cwnd ≈ ${detectPoint()} MSS`;
+
+  document.querySelectorAll('#net-grid .param-card').forEach(c => c.classList.toggle('disabled', !cfg.net));
+}
+
+/* Chart */
+function buildChart() {
+  const isDark    = matchMedia('(prefers-color-scheme: dark)').matches;
+  const gridColor = isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)';
+  const textColor = isDark ? 'rgba(255,255,255,0.42)' : 'rgba(0,0,0,0.38)';
+
+  chart = new Chart($('tcp-chart'), {
+    type: 'line',
+    data: {
+      labels: [],
+      datasets: [
+        {
+          label: 'cwnd',
+          data: [],
+          borderColor: '#378ADD',
+          backgroundColor: 'rgba(55,138,221,0.10)',
+          fill: true, tension: 0.3, cubicInterpolationMode: 'monotone',
+          pointRadius: 3, pointHoverRadius: 5,
+          pointBackgroundColor: '#378ADD',
+          borderWidth: 2, order: 1,
+        },
+        {
+          label: 'ssthresh',
+          data: [],
+          borderColor: '#1D9E75',
+          borderDash: [5, 4],
+          fill: false, tension: 0, spanGaps: false,
+          pointRadius: 0, borderWidth: 1.5, order: 2,
+        },
+        {
+          label: 'eventos',
+          data: [], borderColor: 'transparent',
+          backgroundColor: [], pointStyle: 'circle',
+          pointRadius: [], showLine: false, order: 0,
+        },
+        {
+          label: 'BDP',
+          data: [],
+          borderColor: '#7F77DD',
+          borderDash: [2, 2],
+          fill: false, tension: 0,
+          pointRadius: 0, borderWidth: 1.2, order: 3,
+        },
+        {
+          label: 'capacidade',
+          data: [],
+          borderColor: '#8a8a85',
+          borderDash: [6, 3],
+          fill: false, tension: 0,
+          pointRadius: 0, borderWidth: 1.2, order: 3,
+        },
+        {
+          label: 'W_max',
+          data: [],
+          borderColor: '#BA7517',
+          borderDash: [8, 2, 2, 2],
+          fill: false, tension: 0, stepped: true, spanGaps: false,
+          pointRadius: 0, borderWidth: 1.2, order: 3,
+        },
+      ],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      animation: { duration: 180 },
+      // modo 'index': o tooltip sempre usa o ponto de cwnd na posição X do mouse,
+      // mesmo quando o cursor está sobre a linha de ssthresh ou um marcador de evento
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          filter: item => item.datasetIndex === 0,
+          callbacks: {
+            title: items => items.length ? `RTT ${items[0].label}` : '',
+            label: item => {
+              const h = state.history[item.dataIndex];
+              if (!h) return '';
+              const lines = [
+                ` cwnd = ${Math.round(h.cwnd)} MSS  (${fmtBytes(Math.round(h.cwnd) * cfg.mss)})`,
+                ` ssthresh = ${fmtSst(h.ssthresh)} MSS` + (isFinite(h.ssthresh) ? `  (${fmtBytes(Math.round(h.ssthresh) * cfg.mss)})` : ''),
+                ` fase: ${{ ss: 'Slow Start', css: 'Conservative SS', ca: 'Cong. Avoidance (' + CA_NAMES[cfg.ca] + ')', rec: 'Fast Recovery' }[h.phase]}`,
+              ];
+              if (cfg.ca === 'cubic' && h.wmax != null) lines.push(` W_max = ${Math.round(h.wmax)} MSS`);
+              if (cfg.net) lines.push(` fila = ${Math.round(queueOf(h.cwnd))} MSS · RTT ${Math.round(rttOf(h.cwnd))} ms`);
+              return lines;
+            },
+          },
+        },
+      },
+      scales: {
+        x: {
+          ticks: { color: textColor, font: { size: 11, family: 'Courier New' }, maxTicksLimit: 12 },
+          grid:  { color: gridColor },
+          title: { display: true, text: 'RTT', color: textColor, font: { size: 11 } },
+        },
+        y: {
+          min: 0, suggestedMax: 80,
+          ticks: { color: textColor, font: { size: 11, family: 'Courier New' }, maxTicksLimit: 8 },
+          grid:  { color: gridColor },
+          title: { display: true, text: 'janela (MSS)', color: textColor, font: { size: 11 } },
+        },
+      },
+    },
+  });
+}
+
+const EVENT_COLORS = { timeout: '#D85A30', triple: '#EF9F27', auto: '#EF9F27', hystart: '#7F77DD' };
+
+function refreshChart() {
+  const h = state.history;
+  chart.data.labels                       = h.map(p => p.rtt);
+  chart.data.datasets[0].data            = h.map(p => +p.cwnd.toFixed(2));
+  chart.data.datasets[1].data            = h.map(p => isFinite(p.ssthresh) ? +p.ssthresh.toFixed(2) : null);
+  chart.data.datasets[2].data            = h.map(p => p.event ? +p.cwnd.toFixed(2) + 1 : null);
+  chart.data.datasets[2].backgroundColor = h.map(p => EVENT_COLORS[p.event] || 'transparent');
+  chart.data.datasets[2].pointRadius     = h.map(p => p.event ? 8 : 0);
+  chart.data.datasets[3].data            = cfg.net ? h.map(() => cfg.bdp) : [];
+  chart.data.datasets[4].data            = cfg.net ? h.map(() => capacity()) : [];
+  chart.data.datasets[5].data            = cfg.ca === 'cubic' ? h.map(p => p.wmax != null ? +p.wmax.toFixed(2) : null) : [];
+  chart.options.scales.y.suggestedMax    = cfg.net ? Math.max(80, Math.ceil(capacity() * 1.15)) : 80;
+  chart.update('none');
+}
+
+/* Simulação */
+function enterCA(msg, cls) {
+  state.phase = 'ca';
+  state.epoch = null;  // CUBIC inicia uma nova época na 1ª rodada de CA
+  log(msg, cls || 'ca');
+}
+
+// Evento de congestionamento (perda ou timeout): reduz ssthresh por β e, no CUBIC, atualiza W_max
+function congestionEvent() {
+  const flight = state.cwnd;
+  if (cfg.ca === 'cubic') {
+    // convergência rápida (RFC 9438 §4.7): se a perda veio antes do W_max anterior, libera banda para outros fluxos
+    state.wmax = (state.wmax != null && flight < state.wmax) ? flight * (1 + CUBIC_BETA) / 2 : flight;
+    state.cwndPrior = flight;
+  }
+  state.ssthresh  = Math.max(Math.floor(flight * beta()), 2);
+  state.epoch     = null;
+  state.initialSS = false;
+  return flight;
+}
+
+function lossReaction(kind) {
+  const flight = congestionEvent();
+  // Reno infla a janela com os 3 ACKs dup.; CUBIC (Linux/Windows usam PRR) já reduz para ssthresh
+  state.cwnd  = cfg.ca === 'cubic' ? state.ssthresh : state.ssthresh + 3;
+  state.phase = 'rec';
+  pushHistory(kind);
+  const why = kind === 'auto'
+    ? ` Perda no gargalo: ${Math.round(flight)} MSS em voo > capacidade ${capacity()} MSS (BDP + buffer) → 3 ACKs dup.`
+    : ' 3 ACKs dup. injetados →';
+  const rule = cfg.ca === 'cubic'
+    ? `ssthresh = 0,7 × FlightSize → ${Math.round(state.ssthresh)} MSS, W_max = ${Math.round(state.wmax)} MSS`
+    : `ssthresh = FlightSize/2 → ${Math.round(state.ssthresh)} MSS`;
+  log(`${why} Fast Retransmit. ${rule}, cwnd → ${Math.round(state.cwnd)} MSS. Fast Recovery.`, 'triple');
+}
+
+function renoRound() {
+  state.cwnd = Math.min(state.cwnd + 1, RWND_MAX);
+  pushHistory(null);
+  log(` Reno: cwnd → ${Math.round(state.cwnd)} MSS (${fmtBytes(Math.round(state.cwnd) * cfg.mss)}) — +1 MSS por RTT.`, 'ca');
+}
+
+// CUBIC (RFC 9438): uma rodada = um RTT; t é o tempo (s) desde o início da época de CA
+function cubicRound(rttS) {
+  if (!state.epoch) {
+    const w    = state.cwnd;
+    const wmax = state.wmax != null ? state.wmax : w;
+    // abaixo de W_max: K = tempo para voltar a W_max; acima (ex.: saída do HyStart sem perda): K = 0, origem = cwnd
+    const K = w < wmax ? Math.cbrt((wmax - w) / CUBIC_C) : 0;
+    state.epoch = { t0: state.time, K, origin: Math.max(wmax, w), west: w };
+  }
+  const e = state.epoch;
+  const t = state.time - e.t0 + rttS;
+  const wCubic = CUBIC_C * Math.pow(t - e.K, 3) + e.origin;
+  // região Reno-friendly: α ≈ 0,53 até alcançar a janela anterior à última perda, depois α = 1
+  e.west += e.west >= (state.cwndPrior || 0) ? 1 : CUBIC_ALPHA;
+
+  let region;
+  if (wCubic < e.west) {
+    state.cwnd = Math.max(state.cwnd, e.west);
+    region = 'Reno-friendly';
+  } else {
+    state.cwnd = Math.min(Math.max(wCubic, state.cwnd), 1.5 * state.cwnd);
+    region = Math.abs(state.cwnd - e.origin) < 1 ? 'platô em W_max' : state.cwnd < e.origin ? 'côncava' : 'convexa';
+  }
+  state.cwnd = Math.min(state.cwnd, RWND_MAX);
+  pushHistory(null);
+  const tFmt = t.toFixed(2).replace('.', ',');
+  const kFmt = e.K.toFixed(2).replace('.', ',');
+  log(` CUBIC (${region}): cwnd → ${Math.round(state.cwnd)} MSS · t = ${tFmt} s, K = ${kFmt} s, W_max = ${Math.round(e.origin)} MSS.`, 'ca');
+}
+
+function slowStartRound() {
+  const W = state.cwnd;
+  const target = Math.min(W * 2, RWND_MAX);
+  const dp = detectPoint();
+
+  // HyStart / HyStart++: o aumento de RTT é percebido no meio da rodada, quando cwnd cruza o ponto de detecção
+  if (cfg.net && cfg.exit === 'hystart') {
+    const exitAt = Math.max(W, dp, HYSTART_LOW_WINDOW);
+    if (exitAt <= target && exitAt < state.ssthresh) {
+      state.cwnd     = exitAt;
+      state.ssthresh = exitAt;
+      state.phase    = 'ca';
+      state.epoch    = null;
+      state.initialSS = false;
+      pushHistory('hystart');
+      log(` HyStart: RTT subiu ≥ ${delayThreshMs().toFixed(1).replace('.', ',')} ms (fila de ${Math.round(queueOf(exitAt))} MSS) → ssthresh = cwnd = ${exitAt} MSS. Congestion Avoidance, sem perda.`, 'hy');
+      return;
+    }
+  }
+  if (cfg.net && cfg.exit === 'hspp' && state.initialSS) {
+    const exitAt = Math.max(W, dp, HSPP_MIN_SAMPLES);
+    if (exitAt <= target && exitAt < state.ssthresh) {
+      state.cwnd     = exitAt;
+      state.phase    = 'css';
+      state.cssRound = 0;
+      pushHistory('hystart');
+      log(` HyStart++: RTT subiu ≥ ${delayThreshMs().toFixed(1).replace('.', ',')} ms → Conservative Slow Start com cwnd = ${exitAt} MSS (ssthresh ainda ∞).`, 'hy');
+      return;
+    }
+  }
+
+  if (target >= state.ssthresh) {
+    state.cwnd = state.ssthresh;
+    pushHistory(null);
+    enterCA(` cwnd atingiu ssthresh = ${Math.round(state.ssthresh)} MSS. Entrando em Congestion Avoidance.`);
+    return;
+  }
+
+  state.cwnd = target;
+  pushHistory(null);
+  if (target === RWND_MAX) {
+    log(` cwnd limitada pela rwnd simulada (${RWND_MAX} MSS) — sem gargalo nem perda, o Slow Start nunca termina sozinho.`, 'info');
+  } else {
+    log(` Slow Start: cwnd → ${Math.round(state.cwnd)} MSS (${fmtBytes(Math.round(state.cwnd) * cfg.mss)}) — dobra por RTT. ssthresh = ${fmtSst(state.ssthresh)}.`, 'ss');
+  }
+}
+
+function cssRound() {
+  state.cwnd = Math.min(state.cwnd + Math.max(1, Math.floor(state.cwnd / CSS_GROWTH_DIVISOR)), RWND_MAX);
+  state.cssRound++;
+  if (state.cssRound >= CSS_ROUNDS) {
+    state.ssthresh  = state.cwnd;
+    state.initialSS = false;
+    pushHistory(null);
+    enterCA(` HyStart++: ${CSS_ROUNDS} rodadas de CSS com RTT elevado → ssthresh = cwnd = ${Math.round(state.cwnd)} MSS. Congestion Avoidance.`, 'hy');
+  } else {
+    pushHistory(null);
+    log(` Conservative Slow Start (${state.cssRound}/${CSS_ROUNDS}): cwnd → ${Math.round(state.cwnd)} MSS — +1/${CSS_GROWTH_DIVISOR} por RTT.`, 'css');
+  }
+}
+
+function step(forced) {
+  if (state.rtt >= MAX_RTT) { stopAuto(); return; }
+  state.rtt++;
+  const rttS = rttOf(state.cwnd) / 1000;  // duração desta rodada (relógio do CUBIC)
+
+  if (forced === 'timeout') {
+    congestionEvent();
+    state.cwnd      = 1;
+    state.phase     = 'ss';
+    pushHistory('timeout');
+    log(` Timeout! ssthresh → ${Math.round(state.ssthresh)} MSS (${fmtBytes(Math.round(state.ssthresh) * cfg.mss)}), cwnd → 1 MSS. Reiniciando Slow Start.`, 'loss');
+
+  } else if (forced === 'triple') {
+    lossReaction('triple');
+
+  } else if (cfg.net && state.phase !== 'rec' && state.cwnd > capacity()) {
+    lossReaction('auto');
+
+  } else if (state.phase === 'ss') {
+    slowStartRound();
+
+  } else if (state.phase === 'css') {
+    cssRound();
+
+  } else if (state.phase === 'ca') {
+    if (cfg.ca === 'cubic') cubicRound(rttS);
+    else renoRound();
+
+  } else if (state.phase === 'rec') {
+    state.cwnd  = state.ssthresh;
+    pushHistory(null);
+    enterCA(` Fast Recovery encerrado. cwnd → ssthresh = ${Math.round(state.ssthresh)} MSS. Congestion Avoidance (${CA_NAMES[cfg.ca]}).`, 'rec');
+  }
+
+  state.time += rttS;
+  updateMetrics();
+  refreshChart();
+}
+
+function resetSim() {
+  stopAuto();
+  readParams();
+  state = {
+    cwnd:      cfg.icwnd,
+    ssthresh:  cfg.ssthresh,
+    rtt:       0,
+    phase:     cfg.icwnd >= cfg.ssthresh ? 'ca' : 'ss',
+    initialSS: true,
+    cssRound:  0,
+    time:      0,     // segundos simulados
+    wmax:      null,  // CUBIC: janela no último evento de congestionamento
+    cwndPrior: null,
+    epoch:     null,
+    history:   [],
+  };
+  pushHistory(null);
+  $('event-log').innerHTML = '';
+  const fase = state.phase === 'ca' ? 'Congestion Avoidance' : 'Slow Start';
+  log(` Perfil: ${PROFILES[profile].name}. MSS = ${cfg.mss.toLocaleString('pt-BR')} B · IW = ${cfg.icwnd} MSS · ssthresh = ${fmtSst(cfg.ssthresh)} · saída do SS: ${EXIT_NAMES[cfg.exit]} · CA: ${CA_NAMES[cfg.ca]}. Iniciando ${fase}.`, state.phase);
+  if (cfg.net) {
+    log(` Gargalo: BDP = ${cfg.bdp} MSS · buffer = ${cfg.buffer} MSS · capacidade = ${capacity()} MSS · RTT base = ${cfg.rttBase} ms.`, 'info');
+  }
+  if (!isFinite(cfg.ssthresh)) {
+    log(' ssthresh = ∞ (RFC 5681 §3.1): o limiar será aprendido com o próprio caminho.', 'info');
+  }
+  if (state.phase === 'ca') {
+    log(' Atenção: cwnd inicial ≥ ssthresh faz a conexão nascer em CA — nenhum kernel atual faz isso numa conexão nova.', 'info');
+  }
+  if (!cfg.net && !isFinite(cfg.ssthresh)) {
+    log(' Sem gargalo e com ssthresh = ∞, o Slow Start só termina com uma perda injetada (ou na rwnd simulada).', 'info');
+  }
+  if (!cfg.net && cfg.exit !== 'loss') {
+    log(` ${EXIT_NAMES[cfg.exit]} precisa do gargalo modelado para medir o aumento de RTT — sem ele não há sinal de atraso.`, 'info');
+  }
+  updateMetrics();
+  refreshChart();
+}
+
+/* Auto-play */
+function getDelay() { return 1300 - parseInt($('speed-slider').value); }
+
+function startAuto() {
+  if (autoTimer) return;
+  autoTimer = setInterval(() => step(), getDelay());
+  $('btn-auto').textContent = 'Pausar ⏸';
+}
+
+function stopAuto() {
+  if (!autoTimer) return;
+  clearInterval(autoTimer);
+  autoTimer = null;
+  $('btn-auto').textContent = 'Auto-play ⏵';
+}
+
+/* Eventos de UI */
+document.querySelectorAll('.profile-btn').forEach(b => {
+  b.addEventListener('click', () => b.dataset.profile === 'custom' ? selectCustom() : applyProfile(b.dataset.profile));
+});
+
+// Parâmetros que definem o perfil: alterá-los manualmente muda para "Personalizado"
+['sl-icwnd', 'sl-sst', 'chk-sst-inf', 'sel-exit', 'sel-ca', 'chk-net'].forEach(id => {
+  $(id).addEventListener('input', () => { markCustom(); readParams(); });
+});
+['sl-mss', 'sl-bdp', 'sl-buf', 'sl-rttb'].forEach(id => {
+  $(id).addEventListener('input', readParams);
+});
+
+$('btn-step').addEventListener('click', () => step());
+$('btn-loss').addEventListener('click', () => step('timeout'));
+$('btn-triple').addEventListener('click', () => step('triple'));
+$('btn-reset').addEventListener('click', resetSim);
+$('btn-auto').addEventListener('click', () => autoTimer ? stopAuto() : startAuto());
+
+const speedSlider = $('speed-slider');
+function updateSpeedLabel() { $('speed-out').textContent = getDelay() + ' ms/RTT'; }
+speedSlider.addEventListener('input', () => {
+  updateSpeedLabel();
+  if (autoTimer) { stopAuto(); startAuto(); }
+});
+
+/* Init */
+updateSpeedLabel();
+buildChart();
+applyProfile('rfc');
+</script>
+<footer class="bb-foot">Simulador · versão 1.0.0 · © 2026 Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> (uso livre com crédito ao autor, sem fins comerciais e sem modificações) · <a href="../../">Bits&amp;Bytes · B&amp;BLab</a></footer>
+</body>
+</html>

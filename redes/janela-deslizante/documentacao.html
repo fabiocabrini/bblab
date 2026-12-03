@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Documentação · Simulador TCP — Janela Deslizante e Controle de Fluxo</title>
+<meta name="author" content="Fábio Henrique Cabrini">
+<meta name="version" content="1.0.0">
+<meta name="license" content="CC BY-NC-ND 4.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: sumário fixo à esquerda em telas largas; texto em coluna de ~70 caracteres; cada experimento é um bloco com código e passos. */
+:root {
+  --bg: #f4f6f8; --paper: #ffffff; --ink: #17202b; --muted: #5a6573; --line: #d6dce3;
+  --hi: #1f6fe0; --act: #c9840c; --act-bg: #fff3d6; --code-bg: #f1f4f7; --ok: #18794e; --warn-bg: #fdecea; --warn: #b42318;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0e1318; --paper: #151c24; --ink: #e5eaf0; --muted: #96a2b0; --line: #2a3541;
+    --hi: #5aa2ff; --act: #f0b03a; --act-bg: #3a2b0e; --code-bg: #10161d; --ok: #4cc38a; --warn-bg: #3b1a17; --warn: #ff8a7f; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #0e1318; --paper: #151c24; --ink: #e5eaf0; --muted: #96a2b0; --line: #2a3541;
+  --hi: #5aa2ff; --act: #f0b03a; --act-bg: #3a2b0e; --code-bg: #10161d; --ok: #4cc38a; --warn-bg: #3b1a17; --warn: #ff8a7f; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.62 var(--f-body); }
+a { color: var(--hi); }
+.wrap { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 32px; max-width: 1180px; margin: 0 auto;
+  padding-block: 28px 60px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+nav.toc { position: sticky; top: 20px; align-self: start; font-size: 14px; max-height: calc(100vh - 40px); overflow: auto; }
+nav.toc b { font: 600 11px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: block; margin: 0 0 8px; }
+nav.toc ol { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 3px; }
+nav.toc a { color: var(--ink); text-decoration: none; display: block; padding: 2px 8px; border-radius: 4px; }
+nav.toc a:hover { background: var(--paper); color: var(--hi); }
+nav.toc .n { font-family: var(--f-mono); color: var(--muted); font-size: 12px; margin-right: 6px; }
+main { min-width: 0; }
+@media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr); } nav.toc { position: static; max-height: none; } }
+article { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 34px clamp(18px, 5vw, 56px) 44px; }
+.cover { border-bottom: 1px solid var(--line); padding-bottom: 26px; margin-bottom: 8px; }
+.eyebrow { font: 600 12px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--act); }
+h1 { font: 700 clamp(30px, 5vw, 46px)/1.08 var(--f-display); letter-spacing: -0.02em; margin: 10px 0 14px; text-wrap: balance; }
+.lead { font-size: 18.5px; color: var(--muted); max-width: 62ch; margin: 0; }
+.cover .meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; font: 13px var(--f-mono); color: var(--muted); }
+.cover .go { display: inline-block; margin-top: 20px; background: var(--ink); color: var(--paper); text-decoration: none; padding: 10px 16px; border-radius: 6px; font-weight: 600; }
+h2 { font: 700 27px/1.2 var(--f-display); margin: 52px 0 12px; letter-spacing: -0.01em; text-wrap: balance; scroll-margin-top: 16px; }
+h2 .num { font: 600 14px var(--f-mono); color: var(--act); display: block; letter-spacing: .06em; margin-bottom: 4px; }
+h3 { font: 600 18px/1.3 var(--f-display); margin: 26px 0 8px; }
+p, li { max-width: 70ch; }
+.mono, code { font-family: var(--f-mono); font-size: .9em; }
+p code, li code, td code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; font: 13.5px/1.55 var(--f-mono); margin: 12px 0; }
+pre code { background: none; padding: 0; font-size: inherit; }
+pre .cm { color: var(--muted); }
+pre .lb { color: var(--act); font-weight: 600; }
+pre .mn { color: var(--hi); font-weight: 600; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; margin: 12px 0; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 600 11.5px var(--f-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.tbl { overflow-x: auto; }
+td.c, th.c { text-align: center; }
+.mono-col td:nth-child(-n+3) { font-family: var(--f-mono); white-space: nowrap; }
+.note { border-left: 4px solid var(--act); background: var(--act-bg); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0; }
+.note.warn { border-color: var(--warn); background: var(--warn-bg); }
+.note p { margin: 4px 0; }
+.exp { border-top: 1px solid var(--line); margin-top: 52px; }
+.exp-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.exp-head h2 { margin-top: 32px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 12px; }
+.chip { font: 600 12px var(--f-mono); border: 1px solid var(--line); border-radius: 99px; padding: 2px 9px; color: var(--muted); }
+.chip.new { color: var(--hi); border-color: var(--hi); }
+.open { display: inline-flex; gap: 6px; align-items: center; font: 600 14px var(--f-body); text-decoration: none; border: 1px solid var(--hi); color: var(--hi); padding: 6px 12px; border-radius: 6px; white-space: nowrap; }
+.open:hover { background: var(--hi); color: var(--paper); }
+.goal { font-size: 17px; }
+.goal b { color: var(--act); font-family: var(--f-mono); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; margin-right: 6px; }
+ol.steps { padding-left: 22px; }
+ol.steps li { margin: 5px 0; }
+details { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; margin: 10px 0; }
+details summary { cursor: pointer; font-weight: 600; }
+details[open] summary { margin-bottom: 6px; }
+.q li { margin: 8px 0; }
+.challenge { border: 1px dashed var(--act); border-radius: 8px; padding: 12px 16px; margin: 14px 0; }
+.challenge b { font: 600 12px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--act); }
+.phases { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin: 14px 0; }
+.phases div { border: 1px solid var(--line); border-radius: 6px; padding: 8px 4px; text-align: center; font-size: 12px; line-height: 1.3; }
+.phases b { display: block; font: 700 16px var(--f-display); }
+.phases .a { background: var(--code-bg); } .phases .m { background: var(--act-bg); } .phases .x { background: var(--paper); }
+@media (max-width: 640px) { .phases { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.addr { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; font: 600 13px var(--f-mono); text-align: center; margin: 12px 0; max-width: 520px; }
+.addr span { padding: 6px 0; border-radius: 4px; }
+.addr .c { background: var(--act-bg); } .addr .r { background: var(--code-bg); border: 1px solid var(--line); } .addr .k { background: transparent; border: 1px solid var(--hi); color: var(--hi); }
+.addr small { grid-column: span 2; font: 11px var(--f-body); color: var(--muted); }
+.addr small.k4 { grid-column: span 4; }
+figure.tempo { margin: 18px 0; }
+.nw code { white-space: nowrap; }
+figure.tempo .sc { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; padding: 8px 6px 4px; background: var(--paper); }
+figure.tempo svg { display: block; width: 100%; min-width: 640px; height: auto; }
+figure.tempo figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.t-lbl { fill: var(--muted); font: 11px var(--f-mono); } .t-st { fill: var(--ink); font: 600 11px var(--f-mono); }
+.t-ins { fill: var(--hi); font: 600 11px var(--f-mono); } .t-hex { fill: var(--muted); font: 10px var(--f-mono); }
+.t-cap { fill: var(--ink); font: 10.5px var(--f-body); } .t-br { fill: none; stroke: var(--muted); stroke-width: 1; }
+.t-grid { stroke: var(--line); stroke-width: 1; } .t-a { fill: var(--code-bg); } .t-m { fill: var(--act-bg); }
+.t-hi { stroke: var(--hi); stroke-width: 2.4; } .t-lo { stroke: var(--muted); stroke-width: 1.5; opacity: .75; }
+.t-z { stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 4 3; } .t-edge { stroke: var(--muted); stroke-width: 1; }
+.t-b1 { stroke: var(--ink); stroke-width: 1.2; } .t-b2 { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; }
+.sw { display: inline-block; width: 22px; height: 0; vertical-align: middle; margin-right: 4px; border-top: 3px solid var(--hi); }
+.sw.lo { border-top: 2px solid var(--muted); } .sw.z { border-top: 2px dashed var(--warn); }
+@media print { figure.tempo { break-inside: avoid; } figure.tempo svg { min-width: 0; } }
+figure.blocos { margin: 18px 0; }
+figure.blocos .sc { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+figure.blocos svg { display: block; width: 100%; min-width: 680px; height: auto; }
+figure.blocos figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.bl-escuro { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bl-claro { display: none; } :root:not([data-theme="light"]) .bl-escuro { display: inline; } }
+:root[data-theme="dark"] .bl-claro { display: none; } :root[data-theme="dark"] .bl-escuro { display: inline; }
+.mk circle { fill: var(--act); stroke: var(--paper); stroke-width: 2.5; } .mk text { fill: #fff; font: 700 12px var(--f-body); }
+.nb { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 99px; background: var(--act); color: #fff; font: 700 12px var(--f-body); padding: 0 4px; }
+td .nb { margin-top: 1px; }
+.pins td:first-child { font-family: var(--f-mono); white-space: nowrap; }
+@media print { figure.blocos { break-inside: avoid; } figure.blocos svg { min-width: 0; } }
+footer { color: var(--muted); font-size: 13px; margin-top: 40px; border-top: 1px solid var(--line); padding-top: 16px; }
+@media print { nav.toc, .open, .cover .go { display: none; } .wrap { display: block; padding: 0; } article { border: 0; padding: 0; } details { break-inside: avoid; } .exp { break-before: page; } }
+
+/* acréscimos para documentação gerada de README */
+h4 { font: 600 16px/1.3 var(--f-display); margin: 20px 0 6px; }
+figure.capa { margin: 22px 0 6px; }
+figure.capa img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+.capa-leg { font-size: 14px; color: var(--muted); margin: 6px 0 0; }
+pre code { font: inherit; background: none; padding: 0; }
+a.pl { text-decoration: none; } a.pl code { color: var(--hi); border: 1px solid var(--hi); }
+a.pl:hover code { background: var(--hi); color: var(--paper); }
+.part-sub { list-style: none; padding: 0 0 0 14px; margin: 2px 0 6px; display: grid; gap: 1px; font-size: 13px; }
+.part-sub a { color: var(--muted); padding: 1px 8px; }
+.exp-body > p:first-child { margin-top: 4px; }
+.note > :first-child { margin-top: 0; } .note > :last-child { margin-bottom: 0; }
+li > ul, li > ol { margin: 4px 0; }
+</style>
+<style id="bb-css">
+.bb-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px max(16px,env(safe-area-inset-left,0px));background:#0f141b;color:#e6ebf1;
+  font:500 13px/1.3 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;position:relative;z-index:1000}
+.bb-bar a{color:inherit;text-decoration:none}.bb-home{font-weight:700;letter-spacing:.01em}.bb-home b{color:#f0b03a}
+.bb-sep,.bb-cat,.bb-ver{color:#9aa6b4}.bb-grow{flex:1}.bb-ver{font:12px ui-monospace,Menlo,Consolas,monospace}
+.bb-btn{border:1px solid #f0b03a;color:#f0b03a!important;padding:4px 11px;border-radius:6px;font-weight:600}
+.bb-btn:hover{background:#f0b03a;color:#0f141b!important}
+.bb-foot{text-align:center;font:12px/1.6 "IBM Plex Sans",system-ui,sans-serif;color:#7d8896;padding:18px 16px 30px}
+.bb-foot a{color:inherit}
+</style>
+</head>
+<body>
+<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores">Bits&amp;Bytes · B&amp;B<b>Lab</b></a><span class="bb-sep">/</span><span class="bb-cat">Redes de Computadores</span><span class="bb-grow"></span><span class="bb-ver">v1.0.0</span><a class="bb-btn" href="sliding-window-simulator.html">Abrir o simulador</a></nav>
+<div class="wrap">
+<nav class="toc" aria-label="Sumário">
+<b>Sumário</b><ol><li><a href="#1-teoria--janela-deslizante-e-controle-de-fluxo">Teoria</a><ol class="part-sub"><li><a href="#11-por-que-uma-janela-deslizante">Por que uma janela deslizante</a></li><li><a href="#12-onde-ficam-os-buffers-no-modelo-em-camadas">Onde ficam os buffers no modelo em camadas</a></li><li><a href="#13-a-janela-do-remetente">A janela do remetente</a></li><li><a href="#14-a-janela-do-receptor">A janela do receptor</a></li><li><a href="#15-controle-de-fluxo--controle-de-congestionamento">Controle de fluxo × controle de congestionamento</a></li><li><a href="#16-janela-zero-e-persist-timer">Janela zero e persist timer</a></li><li><a href="#17-silly-window-syndrome-clark-e-nagle">Silly Window Syndrome: Clark e Nagle</a></li><li><a href="#18-ack-atrasado">ACK atrasado</a></li><li><a href="#19-perdas-go-back-n-newreno-e-sack">Perdas: Go-Back-N, NewReno e SACK</a></li><li><a href="#110-bdp-window-scale-e-tamanho-de-buffer">BDP, Window Scale e tamanho de buffer</a></li></ol></li><li><a href="#2-guia-do-simulador">Guia do Simulador</a><ol class="part-sub"><li><a href="#21-visão-geral-da-interface">Visão geral da interface</a></li><li><a href="#22-perfis-cenários">Perfis (cenários)</a></li><li><a href="#23-parâmetros-da-aplicação">Parâmetros da aplicação</a></li><li><a href="#24-parâmetros-do-tcp">Parâmetros do TCP</a></li><li><a href="#25-parâmetros-da-rede">Parâmetros da rede</a></li><li><a href="#26-controles">Controles</a></li><li><a href="#27-leitura-da-pilha-de-protocolos">Leitura da pilha de protocolos</a></li><li><a href="#28-diagrama-escada">Diagrama escada</a></li><li><a href="#29-gráficos">Gráficos</a></li><li><a href="#210-painel-de-análise">Painel de análise</a></li><li><a href="#211-métricas-e-log">Métricas e log</a></li><li><a href="#212-links-diretos-para-experimentos">Links diretos para experimentos</a></li><li><a href="#213-simplificações-do-modelo">Simplificações do modelo</a></li></ol></li></ol><b>Experimentos</b><ol><li><a href="#experimento-1--o-ciclo-enche--esvazia-referência-tkn"><span class="n">01</span>O ciclo enche / esvazia (Referência TKN)</a></li><li><a href="#experimento-2--stop-and-wait--pipeline-w-contra-o-bdp"><span class="n">02</span>Stop-and-Wait × pipeline: W contra o BDP</a></li><li><a href="#experimento-3--a-lei-w--rtt"><span class="n">03</span>A lei W / RTT</a></li><li><a href="#experimento-4--janela-zero-persist-timer-e-a-atualização-perdida"><span class="n">04</span>Janela zero, persist timer e a atualização perdida</a></li><li><a href="#experimento-5--silly-window-syndrome"><span class="n">05</span>Silly Window Syndrome</a></li><li><a href="#experimento-6--nagle--ack-atrasado"><span class="n">06</span>Nagle × ACK atrasado</a></li><li><a href="#experimento-7--perdas-go-back-n--newreno--sack"><span class="n">07</span>Perdas: Go-Back-N × NewReno × SACK</a></li><li><a href="#experimento-8--ack-atrasado-metade-dos-acks-mesma-vazão"><span class="n">08</span>ACK atrasado: metade dos ACKs, mesma vazão</a></li><li><a href="#experimento-9--mss-e-cabeçalhos"><span class="n">09</span>MSS e cabeçalhos</a></li><li><a href="#experimento-10--laboratório-livre-perdas-sob-o-seu-controle"><span class="n">10</span>Laboratório livre: perdas sob o seu controle</a></li></ol><b>Consulta</b><ol><li><a href="#4-referências">Referências</a></li></ol>
+</nav>
+<main>
+<article>
+<header class="cover">
+  <div class="eyebrow">Documentação · Redes de Computadores</div>
+  <h1>Simulador TCP — Janela Deslizante e Controle de Fluxo</h1>
+  <p class="lead">Documento de referência teórica e guia de uso do simulador interativo.</p>
+  <div class="meta"><span>Versão 1.0.0</span><span>Fábio Henrique Cabrini</span><span>Licença CC BY-NC-ND 4.0</span></div>
+  <a class="go" href="sliding-window-simulator.html">Abrir o simulador ▶</a>
+  <figure class="capa"><img src="sliding_window_stack.png" alt="Simulador — perfil Referência TKN em t = 330 ms: a app A está bloqueada em write() porque o buffer TX encheu, a janela anunciada por B caiu para 2.000 B porque a app B ainda não leu o que chegou, e ACKs com a nova janela voltam pelo meio físico"></figure><p class="capa-leg"><i>Perfil <b>Referência TKN</b> em t = 330 ms (buffers de 4 KB, app B lendo 2 KB em instantes aleatórios). No host A o buffer TX está cheio e o <code>write()</code> está bloqueado. No host B, 2.000 B esperam pelo <code>read()</code>, por isso a janela anunciada caiu para 2.000 B — ver <a href="#experimento-1--o-ciclo-enche--esvazia-referência-tkn">Experimento 1</a>.</i></p>
+</header>
+<div class="note"><p><b>Sobre a animação de referência.</b> Este simulador refaz a animação de controle de fluxo da TU Berlin (TKN, <a href="https://www.tkn.tu-berlin.de/teaching/rn/animations/flow/" target="_blank" rel="noopener">tkn.tu-berlin.de/teaching/rn/animations/flow</a>) e acrescenta o que faltava nela. Na animação original o host receptor aparece <b>de cabeça para baixo</b>: a aplicação fica <i>abaixo</i> do buffer de recepção, e isso contraria o modelo em camadas. No modelo OSI, e também no TCP/IP, a aplicação é a camada <b>mais alta nos dois hosts</b>. Os dados <b>descem</b> a pilha do remetente (7 → 1), atravessam o meio físico e <b>sobem</b> a pilha do receptor (1 → 7). Aqui os dois hosts são desenhados com a mesma orientação, e os buffers aparecem na camada à qual pertencem: a de transporte, logo abaixo da API de sockets.</p></div>
+<section id="1-teoria--janela-deslizante-e-controle-de-fluxo">
+<h2><span class="num">PARTE 1</span>Teoria — Janela Deslizante e Controle de Fluxo</h2>
+<h3 id="11-por-que-uma-janela-deslizante">1.1 Por que uma janela deslizante</h3>
+<p>O protocolo confiável mais simples é o <b>stop-and-wait</b>: o remetente envia um segmento e espera o ACK antes de enviar o próximo. Ele é correto, mas desperdiça o enlace, que fica ocioso durante quase todo o RTT:</p>
+<pre><code>U_stop-and-wait = tx / (tx + RTT)          tx = tamanho do segmento / banda
+
+Ex.: 1 Mbps, propagação de 20 ms, segmento de 1.040 B (1.000 + 40 de cabeçalhos)
+     tx = 8,32 ms     RTT₀ = tx + 2·20 + tx(ACK) = 48,64 ms     U ≈ 17%</code></pre>
+<p>A <b>janela deslizante</b> permite ter até <b>W</b> bytes enviados e ainda não confirmados. Se W cobre o <b>produto banda × atraso (BDP)</b>, o primeiro ACK chega antes de a janela se esgotar e o enlace nunca fica ocioso:</p>
+<pre><code>U ≈ min(1, W / BDP)          BDP = banda × RTT₀
+
+vazão ≈ min(banda, W / RTT₀)</code></pre>
+<p>O nome vem do que acontece a cada ACK: a borda esquerda da janela avança (os bytes confirmados saem dela) e a borda direita avança junto, liberando novos bytes para envio. A janela "desliza" sobre o fluxo de bytes.</p>
+<pre><code>   confirmados     enviados, sem ACK     podem ser enviados   fora da janela
+ ██████████████ │ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ │ ░░░░░░░░░░░░░░░░░░ │ · · · · · · ·
+                ↑                     ↑                     ↑
+             SND.UNA               SND.NXT          SND.UNA + SND.WND
+                └──────────── janela (SND.WND) ─────────────┘</code></pre>
+<h3 id="12-onde-ficam-os-buffers-no-modelo-em-camadas">1.2 Onde ficam os buffers no modelo em camadas</h3>
+<pre><code>        HOST A (remetente)                           HOST B (receptor)
+ ┌──────────────────────────────┐            ┌──────────────────────────────┐
+ │ 7  Aplicação   write() ↓     │            │ 7  Aplicação   read()  ↑     │
+ ├──────── API de sockets ──────┤            ├──────── API de sockets ──────┤
+ │ 4  Transporte  BUFFER TX     │            │ 4  Transporte  BUFFER RX     │
+ │    (TCP)       SND.UNA/NXT   │            │    (TCP)       RCV.NXT/WND   │
+ ├──────────────────────────────┤            ├──────────────────────────────┤
+ │ 3  Rede (IP)                 │            │ 3  Rede (IP)                 │
+ │ 2  Enlace  fila de saída     │            │ 2  Enlace                    │
+ │ 1  Física  serialização      │            │ 1  Física                    │
+ └──────────────┬───────────────┘            └──────────────┬───────────────┘
+                └──────────── meio físico (propagação) ─────┘</code></pre>
+<ul><li><b>Buffer TX (envio):</b> guarda o que a aplicação já escreveu com <code>write()</code> e que o TCP ainda não pode descartar: bytes <b>não enviados</b> e bytes <b>enviados mas não confirmados</b>, que podem precisar de retransmissão. Quando ele enche, <code>write()</code> <b>bloqueia</b>. É assim que um receptor lento acaba freando a aplicação emissora.</li><li><b>Buffer RX (recepção):</b> guarda o que chegou e a aplicação ainda não leu com <code>read()</code>, incluindo segmentos fora de ordem esperando um buraco ser preenchido. O espaço livre nele é a <b>janela anunciada (rwnd)</b>.</li><li>A aplicação <b>nunca</b> vê segmentos, ACKs ou janelas. Ela vê um fluxo de bytes através da API de sockets. A camada 3 encapsula o segmento num datagrama (+20 B), a camada 2 o põe na fila da placa de rede e a camada 1 o serializa no fio.</li></ul>
+<div class="note"><p><b>Por que o desenho importa:</b> em diagramas com o receptor espelhado (aplicação embaixo), parece que os dados "descem" até a aplicação de destino. Na realidade, nos dois hosts eles cruzam as camadas na mesma ordem em relação ao meio físico. O simulador mostra os pacotes <b>descendo</b> a pilha de A e <b>subindo</b> a pilha de B.</p></div>
+<h3 id="13-a-janela-do-remetente">1.3 A janela do remetente</h3>
+<p>Variáveis da RFC 9293 (TCP):</p>
+<div class="tbl"><table><tr><th>Variável</th><th>Significado</th></tr><tr><td><code>SND.UNA</code></td><td>Primeiro byte enviado e ainda não confirmado (borda esquerda)</td></tr><tr><td><code>SND.NXT</code></td><td>Próximo byte a enviar</td></tr><tr><td><code>SND.WND</code></td><td>Janela anunciada pelo receptor no último ACK (= rwnd)</td></tr><tr><td><code>SND.UNA + SND.WND</code></td><td>Borda direita: nenhum byte além dela pode ser enviado</td></tr></table></div>
+<p>Quantidades derivadas:</p>
+<pre><code>bytes em voo (FlightSize)  = SND.NXT − SND.UNA
+janela utilizável          = SND.UNA + SND.WND − SND.NXT
+ocupação do buffer TX      = último byte escrito pela app − SND.UNA   ≤  tamanho do buffer TX</code></pre>
+<p>Quando chega um ACK com <code>ack &gt; SND.UNA</code>, <code>SND.UNA</code> avança (a janela desliza), o buffer TX libera espaço e a aplicação pode voltar a escrever. Se o ACK traz uma janela maior, a borda direita também avança.</p>
+<h3 id="14-a-janela-do-receptor">1.4 A janela do receptor</h3>
+<div class="tbl"><table><tr><th>Variável</th><th>Significado</th></tr><tr><td><code>RCV.NXT</code></td><td>Próximo byte esperado <b>em ordem</b>: é o número que vai no campo ACK (ACK cumulativo)</td></tr><tr><td><code>RCV.WND</code></td><td>Janela anunciada (rwnd): quanto o remetente ainda pode enviar a partir de <code>RCV.NXT</code></td></tr><tr><td>último byte lido</td><td>Até onde a aplicação já consumiu com <code>read()</code></td></tr></table></div>
+<pre><code>rwnd = buffer RX − (RCV.NXT − último byte lido)       (Kurose &amp; Ross: RcvBuffer − [LastByteRcvd − LastByteRead])
+
+  lido pela app │ recebido, aguardando read() │       janela anunciada (livre)        │
+ ███████████████│▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓│░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░│
+                ↑                             ↑                                       ↑
+         último lido                       RCV.NXT                      último lido + buffer RX
+                └─────────────────────── buffer RX ───────────────────────────────────┘</code></pre>
+<p>Daí vem a ideia central do <b>controle de fluxo</b>: <b>quem dita o ritmo é a aplicação receptora.</b> Se ela lê devagar, o buffer RX enche, a rwnd cai, e o remetente é obrigado a desacelerar até o ritmo dela, por mais rápida que seja a rede.</p>
+<p>Segmentos que chegam depois de um buraco (fora de ordem) ficam guardados dentro da janela, se o receptor os aceita, mas <b>não</b> fazem <code>RCV.NXT</code> avançar. O ACK continua apontando para o buraco: é um <b>ACK duplicado</b>.</p>
+<h3 id="15-controle-de-fluxo--controle-de-congestionamento">1.5 Controle de fluxo × controle de congestionamento</h3>
+<pre><code>janela efetiva = min(rwnd, cwnd)</code></pre>
+<div class="tbl"><table><tr><th></th><th>Controle de fluxo</th><th>Controle de congestionamento</th></tr><tr><td>Protege</td><td>o <b>receptor</b> (buffer RX)</td><td>a <b>rede</b> (filas dos roteadores)</td></tr><tr><td>Variável</td><td><code>rwnd</code> — anunciada explicitamente em cada ACK</td><td><code>cwnd</code> — estimada pelo remetente</td></tr><tr><td>Sinal</td><td>campo <i>Window</i> do cabeçalho TCP</td><td>perdas, ACKs duplicados, atraso, ECN</td></tr><tr><td>Neste simulador</td><td><b>modelado</b></td><td>cwnd = ∞ (ver o simulador de controle de congestionamento)</td></tr></table></div>
+<p>Isolar o controle de fluxo deixa claro qual dos dois mecanismos limita a transferência. Em conexões reais com buffers grandes (o Linux e o Windows ajustam os buffers automaticamente), quem limita costuma ser a cwnd. Já em receptores lentos, dispositivos embarcados ou aplicações que leem pouco, quem manda é a rwnd.</p>
+<h3 id="16-janela-zero-e-persist-timer">1.6 Janela zero e persist timer</h3>
+<p>Se o buffer RX enche, o receptor anuncia <b>rwnd = 0</b> e o remetente para. A janela só reabre quando a aplicação lê, e o receptor avisa com um ACK de <b>atualização de janela</b>. Mas esse ACK não carrega dados, então ninguém o retransmite se ele se perder. Sem outro mecanismo, os dois lados ficariam esperando para sempre: o remetente pela janela, o receptor por dados.</p>
+<p>A solução (RFC 9293 §3.8.6.1, RFC 1122 §4.2.2.17) é o <b>persist timer</b>:</p>
+<pre><code>rwnd = 0 e nada em voo  →  arma o persist timer (≈ RTO)
+timer expira            →  envia sonda de janela zero (1 byte além da janela)
+receptor responde       →  ACK com a janela atual (0 = continua fechada)
+janela continua 0       →  timer dobra (recuo exponencial) e repete
+janela &gt; 0              →  cancela o timer e retoma o envio normal</code></pre>
+<p>O remetente <b>nunca</b> desiste de sondar uma janela zero, enquanto o receptor continuar respondendo.</p>
+<div class="note"><p>No Linux (<code>tcp_probe_timer</code> / <code>tcp_write_wakeup</code>), a sonda de janela zero é um segmento <b>sem dados</b> com <code>seq = SND.UNA − 1</code>, que força o ACK. A sonda de 1 byte de dado novo é a forma clássica da RFC e de Stevens, e é a usada aqui e na animação TKN.</p></div>
+<h3 id="17-silly-window-syndrome-clark-e-nagle">1.7 Silly Window Syndrome: Clark e Nagle</h3>
+<p>A <b>Silly Window Syndrome (SWS)</b> aparece quando a janela anda em passos minúsculos:</p>
+<ol><li>A aplicação receptora lê poucos bytes por vez (100 B, por exemplo).</li><li>O receptor anuncia imediatamente essa janela de 100 B.</li><li>O remetente, obediente, manda um segmento de 100 B.</li><li>Repete: cada segmento leva <b>40 B de cabeçalho para 100 B de dados</b>, e cada um gera um ACK.</li></ol>
+<div class="tbl"><table><tr><th>Lado</th><th>Remédio</th><th>Regra</th></tr><tr><td>Receptor</td><td><b>Clark</b> (RFC 813, RFC 1122 §4.2.3.3, RFC 9293 §3.8.6.2.2)</td><td>Só move a borda direita da janela quando o espaço liberado for ≥ <b>min(MSS, buffer RX / 2)</b>. Até lá, anuncia a mesma borda (a janela fica em 0 ou pequena, mas não "pinga" de 100 em 100).</td></tr><tr><td>Remetente</td><td><b>Nagle</b> (RFC 896) + SWS do remetente (RFC 1122 §4.2.3.4, RFC 9293 §3.8.6.2.1)</td><td>Envia segmento menor que o MSS só se (a) não houver nada em voo e todo o dado pendente couber, ou (b) ele for ≥ metade da maior janela já vista. Caso contrário, espera ACK ou mais dados. Um <i>timer de override</i> evita espera indefinida.</td></tr></table></div>
+<p>Os dois atacam lados diferentes do problema: Clark reduz os <b>anúncios</b> de janela pequena, e Nagle reduz os <b>segmentos</b> pequenos. Só com os dois ligados some todo o tráfego miúdo (ver <a href="#experimento-5--silly-window-syndrome">Experimento 5</a>).</p>
+<h3 id="18-ack-atrasado">1.8 ACK atrasado</h3>
+<p>RFC 1122 §4.2.3.2 e RFC 5681 §4.2: o receptor pode segurar o ACK, esperando confirmar dois segmentos de uma vez ou pegar carona num dado de resposta.</p>
+<ul><li>No máximo um ACK a cada <b>2 segmentos completos</b>.</li><li>Atraso máximo de 500 ms. Na prática, <b>200 ms</b> no Windows e <b>40 ms</b> (mínimo dinâmico) no Linux, que ainda usa <i>quick-ack</i> no início da conexão.</li><li><b>ACK imediato</b> quando chega segmento fora de ordem, quando um buraco é preenchido ou quando chega uma sonda.</li></ul>
+<p>Isso reduz ACKs pela metade num fluxo contínuo. O efeito colateral famoso é a interação com o <b>Nagle</b>: o remetente segura um segmento pequeno até chegar um ACK, e o receptor segura o ACK esperando um segundo segmento que não vem. O resultado é uma pausa de até 200 ms por mensagem pequena. É por isso que aplicações interativas usam <code>TCP_NODELAY</code> (ver <a href="#experimento-6--nagle--ack-atrasado">Experimento 6</a>).</p>
+<h3 id="19-perdas-go-back-n-newreno-e-sack">1.9 Perdas: Go-Back-N, NewReno e SACK</h3>
+<div class="tbl"><table><tr><th>Estratégia</th><th>Receptor</th><th>Remetente, em 3 ACKs dup.</th><th>Remetente, em timeout</th></tr><tr><td><b>Go-Back-N</b> (didático)</td><td>descarta tudo fora de ordem</td><td>volta <code>SND.NXT</code> para <code>SND.UNA</code> e reenvia a janela inteira</td><td>idem</td></tr><tr><td><b>TCP NewReno</b> (RFC 6582)</td><td>guarda fora de ordem; ACK cumulativo</td><td>retransmite o 1º buraco; cada <b>ACK parcial</b> revela e retransmite o próximo (um buraco por RTT)</td><td>retransmite <code>SND.UNA</code>; segue por ACKs parciais</td></tr><tr><td><b>TCP SACK</b> (RFC 2018 / 6675)</td><td>guarda fora de ordem e informa os <b>blocos</b> que já tem</td><td>retransmite <b>só os buracos</b>, todos de uma vez</td><td>retransmite <code>SND.UNA</code>; descarta o placar SACK (RFC 2018 §8)</td></tr></table></div>
+<p>O SACK é o equivalente TCP da <b>repetição seletiva</b> (Selective Repeat) dos livros. Linux e Windows usam SACK por padrão.</p>
+<p>Detecção de perda:</p>
+<ul><li><b>3 ACKs duplicados</b> → <i>Fast Retransmit</i>, sem esperar o timer.</li><li><b>RTO</b> (RFC 6298): <code>RTO = SRTT + 4·RTTVAR</code>, com piso. Linux: <code>SRTT + máx(4·RTTVAR, 200 ms)</code>. Windows: mínimo de 300 ms. RFC: mínimo de 1 s. O RTO dobra a cada timeout consecutivo, e retransmissões não geram amostras de RTT (algoritmo de Karn).</li></ul>
+<h3 id="110-bdp-window-scale-e-tamanho-de-buffer">1.10 BDP, Window Scale e tamanho de buffer</h3>
+<p>O campo <i>Window</i> do cabeçalho TCP tem <b>16 bits</b>: no máximo <b>65.535 B</b>. Com RTT de 100 ms, isso limita a vazão a ≈ 5,2 Mbps, qualquer que seja a banda. Para passar disso existe a opção <b>Window Scale</b> (RFC 7323), negociada no handshake, que multiplica a janela por 2^shift (até 2^14, ≈ 1 GiB).</p>
+<p>Regra de dimensionamento: para não deixar o enlace ocioso, a janela, e portanto <b>os dois buffers</b>, precisa ser pelo menos o BDP:</p>
+<pre><code>buffer RX ≥ BDP   e   buffer TX ≥ BDP       (o menor dos dois é o que limita)</code></pre>
+<p>Linux (<code>net.ipv4.tcp_rmem</code> / <code>tcp_wmem</code>, autotuning) e Windows (<i>Receive Window Auto-Tuning</i>) aumentam os buffers dinamicamente até cobrir o BDP medido.</p>
+</section><section id="2-guia-do-simulador">
+<h2><span class="num">PARTE 2</span>Guia do Simulador</h2>
+<h3 id="21-visão-geral-da-interface">2.1 Visão geral da interface</h3>
+<p>O simulador é um arquivo HTML autossuficiente. Basta abrir no navegador: não precisa de servidor nem de instalação. Só o Chart.js vem por CDN, na primeira abertura. Tem <b>dark mode</b> automático e se adapta ao celular (a pilha de protocolos e o diagrama escada rolam na horizontal).</p>
+<pre><code>┌─────────────────────────────────────────┐
+│  Cenário (perfil)                       │  ← Referência TKN · Stop-and-Wait · Pipeline · ...
+├─────────────────────────────────────────┤
+│  Parâmetros                             │  ← aplicação · TCP · rede
+├─────────────────────────────────────────┤
+│  Estado atual (10 métricas)             │
+├─────────────────────────────────────────┤
+│  Controles                              │  ← iniciar, passo, até o fim, descartes, pausar app
+├─────────────────────────────────────────┤
+│  Pilha de protocolos (animação)         │  ← camadas 7 → 1 nos dois hosts + meio físico
+├─────────────────────────────────────────┤
+│  Análise — quem limita a vazão?         │  ← limites teóricos e gargalo
+├─────────────────────────────────────────┤
+│  Diagrama escada (tempo × espaço)       │
+├─────────────────────────────────────────┤
+│  Gráficos (sequência × tempo, buffers)  │
+├─────────────────────────────────────────┤
+│  Log de eventos                         │
+├─────────────────────────────────────────┤
+│  Referência                             │
+└─────────────────────────────────────────┘</code></pre>
+<p>A simulação é <b>orientada a eventos e em tempo contínuo</b>: cada segmento tem instante de entrada na fila, de início e de fim de transmissão e de chegada. A animação só mostra esse relógio na velocidade escolhida.</p>
+<h3 id="22-perfis-cenários">2.2 Perfis (cenários)</h3>
+<p>Clicar num perfil ajusta <b>todos</b> os parâmetros e reinicia. A semente aleatória e a velocidade são preservadas; a velocidade é recalculada para que um RTT leve cerca de 1,5 s reais.</p>
+<div class="tbl"><table><tr><th>Perfil</th><th>O que mostra</th><th>Parâmetros principais</th></tr><tr><td><b>Referência TKN</b> <i>(padrão)</i></td><td>O cenário da animação da TU Berlin, com a pilha na orientação correta: buffer RX enchendo, janela zero, sondas e <code>write()</code> bloqueando</td><td>arquivo 24 KB · buffers 4 KB · read de 2 KB em intervalos aleatórios (média 200 ms) · 60 ms · 10 Mbps</td></tr><tr><td><b>Stop-and-Wait</b></td><td>Janela de 1 segmento (buffer TX = 1 MSS): enlace ocioso a maior parte do tempo</td><td>10 KB · TX 1.000 B · 20 ms · 1 Mbps</td></tr><tr><td><b>Pipeline (W ≥ BDP)</b></td><td>Mesma rede, janela de 8 KB &gt; BDP (≈ 6 KB): enlace cheio</td><td>40 KB · buffers 8 KB · 20 ms · 1 Mbps</td></tr><tr><td><b>Janela zero</b></td><td>Receptor lento: rwnd = 0, persist timer e sondas com recuo exponencial</td><td>12 KB · RX 3 KB · read de 1 KB a cada 1,5 s</td></tr><tr><td><b>Silly Window</b></td><td>Receptor lendo 100 B a cada 20 ms, com Nagle e Clark desligados</td><td>10 KB · RX 2 KB · 30 ms</td></tr><tr><td><b>Nagle × ACK atrasado</b></td><td>App "digitando" 100 B a cada 40 ms; Nagle + ACK atrasado de 200 ms</td><td>2 KB · 5 ms · 10 Mbps</td></tr><tr><td><b>Perdas: GBN × SACK</b></td><td>5% de perda de segmentos, começando em Go-Back-N</td><td>40 KB · buffers 8 KB · 20 ms · 1 Mbps</td></tr><tr><td><b>Personalizado</b></td><td>Selecionado automaticamente ao mexer em qualquer parâmetro</td><td>—</td></tr></table></div>
+<p>Os parâmetros que não aparecem na tabela ficam no padrão: MSS 1.000 B, ACK atrasado desligado, SACK + armazenamento fora de ordem, Fast Retransmit ligado, RTO no estilo Linux e sem perdas.</p>
+<h3 id="23-parâmetros-da-aplicação">2.3 Parâmetros da aplicação</h3>
+<div class="tbl"><table><tr><th>Parâmetro</th><th>Faixa</th><th>Significado</th></tr><tr><td><b>Tamanho do arquivo</b></td><td>2 KB – 1 MB</td><td>Total que a app A escreve e a app B precisa ler.</td></tr><tr><td><b>app A · write()</b></td><td>1 B – 64 KB</td><td>Bytes por chamada de <code>write()</code>. Se o buffer TX não comporta tudo, a chamada <b>bloqueia</b> até os ACKs liberarem espaço.</td></tr><tr><td><b>app A · intervalo</b></td><td>0 – 1.000 ms</td><td>Pausa entre <code>write()</code>s. 0 = escreve sem parar (a app fica limitada pelo buffer TX).</td></tr><tr><td><b>app B · read()</b></td><td>1 B – 64 KB</td><td>Máximo de bytes pedidos por <code>read()</code>. A chamada devolve o que houver em ordem, até esse limite.</td></tr><tr><td><b>app B · quando lê</b></td><td>—</td><td><b>Imediato:</b> a app está sempre bloqueada em <code>read()</code> e consome os dados assim que chegam, antes de o ACK ser montado (como na cópia direta do kernel). <b>Fixo:</b> um <code>read()</code> a cada intervalo exato. <b>Aleatório:</b> intervalos exponenciais com a média dada, como na animação TKN.</td></tr><tr><td><b>app B · intervalo</b></td><td>5 – 2.000 ms</td><td>Intervalo (ou média) entre <code>read()</code>s. Define a <b>taxa máxima de consumo</b> = read ÷ intervalo.</td></tr></table></div>
+<h3 id="24-parâmetros-do-tcp">2.4 Parâmetros do TCP</h3>
+<div class="tbl"><table><tr><th>Parâmetro</th><th>Opções</th><th>Efeito</th></tr><tr><td><b>MSS</b></td><td>100, 500, 536, 1.000, 1.460 B</td><td>Maior segmento de dados. 1.000 B deixa os números de sequência fáceis de ler; 1.460 B é o valor da Ethernet.</td></tr><tr><td><b>buffer TX (A)</b></td><td>500 B – 128 KB</td><td>Limita dados não confirmados + não enviados.</td></tr><tr><td><b>buffer RX (B)</b></td><td>500 B – 128 KB</td><td>rwnd inicial e máxima. Acima de 65.535 B seria necessário Window Scale (o simulador não limita, só avisa).</td></tr><tr><td><b>ACK atrasado</b></td><td>desligado · 40 ms · 200 ms</td><td>ACK a cada 2 segmentos ou ao fim do timer; imediato para segmentos fora de ordem, buracos preenchidos e sondas.</td></tr><tr><td><b>Retransmissão</b></td><td>Go-Back-N · NewReno · SACK</td><td>Ver <a href="#19-perdas-go-back-n-newreno-e-sack">1.9</a>.</td></tr><tr><td><b>Fora de ordem</b></td><td>Armazena · Descarta</td><td>O que B faz com segmentos que chegam depois de um buraco. "Descarta" + Go-Back-N = GBN clássico.</td></tr><tr><td><b>RTO</b></td><td>Linux · Windows · RFC 6298</td><td><code>SRTT + máx(4·RTTVAR, 200 ms)</code> · <code>máx(300 ms, SRTT + 4·RTTVAR)</code> · <code>máx(1 s, SRTT + 4·RTTVAR)</code>. RTO inicial = 1 s.</td></tr><tr><td><b>Fast Retransmit</b></td><td>liga/desliga</td><td>Retransmite ao receber 3 ACKs duplicados.</td></tr><tr><td><b>Nagle + SWS no remetente</b></td><td>liga/desliga</td><td>Segura segmentos menores que o MSS (ver <a href="#17-silly-window-syndrome-clark-e-nagle">1.7</a>).</td></tr><tr><td><b>Clark — SWS no receptor</b></td><td>liga/desliga</td><td>Só reabre a janela com ganho ≥ min(MSS, buffer RX / 2).</td></tr></table></div>
+<p>Todos os parâmetros são aplicados em <b>↺ Reiniciar</b>. Um aviso aparece nos controles quando há alterações pendentes.</p>
+<h3 id="25-parâmetros-da-rede">2.5 Parâmetros da rede</h3>
+<div class="tbl"><table><tr><th>Parâmetro</th><th>Faixa</th><th>Significado</th></tr><tr><td><b>propagação</b></td><td>1 – 500 ms</td><td>Atraso de ida em cada sentido. RTT mínimo = tx(MSS) + 2·propagação + tx(ACK).</td></tr><tr><td><b>banda</b></td><td>64 kbps – 100 Mbps, ∞</td><td>Taxa do enlace (full-duplex). Define o tempo de serialização: 1.040 B a 1 Mbps = 8,32 ms.</td></tr><tr><td><b>perda de dados / ACKs</b></td><td>0 – 30%</td><td>Probabilidade independente de cada pacote se perder no meio físico.</td></tr><tr><td><b>semente</b></td><td>inteiro</td><td>Mesma semente + mesmos parâmetros = mesma execução (perdas e instantes de leitura reprodutíveis).</td></tr></table></div>
+<h3 id="26-controles">2.6 Controles</h3>
+<div class="tbl"><table><tr><th>Controle</th><th>Ação</th></tr><tr><td><b>Iniciar ▶ / Pausar ⏸</b></td><td>Roda a animação na velocidade escolhida.</td></tr><tr><td><b>Próximo evento ⏭</b></td><td>Avança até o próximo evento (envio, chegada, ACK, <code>read()</code>, timer), ideal para ir passo a passo em sala de aula.</td></tr><tr><td><b>Executar até o fim ⏩</b></td><td>Calcula a transferência inteira de uma vez e mostra o estado final, os gráficos e o resumo no log.</td></tr><tr><td><b>↺ Reiniciar</b></td><td>Aplica os parâmetros e recomeça.</td></tr><tr><td><b>Descartar próximo segmento / ACK</b></td><td>"Arma" a perda do próximo pacote daquele tipo (o botão fica destacado até ser usado).</td></tr><tr><td><b>Clique num pacote</b></td><td>Na animação da pilha, clicar num pacote que está no meio físico o <b>descarta</b> na hora. Passar o mouse mostra seq/ack/janela/SACK e os horários.</td></tr><tr><td><b>Pausar app receptora ⏸</b></td><td>Congela a app B: o buffer RX para de esvaziar e a janela fecha. É o jeito mais direto de provocar uma janela zero.</td></tr><tr><td><b>velocidade</b></td><td>0,002× a 5× o tempo real. O rótulo mostra quanto tempo real dura 1 s simulado.</td></tr></table></div>
+<h3 id="27-leitura-da-pilha-de-protocolos">2.7 Leitura da pilha de protocolos</h3>
+<p>Cada host tem as camadas <b>7 (Aplicação)</b>, <b>API de sockets</b>, <b>4 (Transporte)</b>, <b>3 (Rede)</b>, <b>2 (Enlace)</b> e <b>1 (Física)</b>, nessa ordem, de cima para baixo, <b>nos dois lados</b>.</p>
+<p><b>Camada 7:</b> barra do arquivo. Em A, o azul é o que já foi entregue ao TCP e o âmbar é o <code>write()</code> em andamento (bloqueado). Em B, o verde é o que a aplicação já leu. Embaixo aparece o estado da aplicação: bloqueada, próximo <code>read()</code> em X ms, pausada.</p>
+<p><b>API de sockets:</b> a seta <code>write()</code> desce em A e a seta <code>read()</code> sobe em B, com o resultado da última chamada.</p>
+<p><b>Camada 4: a fita de sequência.</b> É o coração da visualização. O eixo horizontal são <b>números de sequência</b> (bytes do arquivo). As fitas de A e de B usam <b>a mesma escala e a mesma origem</b>, então dá para comparar as duas visões do mesmo byte. A fita acompanha a transferência e mostra divisões verticais nas fronteiras dos segmentos.</p>
+<p>Remetente (A):</p>
+<div class="tbl"><table><tr><th>Cor</th><th>Bytes</th></tr><tr><td>verde claro</td><td>confirmados (já saíram do buffer TX)</td></tr><tr><td>âmbar</td><td>enviados, sem ACK (em voo)</td></tr><tr><td>roxo</td><td>SACKed: o receptor avisou que já tem</td></tr><tr><td>azul claro</td><td>no buffer e dentro da janela: <b>podem ser enviados</b></td></tr><tr><td>cinza</td><td>no buffer, mas <b>fora da janela</b>: aguardam a janela abrir</td></tr><tr><td>branco</td><td>ainda não escritos pela aplicação</td></tr><tr><td>hachurado</td><td>além do fim do arquivo</td></tr></table></div>
+<p>Receptor (B):</p>
+<div class="tbl"><table><tr><th>Cor</th><th>Bytes</th></tr><tr><td>verde claro</td><td>já lidos pela aplicação</td></tr><tr><td>azul</td><td>recebidos em ordem, <b>aguardando <code>read()</code></b></td></tr><tr><td>roxo</td><td>recebidos <b>fora de ordem</b> (guardados)</td></tr><tr><td>vermelho claro</td><td>faltando (buraco antes de um bloco fora de ordem)</td></tr><tr><td>branco</td><td>espaço livre anunciado (rwnd)</td></tr><tr><td>roxo hachurado</td><td>espaço livre <b>não anunciado</b> (Clark segurando a borda)</td></tr><tr><td>cinza</td><td>fora do buffer RX</td></tr></table></div>
+<ul><li><b>Colchete roxo acima da fita:</b> a janela. Em A é [SND.UNA, SND.UNA + SND.WND]; em B é [RCV.NXT, RCV.NXT + RCV.WND]. Com janela zero, vira um traço único.</li><li><b>Colchete cinza abaixo:</b> o buffer. Em A é [SND.UNA, SND.UNA + buffer TX]; em B é [último lido, último lido + buffer RX].</li><li><b>Triângulos:</b> ponteiros <code>SND.UNA</code>, <code>SND.NXT</code>, <code>UNA+WND</code>, "escrito" (A) e "lido", <code>RCV.NXT</code>, <code>NXT+WND</code> (B). Ponteiros coincidentes aparecem juntos (<code>SND.NXT=UNA+WND</code>).</li><li><b>Medidor no título:</b> ocupação do buffer em bytes.</li><li><b>Texto de estado:</b> variáveis, bytes em voo, RTO e quando expira, SRTT, persist timer, estado da recuperação, ACK atrasado pendente e destino do último segmento recebido (aceito, duplicado, fora de ordem, descartado por falta de espaço).</li></ul>
+<p><b>Camadas 3 a 1:</b> a camada 2 mostra a <b>fila de saída</b> da placa de rede (quadradinhos coloridos) e a camada 1 mostra a <b>serialização</b> do pacote atual (barra de progresso).</p>
+<p><b>Meio físico:</b> dois cabos, dados A → B embaixo e ACKs B → A em cima. Cada pacote é desenhado com <b>comprimento proporcional ao tempo de serialização</b>: com banda baixa os pacotes ficam longos e dá para ver quantos "cabem no cano", que é o BDP visto a olho nu. Logo depois da chegada, o pacote aparece <b>subindo</b> a pilha do destino; logo depois do envio, <b>descendo</b> a pilha da origem.</p>
+<p>Cores dos pacotes: <b>azul</b> = segmento novo · <b>vermelho</b> = retransmissão · <b>roxo</b> = sonda de janela zero ou ACK de atualização de janela / janela 0 · <b>verde</b> = ACK · <b>âmbar</b> = ACK duplicado · <b>✕</b> = perdido.</p>
+<h3 id="28-diagrama-escada">2.8 Diagrama escada</h3>
+<p>O clássico diagrama tempo × espaço: A à esquerda, B à direita, tempo crescendo para baixo. Cada seta é um pacote, e a inclinação é o atraso de ida (serialização + propagação).</p>
+<ul><li>Segmentos levam o rótulo <code>seq início:fim</code> ao lado de A; ACKs levam <code>ack N win W</code> ao lado de B (<code>+SACK</code> quando trazem blocos).</li><li>Pacotes perdidos aparecem tracejados e terminam num <b>✕</b>.</li><li><b>Marcadores</b> nas linhas de tempo: <code>write() bloqueado</code>, <code>rwnd = 0</code>, <code>sonda 1 B</code>, <code>janela reaberta</code>, <code>3 dupACK</code>, <code>TIMEOUT</code>, <code>read N</code>, <code>app pausada</code>, <code>FIM</code>.</li><li>A linha tracejada âmbar é o "agora".</li><li><b>Pausar rolagem / Seguir o tempo:</b> com a rolagem pausada, a roda do mouse (ou arrastar) navega pelo histórico. <b>zoom + / −</b> muda a escala de tempo.</li></ul>
+<h3 id="29-gráficos">2.9 Gráficos</h3>
+<p><b>Sequência × tempo (estilo tcptrace):</b></p>
+<div class="tbl"><table><tr><th>Elemento</th><th>Significado</th></tr><tr><td>Linha verde (degraus)</td><td><code>SND.UNA</code>: o ACK cumulativo visto pelo remetente</td></tr><tr><td>Linha roxa tracejada</td><td><code>SND.UNA + SND.WND</code>: o limite da janela</td></tr><tr><td>Linha cinza pontilhada</td><td>Bytes já lidos pela app B</td></tr><tr><td>Pontos azuis</td><td>Segmentos novos (byte final de cada um)</td></tr><tr><td>Triângulos vermelhos</td><td>Retransmissões</td></tr><tr><td>Quadrados roxos</td><td>Sondas de janela zero / override do SWS</td></tr><tr><td>✕ vermelho</td><td>Segmentos perdidos</td></tr></table></div>
+<p>A <b>distância vertical entre a linha verde e a roxa é a janela</b>. Os pontos azuis encostam na linha roxa quando o remetente está limitado pela janela; quando a linha roxa fica horizontal, a janela está fechada (rwnd não cresce). A inclinação média da linha verde é a vazão.</p>
+<p><b>Janela e buffers × tempo:</b> rwnd vista pelo remetente, bytes em voo e ocupação dos buffers TX e RX. Mostra o buffer RX enchendo enquanto a rwnd cai na mesma proporção.</p>
+<h3 id="210-painel-de-análise">2.10 Painel de análise</h3>
+<p>Calcula, a partir dos parâmetros, os quatro limites de vazão e destaca o menor, que é o <b>gargalo</b>:</p>
+<div class="tbl"><table><tr><th>Limite</th><th>Fórmula</th></tr><tr><td>Enlace (banda útil)</td><td>banda × MSS / (MSS + 40)</td></tr><tr><td>Janela ÷ RTT</td><td>min(buffer TX, buffer RX) / RTT₀</td></tr><tr><td>App A (produção)</td><td>write ÷ intervalo (∞ se o intervalo for 0)</td></tr><tr><td>App B (consumo)</td><td>read ÷ intervalo (∞ no modo imediato)</td></tr></table></div>
+<p>Também mostra RTT₀, BDP, W/BDP, a utilização máxima pela janela, o U do stop-and-wait e a eficiência dos cabeçalhos. Ao terminar, compara a vazão <b>medida</b> com o limite teórico.</p>
+<h3 id="211-métricas-e-log">2.11 Métricas e log</h3>
+<div class="tbl"><table><tr><th>Métrica</th><th>Descrição</th></tr><tr><td>tempo simulado</td><td>Relógio da simulação; "concluído em" quando a app B leu tudo</td></tr><tr><td>rwnd (SND.WND)</td><td>Janela que A está respeitando; "JANELA ZERO" quando 0</td></tr><tr><td>bytes em voo</td><td>SND.NXT − SND.UNA</td></tr><tr><td>janela utilizável</td><td>SND.UNA + SND.WND − SND.NXT</td></tr><tr><td>SRTT · RTO</td><td>RTT suavizado e timer de retransmissão atual</td></tr><tr><td>buffer TX / RX</td><td>Ocupação e % (indica <code>write</code> bloqueado / app pausada)</td></tr><tr><td>vazão útil</td><td>Bytes lidos pela app B ÷ tempo, e % do tempo em que o enlace A→B esteve transmitindo</td></tr><tr><td>segmentos · tam. médio</td><td>Total de segmentos de dados, tamanho médio e ACKs. É <b>o</b> indicador da SWS.</td></tr><tr><td>retransmissões</td><td>E perdas (segmentos/ACKs), timeouts e sondas</td></tr></table></div>
+<p>O <b>log</b> registra cada evento com o instante em ms. Cores: azul = envio · verde = ACK · âmbar = ACK duplicado / fora de ordem · vermelho = retransmissão, perda, timeout · roxo = janela (zero, atualização, sonda, persist) · preto = aplicação. A caixa <b>"mostrar cada segmento e ACK"</b> esconde o tráfego rotineiro e deixa só os eventos importantes.</p>
+<h3 id="212-links-diretos-para-experimentos">2.12 Links diretos para experimentos</h3>
+<p>O simulador aceita parâmetros depois de <code>#</code> na URL. Isso permite abrir um experimento já configurado e até já avançado no tempo:</p>
+<pre><code>sliding-window-simulator.html#perfil=sws&amp;clark=1&amp;nagle=1
+sliding-window-simulator.html#perfil=tkn&amp;t=900              (avança até 900 ms, pausado)
+sliding-window-simulator.html#perfil=loss&amp;retx=sack&amp;ooo=buffer&amp;fim</code></pre>
+<p><code>perfil</code> é obrigatório (<code>tkn</code>, <code>stopwait</code>, <code>pipeline</code>, <code>zerowin</code>, <code>sws</code>, <code>nagle</code>, <code>loss</code>). Qualquer parâmetro pode ser sobrescrito pelo nome: <code>file</code>, <code>wsize</code>, <code>wint</code>, <code>rsize</code>, <code>rmode</code> (<code>immediate</code>/<code>fixed</code>/<code>random</code>), <code>rint</code>, <code>mss</code>, <code>sb</code>, <code>rb</code>, <code>delack</code>, <code>retx</code> (<code>gbn</code>/<code>newreno</code>/<code>sack</code>), <code>ooo</code> (<code>buffer</code>/<code>discard</code>), <code>minRto</code>, <code>fastRetx</code>, <code>nagle</code>, <code>clark</code> (0/1), <code>prop</code>, <code>bw</code> (bit/s ou <code>inf</code>), <code>lossData</code>, <code>lossAck</code> (fração, ex.: 0.05), <code>seed</code>. Depois, <code>t=&lt;ms&gt;</code> avança até esse instante e <code>fim</code> executa até o fim. Valores que não estão nos presets dos controles são arredondados para o preset mais próximo.</p>
+<h3 id="213-simplificações-do-modelo">2.13 Simplificações do modelo</h3>
+<ul><li><b>Sem controle de congestionamento:</b> cwnd = ∞. Após um timeout, o Go-Back-N reenvia a janela inteira de uma vez (um TCP real recomeçaria com cwnd = 1).</li><li><b>Conexão já estabelecida:</b> sem handshake e sem FIN. Números de sequência relativos (ISN = 0) e rwnd inicial = buffer RX.</li><li><b>Enlace:</b> full-duplex, uma fila FIFO sem limite por sentido, perdas independentes (Bernoulli), sem reordenação nem corrupção. Cabeçalhos fixos de 40 B (sem opções).</li><li><b>ACK atrasado:</b> conta segmentos de qualquer tamanho para a regra "a cada 2".</li><li><b>Atualização de janela:</b> depois de um <code>read()</code>, B envia um ACK espontâneo se a janela era &lt; MSS ou se dobrou (aproxima <code>tcp_cleanup_rbuf</code> do Linux).</li><li><b>Leitura "imediata":</b> a app consome os dados antes de o ACK ser montado, então o ACK já anuncia o buffer vazio.</li><li><b>Persist:</b> sonda de 1 byte de dado novo, intervalo-base = RTO, recuo ×2 até 64×. O mesmo timer serve de <i>override</i> do Nagle/SWS.</li><li><b>SACK:</b> até 4 blocos por ACK, sem D-SACK. Placar zerado após timeout. Recuperação simplificada em relação à RFC 6675 (sem <i>pipe</i>, já que não há cwnd).</li><li><b>Window Scale</b> não é negociado. Buffers acima de 65.535 B funcionam como se a escala estivesse ativa.</li></ul>
+</section><section id="3-experimentos-sugeridos">
+<h2><span class="num">PARTE 3</span>Experimentos sugeridos</h2>
+<p>Todos os números abaixo foram obtidos no próprio simulador (botão <b>Executar até o fim</b>) com a semente 1, exceto quando indicado.</p>
+<section class="exp" id="experimento-1--o-ciclo-enche--esvazia-referência-tkn"><div class="exp-head"><h2><span class="num">EXPERIMENTO 01</span>O ciclo enche / esvazia (Referência TKN)</h2><a class="open" href="sliding-window-simulator.html#perfil=tkn&amp;rmode=fixed&amp;rint=100" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Perfil <b>Referência TKN</b> (padrão). Rode com a velocidade padrão e observe:</p>
+<ol><li>A app A escreve 2 KB por vez e o buffer TX (4 KB) enche logo: <b><code>write()</code> bloqueado</b> (marcador em A no diagrama escada).</li><li>Os 4 segmentos chegam a B, mas a app B só lê em instantes aleatórios. A <b>rwnd anunciada cai</b> 3.000 → 2.000 → 1.000 → <b>0</b>.</li><li>Com janela zero e nada em voo, A arma o <b>persist timer</b> e manda uma <b>sonda de 1 byte</b>. B responde <code>win 0</code>.</li><li>A cada <code>read()</code> de 2 KB, B envia uma <b>atualização de janela</b> (ACK roxo) e A retoma.</li></ol>
+<p>Resultado (semente 1): <b>2,83 s</b> para 24 KB, <b>12 atualizações de janela</b>, <b>2 sondas</b>, rwnd = 0 durante <b>1,31 s</b> e <code>write()</code> bloqueado durante <b>1,65 s</b>. O painel de análise aponta a <b>aplicação receptora</b> como gargalo (80 kbps teóricos).</p>
+<p><b>Variação A — a vazão segue o leitor.</b> Mude <i>app B · quando lê</i> para <b>Intervalo fixo</b> e varie o intervalo (<a class="pl" href="sliding-window-simulator.html#perfil=tkn&amp;rmode=fixed&amp;rint=100" target="_blank" rel="noopener" title="Abrir no simulador"><code>#perfil=tkn&amp;rmode=fixed&amp;rint=100</code></a>):</p>
+<div class="tbl"><table><tr><th>intervalo do read()</th><th>consumo da app B</th><th>tempo total</th><th>vazão medida</th></tr><tr><td>800 ms</td><td>2,5 KB/s</td><td>9,60 s</td><td>2,5 KB/s</td></tr><tr><td>400 ms</td><td>5 KB/s</td><td>4,80 s</td><td>5 KB/s</td></tr><tr><td>200 ms</td><td>10 KB/s</td><td>2,40 s</td><td>10 KB/s</td></tr><tr><td>100 ms</td><td>20 KB/s</td><td>1,20 s</td><td>20 KB/s</td></tr><tr><td>50 ms</td><td>40 KB/s</td><td>0,90 s</td><td>26,7 KB/s</td></tr><tr><td>25 ms</td><td>80 KB/s</td><td>0,73 s</td><td>33,1 KB/s</td></tr></table></div>
+<p>Até 100 ms, a vazão é <b>exatamente</b> a taxa de leitura da aplicação. É o controle de fluxo em ação: a rede (10 Mbps) poderia muito mais. Abaixo de 50 ms, o gargalo passa a ser a <b>janela</b>: 4.000 B / RTT₀ (120,9 ms) ≈ 33 KB/s.</p>
+<p><b>Variação B — buffer maior não acelera um leitor lento.</b> No perfil original (leitura aleatória), aumente o buffer RX de 4 KB para 24 KB: o tempo continua <b>2,83 s</b>, mas o tempo em janela zero cai de 1,31 s para <b>0</b> e as sondas somem. Um buffer maior só <b>absorve</b> a diferença de ritmo; ele não muda a taxa média da aplicação.</p>
+<p><b>Pergunta:</b> quem bloqueia a app A, a rede ou a app B? Siga a cadeia: <code>read()</code> lento → buffer RX cheio → rwnd = 0 → nenhum ACK novo → buffer TX não esvazia → <code>write()</code> bloqueia.</p>
+</div></section>
+<section class="exp" id="experimento-2--stop-and-wait--pipeline-w-contra-o-bdp"><div class="exp-head"><h2><span class="num">EXPERIMENTO 02</span>Stop-and-Wait × pipeline: W contra o BDP</h2><a class="open" href="sliding-window-simulator.html#perfil=pipeline&amp;sb=4000&amp;rb=4000" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Perfil <b>Stop-and-Wait</b> (buffer TX = 1 MSS, 1 Mbps, 20 ms). No diagrama escada, há um único segmento por vez, e no meio físico o cano fica quase vazio.</p>
+<p>Resultado: <b>466 ms</b> para 10 KB, enlace ocupado <b>18%</b> do tempo. A teoria (§1.1) dá 17%.</p>
+<p>Agora troque para <b>Pipeline</b> e varie os dois buffers juntos (<a class="pl" href="sliding-window-simulator.html#perfil=pipeline&amp;sb=4000&amp;rb=4000" target="_blank" rel="noopener" title="Abrir no simulador"><code>#perfil=pipeline&amp;sb=4000&amp;rb=4000</code></a>). Rede fixa: RTT₀ = 48,64 ms, <b>BDP = 6.080 B</b>.</p>
+<div class="tbl"><table><tr><th>W = min(TX, RX)</th><th>W / BDP</th><th>tempo (40 KB)</th><th>enlace ocupado</th></tr><tr><td>1.000 B</td><td>0,16</td><td>1,93 s</td><td>17%</td></tr><tr><td>2.000 B</td><td>0,33</td><td>0,96 s</td><td>35%</td></tr><tr><td>3.000 B</td><td>0,49</td><td>0,66 s</td><td>50%</td></tr><tr><td>4.000 B</td><td>0,66</td><td>0,49 s</td><td>68%</td></tr><tr><td>5.000 B</td><td>0,82</td><td>0,40 s</td><td>83%</td></tr><tr><td>6.000 B</td><td>0,99</td><td>0,35 s</td><td>94%</td></tr><tr><td>8.000 B</td><td>1,32</td><td>0,35 s</td><td>94%</td></tr><tr><td>16.000 B</td><td>2,63</td><td>0,35 s</td><td>94%</td></tr></table></div>
+<p>A utilização cresce <b>linearmente com W até o BDP</b> e satura. A partir daí, aumentar o buffer não muda nada. (Os 94% não chegam a 100% por causa do primeiro RTT, em que o cano ainda está enchendo.)</p>
+<p><b>Assimetria:</b> <code>sb=2000&amp;rb=16000</code> e <code>sb=16000&amp;rb=2000</code> dão o <b>mesmo</b> tempo (0,96 s). A janela é limitada pelo <b>menor</b> dos dois buffers. Na versão com RX pequeno, a rwnd fica presa em 2.000 B. Na versão com TX pequeno, a rwnd é de 16 KB, mas o <code>write()</code> bloqueia e nunca há mais de 2.000 B em voo.</p>
+</div></section>
+<section class="exp" id="experimento-3--a-lei-w--rtt"><div class="exp-head"><h2><span class="num">EXPERIMENTO 03</span>A lei W / RTT</h2><a class="open" href="sliding-window-simulator.html#perfil=pipeline&amp;prop=100" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Perfil <b>Pipeline</b> (W = 8 KB) e só a propagação variando (<a class="pl" href="sliding-window-simulator.html#perfil=pipeline&amp;prop=100" target="_blank" rel="noopener" title="Abrir no simulador"><code>#perfil=pipeline&amp;prop=100</code></a>):</p>
+<div class="tbl"><table><tr><th>propagação</th><th>RTT₀</th><th>W / RTT₀</th><th>tempo (40 KB)</th><th>enlace ocupado</th></tr><tr><td>5 ms</td><td>18,6 ms</td><td>3,4 Mbps</td><td>0,34 s</td><td>99%</td></tr><tr><td>20 ms</td><td>48,6 ms</td><td>1,3 Mbps</td><td>0,35 s</td><td>94%</td></tr><tr><td>50 ms</td><td>108,6 ms</td><td>589 kbps</td><td>0,55 s</td><td>60%</td></tr><tr><td>100 ms</td><td>208,6 ms</td><td>307 kbps</td><td>1,00 s</td><td>33%</td></tr><tr><td>200 ms</td><td>408,6 ms</td><td>157 kbps</td><td>1,90 s</td><td>18%</td></tr></table></div>
+<p>Com janela fixa, a vazão cai na proporção inversa do RTT, mesmo com a banda sobrando. É o motivo da Window Scale (§1.10) e do autotuning de buffers: num caminho intercontinental, 64 KB de janela não enchem nem um enlace doméstico.</p>
+</div></section>
+<section class="exp" id="experimento-4--janela-zero-persist-timer-e-a-atualização-perdida"><div class="exp-head"><h2><span class="num">EXPERIMENTO 04</span>Janela zero, persist timer e a atualização perdida</h2><a class="open" href="sliding-window-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Perfil <b>Janela zero</b> (buffer RX 3 KB, app B lê 1 KB a cada 1,5 s).</p>
+<ol><li>Em ≈ 80 ms, A recebe <code>win 0</code>. Sem nada em voo, ele arma o persist timer com RTO ≈ 281 ms.</li><li>As sondas saem em <b>363 ms</b> e <b>925 ms</b> (o intervalo dobra: 281 → 562 → 1.123 ms). B descarta cada byte de sonda e responde <code>win 0</code>.</li><li>Em 1,5 s, a app B lê 1 KB e B manda <b>atualização de janela</b> <code>win 1000</code>. A envia 1 segmento e a janela volta a 0.</li></ol>
+<p>Resultado: <b>18,0 s</b> para 12 KB (= 12 leituras × 1,5 s), <b>18 sondas</b>, rwnd = 0 durante <b>14,2 s</b>.</p>
+<p><b>Perca a atualização.</b> Pause pouco antes de 1,5 s, clique em <b>Descartar próximo ACK</b> e continue. A atualização <code>win 1000</code> some no meio físico. Sem o persist timer, a conexão travaria: A esperando a janela, B esperando dados. Com ele, a próxima sonda (2,05 s) é <b>aceita</b> (havia espaço), o ACK traz <code>win 999</code> e a transferência continua, 550 ms depois.</p>
+<p><b>Pause a app.</b> Clique em <b>Pausar app receptora</b> em 1 s e retome 30 s depois. As sondas saem em ≈ 2,0 · 4,3 · 8,8 · 17,8 s: o intervalo dobra a cada uma, até o teto (64 × RTO). Esse <b>recuo exponencial</b> evita que um receptor parado seja bombardeado.</p>
+<p><b>Pergunta:</b> por que o ACK de atualização de janela não é retransmitido como os dados?</p>
+</div></section>
+<section class="exp" id="experimento-5--silly-window-syndrome"><div class="exp-head"><h2><span class="num">EXPERIMENTO 05</span>Silly Window Syndrome</h2><a class="open" href="sliding-window-simulator.html#perfil=sws&amp;clark=1" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Perfil <b>Silly Window</b> (app B lê 100 B a cada 20 ms, buffer RX 2 KB). Rode e olhe a fita de A: ela se enche de <b>segmentos finíssimos</b>. Depois repita ligando os mecanismos (<a class="pl" href="sliding-window-simulator.html#perfil=sws&amp;clark=1" target="_blank" rel="noopener" title="Abrir no simulador"><code>#perfil=sws&amp;clark=1</code></a>, <a class="pl" href="sliding-window-simulator.html#perfil=sws&amp;nagle=1" target="_blank" rel="noopener" title="Abrir no simulador"><code>#perfil=sws&amp;nagle=1</code></a>, <a class="pl" href="sliding-window-simulator.html#perfil=sws&amp;clark=1&amp;nagle=1" target="_blank" rel="noopener" title="Abrir no simulador"><code>#perfil=sws&amp;clark=1&amp;nagle=1</code></a>):</p>
+<div class="tbl"><table><tr><th>Clark (receptor)</th><th>Nagle + SWS (remetente)</th><th>segmentos</th><th>tamanho médio</th><th>ACKs</th><th>atualizações de janela</th><th>cabeçalhos / dados</th><th>tempo</th></tr><tr><td>—</td><td>—</td><td><b>82</b></td><td><b>122 B</b></td><td><b>173</b></td><td>91</td><td><b>102%</b></td><td>2,02 s</td></tr><tr><td>✔</td><td>—</td><td>10</td><td>1.000 B</td><td>20</td><td>10</td><td>12%</td><td>2,02 s</td></tr><tr><td>—</td><td>✔</td><td>10</td><td>1.000 B</td><td>77</td><td>67</td><td>35%</td><td>2,02 s</td></tr><tr><td>✔</td><td>✔</td><td>10</td><td>1.000 B</td><td>20</td><td>10</td><td>12%</td><td>2,02 s</td></tr></table></div>
+<p>Observações:</p>
+<ul><li>O <b>tempo é o mesmo</b> nos quatro casos: quem limita é a aplicação (100 B / 20 ms = 5 KB/s). A SWS não deixa a transferência mais lenta; ela <b>desperdiça a rede</b>. Sem proteção, foram enviados mais bytes de cabeçalho que de dados.</li><li><b>Só Nagle:</b> os segmentos ficam cheios, mas B continua mandando uma atualização de janela a cada <code>read()</code> (67 ACKs só para isso).</li><li><b>Só Clark:</b> B para de anunciar janelas pequenas e o remetente, sem nada para usar, também para de mandar segmentos pequenos. Na fita de B aparece a região <b>roxa hachurada</b>: espaço livre que o receptor está segurando de propósito.</li></ul>
+</div></section>
+<section class="exp" id="experimento-6--nagle--ack-atrasado"><div class="exp-head"><h2><span class="num">EXPERIMENTO 06</span>Nagle × ACK atrasado</h2><a class="open" href="sliding-window-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Perfil <b>Nagle × ACK atrasado</b> (app A escreve 100 B a cada 40 ms, como alguém digitando; 5 ms de propagação).</p>
+<div class="tbl"><table><tr><th>Nagle</th><th>ACK atrasado</th><th>segmentos</th><th>tamanho médio</th><th>tempo (2 KB)</th></tr><tr><td>✔</td><td>200 ms</td><td><b>5</b></td><td>400 B</td><td><b>847 ms</b></td></tr><tr><td>✔</td><td>40 ms</td><td>17</td><td>118 B</td><td>808 ms</td></tr><tr><td>✔</td><td>desligado</td><td>20</td><td>100 B</td><td>765 ms</td></tr><tr><td>—</td><td>200 ms</td><td>20</td><td>100 B</td><td>765 ms</td></tr></table></div>
+<p>No diagrama escada, com os dois ligados: A envia 100 B, B <b>segura o ACK</b> por 200 ms esperando um 2º segmento, e A <b>segura os próximos 100 B</b> esperando o ACK. Cada "tecla" pode esperar até ~200 ms para sair.</p>
+<ul><li>O Nagle só agrupa quando o ACK demora <b>mais</b> que o intervalo entre <code>write()</code>s. Com o ACK atrasado desligado, o ACK volta em ~10 ms (&lt; 40 ms) e o Nagle nunca segura nada.</li><li>Para aplicações interativas (SSH, jogos, RPC), a solução é desligar o Nagle com <b><code>TCP_NODELAY</code></b>. Para transferências em bloco, o Nagle quase não interfere, porque os segmentos já são cheios.</li></ul>
+</div></section>
+<section class="exp" id="experimento-7--perdas-go-back-n--newreno--sack"><div class="exp-head"><h2><span class="num">EXPERIMENTO 07</span>Perdas: Go-Back-N × NewReno × SACK</h2><a class="open" href="sliding-window-simulator.html#perfil=loss&amp;retx=sack&amp;ooo=buffer" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Perfil <b>Perdas: GBN × SACK</b> (5% de perda, janela de 8 KB ≈ 1,3 BDP). Rode primeiro em <b>Go-Back-N</b> e observe no diagrama escada: depois da perda, B descarta os segmentos seguintes (ACKs duplicados âmbar) e A reenvia a <b>janela inteira</b> (setas vermelhas). Depois mude para <b>SACK + Armazena</b> (<a class="pl" href="sliding-window-simulator.html#perfil=loss&amp;retx=sack&amp;ooo=buffer" target="_blank" rel="noopener" title="Abrir no simulador"><code>#perfil=loss&amp;retx=sack&amp;ooo=buffer</code></a>): só o buraco é reenviado, e na fita de A os blocos já confirmados por SACK aparecem em roxo.</p>
+<p>Semente 1: Go-Back-N <b>500 ms, 16 retransmissões</b> · SACK <b>464 ms, 2 retransmissões</b>.</p>
+<p>Média de 30 sementes (40 KB, 1 Mbps, 20 ms):</p>
+<div class="tbl"><table><tr><th>perda</th><th>estratégia</th><th>tempo médio</th><th>retransmissões</th><th>timeouts</th></tr><tr><td>1%</td><td>Go-Back-N (descarta)</td><td>388 ms</td><td>3,6</td><td>0,00</td></tr><tr><td>1%</td><td>NewReno</td><td>380 ms</td><td>0,6</td><td>0,00</td></tr><tr><td>1%</td><td>SACK</td><td>377 ms</td><td>0,6</td><td>0,00</td></tr><tr><td>5%</td><td>Go-Back-N (descarta)</td><td>653 ms</td><td>16,6</td><td>0,57</td></tr><tr><td>5%</td><td>NewReno</td><td>520 ms</td><td>2,6</td><td>0,23</td></tr><tr><td>5%</td><td>SACK</td><td><b>483 ms</b></td><td>2,6</td><td>0,17</td></tr><tr><td>10%</td><td>Go-Back-N (descarta)</td><td>1.327 ms</td><td>32,1</td><td>1,83</td></tr><tr><td>10%</td><td>NewReno</td><td>845 ms</td><td>5,1</td><td>0,80</td></tr><tr><td>10%</td><td>SACK</td><td><b>710 ms</b></td><td>4,9</td><td>0,80</td></tr></table></div>
+<ul><li>O <b>Go-Back-N desperdiça</b> ~6× mais retransmissões. Com 10% de perda, ele também sofre mais timeouts: quando uma retransmissão se perde, B descarta tudo o que vem depois e só o RTO destrava.</li><li><b>NewReno × SACK:</b> mesmo número de retransmissões (só os buracos), mas o NewReno descobre <b>um buraco por RTT</b> (cada ACK parcial revela o próximo), e o SACK descobre todos de uma vez. A diferença cresce com a taxa de perda.</li><li>Combinação extra: Go-Back-N no remetente com <b>receptor que armazena</b> (<code>retx=gbn&amp;ooo=buffer</code>). As retransmissões continuam altas (o remetente não sabe o que B guardou), mas o ACK cumulativo "pula" o que já estava guardado.</li></ul>
+<div class="note"><p>Como aqui não há controle de congestionamento, reenviar uma janela de 8 KB custa só ~65 ms de enlace. Numa rede real, com cwnd, esse desperdício competiria com outros fluxos e ainda derrubaria a cwnd. A vantagem do SACK seria ainda maior.</p></div>
+</div></section>
+<section class="exp" id="experimento-8--ack-atrasado-metade-dos-acks-mesma-vazão"><div class="exp-head"><h2><span class="num">EXPERIMENTO 08</span>ACK atrasado: metade dos ACKs, mesma vazão</h2><a class="open" href="sliding-window-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Perfil <b>Pipeline</b> com <i>ACK atrasado</i> em desligado, 40 ms e 200 ms: <b>40 → 20 → 20 ACKs</b>, tempo idêntico (353 ms). Num fluxo contínuo, o 2º segmento sempre chega antes do timer e o atraso não custa nada.</p>
+<p>No perfil <b>Referência TKN</b> com ACK atrasado de 200 ms: <b>38 → 26 ACKs</b>, mesmo tempo. Já no Experimento 6 o mesmo mecanismo custava latência. O ACK atrasado é ótimo para fluxos em bloco e ruim para mensagens pequenas isoladas.</p>
+</div></section>
+<section class="exp" id="experimento-9--mss-e-cabeçalhos"><div class="exp-head"><h2><span class="num">EXPERIMENTO 09</span>MSS e cabeçalhos</h2><a class="open" href="sliding-window-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Perfil <b>Pipeline</b>, MSS = 500, 1.000 e 1.460 B: <b>80 / 40 / 30 segmentos</b>, sobrecarga de cabeçalhos de <b>16% / 8% / 6%</b>, tempo de 366 / 353 / 350 ms. Com MSS = 1.460, alguns segmentos saem menores: o buffer de 8.000 B não é múltiplo de 1.460, e a janela utilizável sobra em pedaços.</p>
+<p>Vá ao extremo com <b>MSS = 100</b>. Compare a eficiência máxima no painel de análise (100 / 140 = 71%) com a medida.</p>
+</div></section>
+<section class="exp" id="experimento-10--laboratório-livre-perdas-sob-o-seu-controle"><div class="exp-head"><h2><span class="num">EXPERIMENTO 10</span>Laboratório livre: perdas sob o seu controle</h2><a class="open" href="sliding-window-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Perfil <b>Referência TKN</b>, velocidade baixa (0,02×). Com 4 segmentos em voo no meio físico, <b>clique no primeiro</b> para descartá-lo:</p>
+<ol><li>Os 3 seguintes chegam fora de ordem. B guarda os 3 (fita de B: buraco vermelho + blocos roxos) e responde com <b>3 ACKs duplicados</b> com SACK.</li><li>A faz <b>Fast Retransmit</b> (seta vermelha) e o ACK seguinte <b>pula</b> os 4 segmentos de uma vez.</li></ol>
+<p>Agora repita descartando <b>dois</b> segmentos (o 1º e o 3º) em NewReno e em SACK, e compare quantos RTTs cada um leva para se recuperar. Por fim, mude <i>Fora de ordem</i> para <b>Descarta</b> e veja o mesmo descarte virar um Go-Back-N.</p>
+<p><b>Desafio:</b> com Fast Retransmit <b>desligado</b>, quanto tempo leva para recuperar a mesma perda? (Dica: compare com o RTO mostrado na camada de transporte de A.)</p>
+</div></section>
+</section><section id="4-referências">
+<h2><span class="num">PARTE 4</span>Referências</h2>
+<ul><li><b>RFC 9293</b> — Transmission Control Protocol (Eddy, 2022) — §3.8.6 (gerência de janela, sondas de janela zero, SWS, ACK atrasado)</li><li><b>RFC 793</b> — Transmission Control Protocol (Postel, 1981) — obsoleta pela RFC 9293</li><li><b>RFC 813</b> — Window and Acknowledgement Strategy in TCP (Clark, 1982) — Silly Window Syndrome</li><li><b>RFC 896</b> — Congestion Control in IP/TCP Internetworks (Nagle, 1984) — algoritmo de Nagle</li><li><b>RFC 1122</b> — Requirements for Internet Hosts (Braden, 1989) — §4.2.2.17 (sondas), §4.2.3.2 (ACK atrasado), §4.2.3.3–4 (SWS)</li><li><b>RFC 2018</b> — TCP Selective Acknowledgment Options (Mathis, Mahdavi, Floyd, Romanow, 1996)</li><li><b>RFC 5681</b> — TCP Congestion Control (2009) — §4.2 (geração de ACKs), Fast Retransmit</li><li><b>RFC 6298</b> — Computing TCP's Retransmission Timer (Paxson, Allman, Chu, Sargent, 2011)</li><li><b>RFC 6582</b> — The NewReno Modification to TCP's Fast Recovery Algorithm (2012)</li><li><b>RFC 6675</b> — A Conservative Loss Recovery Algorithm Based on SACK (2012)</li><li><b>RFC 7323</b> — TCP Extensions for High Performance (2014) — Window Scale</li><li><b>Kurose &amp; Ross</b> — Computer Networking: A Top-Down Approach, 8ª ed. — §3.4 (rdt, Go-Back-N, Selective Repeat), §3.5.5 (controle de fluxo)</li><li><b>Tanenbaum &amp; Wetherall</b> — Computer Networks, 5ª ed. — §3.4 (protocolos de janela deslizante), §6.5.8 (janela deslizante no TCP)</li><li><b>Stevens &amp; Fall</b> — TCP/IP Illustrated, Vol. 1, 2ª ed. — Cap. 15 (fluxo de dados e gerência de janela)</li><li><b>Linux Kernel</b> — <code>net/ipv4/tcp_output.c</code> (<code>__tcp_select_window</code>, <code>tcp_write_wakeup</code>), <code>tcp.c</code> (<code>tcp_cleanup_rbuf</code>), <code>tcp_input.c</code> (<code>__tcp_ack_snd_check</code>), <code>tcp_timer.c</code> (<code>tcp_probe_timer</code>)</li><li><b>TU Berlin / TKN</b> — animação de controle de fluxo: https://www.tkn.tu-berlin.de/teaching/rn/animations/flow/</li></ul>
+<p><i>Simulador gerado com Claude · uso educacional</i></p>
+</section>
+<footer>Documentação do simulador "TCP · Janela deslizante e controle de fluxo" · versão 1.0.0 · © 2026 Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> · parte do <a href="../../">Bits&amp;Bytes · B&amp;BLab</a>.</footer>
+</article>
+</main>
+</div>
+</body>
+</html>

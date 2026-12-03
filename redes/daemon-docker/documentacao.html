@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Documentação · Simulador Daemon × Container — o mesmo serviço, duas formas, numa VM na nuvem</title>
+<meta name="author" content="Fábio Henrique Cabrini">
+<meta name="version" content="1.0.0">
+<meta name="license" content="CC BY-NC-ND 4.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: sumário fixo à esquerda em telas largas; texto em coluna de ~70 caracteres; cada experimento é um bloco com código e passos. */
+:root {
+  --bg: #f4f6f8; --paper: #ffffff; --ink: #17202b; --muted: #5a6573; --line: #d6dce3;
+  --hi: #1f6fe0; --act: #c9840c; --act-bg: #fff3d6; --code-bg: #f1f4f7; --ok: #18794e; --warn-bg: #fdecea; --warn: #b42318;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0e1318; --paper: #151c24; --ink: #e5eaf0; --muted: #96a2b0; --line: #2a3541;
+    --hi: #5aa2ff; --act: #f0b03a; --act-bg: #3a2b0e; --code-bg: #10161d; --ok: #4cc38a; --warn-bg: #3b1a17; --warn: #ff8a7f; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #0e1318; --paper: #151c24; --ink: #e5eaf0; --muted: #96a2b0; --line: #2a3541;
+  --hi: #5aa2ff; --act: #f0b03a; --act-bg: #3a2b0e; --code-bg: #10161d; --ok: #4cc38a; --warn-bg: #3b1a17; --warn: #ff8a7f; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.62 var(--f-body); }
+a { color: var(--hi); }
+.wrap { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 32px; max-width: 1180px; margin: 0 auto;
+  padding-block: 28px 60px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+nav.toc { position: sticky; top: 20px; align-self: start; font-size: 14px; max-height: calc(100vh - 40px); overflow: auto; }
+nav.toc b { font: 600 11px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: block; margin: 0 0 8px; }
+nav.toc ol { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 3px; }
+nav.toc a { color: var(--ink); text-decoration: none; display: block; padding: 2px 8px; border-radius: 4px; }
+nav.toc a:hover { background: var(--paper); color: var(--hi); }
+nav.toc .n { font-family: var(--f-mono); color: var(--muted); font-size: 12px; margin-right: 6px; }
+main { min-width: 0; }
+@media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr); } nav.toc { position: static; max-height: none; } }
+article { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 34px clamp(18px, 5vw, 56px) 44px; }
+.cover { border-bottom: 1px solid var(--line); padding-bottom: 26px; margin-bottom: 8px; }
+.eyebrow { font: 600 12px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--act); }
+h1 { font: 700 clamp(30px, 5vw, 46px)/1.08 var(--f-display); letter-spacing: -0.02em; margin: 10px 0 14px; text-wrap: balance; }
+.lead { font-size: 18.5px; color: var(--muted); max-width: 62ch; margin: 0; }
+.cover .meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; font: 13px var(--f-mono); color: var(--muted); }
+.cover .go { display: inline-block; margin-top: 20px; background: var(--ink); color: var(--paper); text-decoration: none; padding: 10px 16px; border-radius: 6px; font-weight: 600; }
+h2 { font: 700 27px/1.2 var(--f-display); margin: 52px 0 12px; letter-spacing: -0.01em; text-wrap: balance; scroll-margin-top: 16px; }
+h2 .num { font: 600 14px var(--f-mono); color: var(--act); display: block; letter-spacing: .06em; margin-bottom: 4px; }
+h3 { font: 600 18px/1.3 var(--f-display); margin: 26px 0 8px; }
+p, li { max-width: 70ch; }
+.mono, code { font-family: var(--f-mono); font-size: .9em; }
+p code, li code, td code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; font: 13.5px/1.55 var(--f-mono); margin: 12px 0; }
+pre code { background: none; padding: 0; font-size: inherit; }
+pre .cm { color: var(--muted); }
+pre .lb { color: var(--act); font-weight: 600; }
+pre .mn { color: var(--hi); font-weight: 600; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; margin: 12px 0; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 600 11.5px var(--f-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.tbl { overflow-x: auto; }
+td.c, th.c { text-align: center; }
+.mono-col td:nth-child(-n+3) { font-family: var(--f-mono); white-space: nowrap; }
+.note { border-left: 4px solid var(--act); background: var(--act-bg); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0; }
+.note.warn { border-color: var(--warn); background: var(--warn-bg); }
+.note p { margin: 4px 0; }
+.exp { border-top: 1px solid var(--line); margin-top: 52px; }
+.exp-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.exp-head h2 { margin-top: 32px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 12px; }
+.chip { font: 600 12px var(--f-mono); border: 1px solid var(--line); border-radius: 99px; padding: 2px 9px; color: var(--muted); }
+.chip.new { color: var(--hi); border-color: var(--hi); }
+.open { display: inline-flex; gap: 6px; align-items: center; font: 600 14px var(--f-body); text-decoration: none; border: 1px solid var(--hi); color: var(--hi); padding: 6px 12px; border-radius: 6px; white-space: nowrap; }
+.open:hover { background: var(--hi); color: var(--paper); }
+.goal { font-size: 17px; }
+.goal b { color: var(--act); font-family: var(--f-mono); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; margin-right: 6px; }
+ol.steps { padding-left: 22px; }
+ol.steps li { margin: 5px 0; }
+details { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; margin: 10px 0; }
+details summary { cursor: pointer; font-weight: 600; }
+details[open] summary { margin-bottom: 6px; }
+.q li { margin: 8px 0; }
+.challenge { border: 1px dashed var(--act); border-radius: 8px; padding: 12px 16px; margin: 14px 0; }
+.challenge b { font: 600 12px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--act); }
+.phases { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin: 14px 0; }
+.phases div { border: 1px solid var(--line); border-radius: 6px; padding: 8px 4px; text-align: center; font-size: 12px; line-height: 1.3; }
+.phases b { display: block; font: 700 16px var(--f-display); }
+.phases .a { background: var(--code-bg); } .phases .m { background: var(--act-bg); } .phases .x { background: var(--paper); }
+@media (max-width: 640px) { .phases { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.addr { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; font: 600 13px var(--f-mono); text-align: center; margin: 12px 0; max-width: 520px; }
+.addr span { padding: 6px 0; border-radius: 4px; }
+.addr .c { background: var(--act-bg); } .addr .r { background: var(--code-bg); border: 1px solid var(--line); } .addr .k { background: transparent; border: 1px solid var(--hi); color: var(--hi); }
+.addr small { grid-column: span 2; font: 11px var(--f-body); color: var(--muted); }
+.addr small.k4 { grid-column: span 4; }
+figure.tempo { margin: 18px 0; }
+.nw code { white-space: nowrap; }
+figure.tempo .sc { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; padding: 8px 6px 4px; background: var(--paper); }
+figure.tempo svg { display: block; width: 100%; min-width: 640px; height: auto; }
+figure.tempo figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.t-lbl { fill: var(--muted); font: 11px var(--f-mono); } .t-st { fill: var(--ink); font: 600 11px var(--f-mono); }
+.t-ins { fill: var(--hi); font: 600 11px var(--f-mono); } .t-hex { fill: var(--muted); font: 10px var(--f-mono); }
+.t-cap { fill: var(--ink); font: 10.5px var(--f-body); } .t-br { fill: none; stroke: var(--muted); stroke-width: 1; }
+.t-grid { stroke: var(--line); stroke-width: 1; } .t-a { fill: var(--code-bg); } .t-m { fill: var(--act-bg); }
+.t-hi { stroke: var(--hi); stroke-width: 2.4; } .t-lo { stroke: var(--muted); stroke-width: 1.5; opacity: .75; }
+.t-z { stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 4 3; } .t-edge { stroke: var(--muted); stroke-width: 1; }
+.t-b1 { stroke: var(--ink); stroke-width: 1.2; } .t-b2 { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; }
+.sw { display: inline-block; width: 22px; height: 0; vertical-align: middle; margin-right: 4px; border-top: 3px solid var(--hi); }
+.sw.lo { border-top: 2px solid var(--muted); } .sw.z { border-top: 2px dashed var(--warn); }
+@media print { figure.tempo { break-inside: avoid; } figure.tempo svg { min-width: 0; } }
+figure.blocos { margin: 18px 0; }
+figure.blocos .sc { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+figure.blocos svg { display: block; width: 100%; min-width: 680px; height: auto; }
+figure.blocos figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.bl-escuro { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bl-claro { display: none; } :root:not([data-theme="light"]) .bl-escuro { display: inline; } }
+:root[data-theme="dark"] .bl-claro { display: none; } :root[data-theme="dark"] .bl-escuro { display: inline; }
+.mk circle { fill: var(--act); stroke: var(--paper); stroke-width: 2.5; } .mk text { fill: #fff; font: 700 12px var(--f-body); }
+.nb { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 99px; background: var(--act); color: #fff; font: 700 12px var(--f-body); padding: 0 4px; }
+td .nb { margin-top: 1px; }
+.pins td:first-child { font-family: var(--f-mono); white-space: nowrap; }
+@media print { figure.blocos { break-inside: avoid; } figure.blocos svg { min-width: 0; } }
+footer { color: var(--muted); font-size: 13px; margin-top: 40px; border-top: 1px solid var(--line); padding-top: 16px; }
+@media print { nav.toc, .open, .cover .go { display: none; } .wrap { display: block; padding: 0; } article { border: 0; padding: 0; } details { break-inside: avoid; } .exp { break-before: page; } }
+
+/* acréscimos para documentação gerada de README */
+h4 { font: 600 16px/1.3 var(--f-display); margin: 20px 0 6px; }
+figure.capa { margin: 22px 0 6px; }
+figure.capa img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+.capa-leg { font-size: 14px; color: var(--muted); margin: 6px 0 0; }
+pre code { font: inherit; background: none; padding: 0; }
+a.pl { text-decoration: none; } a.pl code { color: var(--hi); border: 1px solid var(--hi); }
+a.pl:hover code { background: var(--hi); color: var(--paper); }
+.part-sub { list-style: none; padding: 0 0 0 14px; margin: 2px 0 6px; display: grid; gap: 1px; font-size: 13px; }
+.part-sub a { color: var(--muted); padding: 1px 8px; }
+.exp-body > p:first-child { margin-top: 4px; }
+.note > :first-child { margin-top: 0; } .note > :last-child { margin-bottom: 0; }
+li > ul, li > ol { margin: 4px 0; }
+</style>
+<style id="bb-css">
+.bb-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px max(16px,env(safe-area-inset-left,0px));background:#0f141b;color:#e6ebf1;
+  font:500 13px/1.3 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;position:relative;z-index:1000}
+.bb-bar a{color:inherit;text-decoration:none}.bb-home{font-weight:700;letter-spacing:.01em}.bb-home b{color:#f0b03a}
+.bb-sep,.bb-cat,.bb-ver{color:#9aa6b4}.bb-grow{flex:1}.bb-ver{font:12px ui-monospace,Menlo,Consolas,monospace}
+.bb-btn{border:1px solid #f0b03a;color:#f0b03a!important;padding:4px 11px;border-radius:6px;font-weight:600}
+.bb-btn:hover{background:#f0b03a;color:#0f141b!important}
+.bb-foot{text-align:center;font:12px/1.6 "IBM Plex Sans",system-ui,sans-serif;color:#7d8896;padding:18px 16px 30px}
+.bb-foot a{color:inherit}
+</style>
+</head>
+<body>
+<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores">Bits&amp;Bytes · B&amp;B<b>Lab</b></a><span class="bb-sep">/</span><span class="bb-cat">Redes de Computadores</span><span class="bb-grow"></span><span class="bb-ver">v1.0.0</span><a class="bb-btn" href="daemon-vs-docker-simulator.html">Abrir o simulador</a></nav>
+<div class="wrap">
+<nav class="toc" aria-label="Sumário">
+<b>Sumário</b><ol><li><a href="#1-teoria--daemons-containers-e-o-caminho-de-um-pacote">Teoria</a><ol class="part-sub"><li><a href="#11-as-camadas-de-uma-vm-na-nuvem">As camadas de uma VM na nuvem</a></li><li><a href="#12-o-serviço-como-daemon">O serviço como daemon</a></li><li><a href="#13-o-serviço-em-container">O serviço em container</a></li><li><a href="#14-daemon--container--vm">Daemon × container × VM</a></li><li><a href="#15-netfilter-os-ganchos-por-onde-o-pacote-passa">Netfilter: os ganchos por onde o pacote passa</a></li><li><a href="#16-o-caminho-até-o-daemon">O caminho até o daemon</a></li><li><a href="#17-o-caminho-até-o-container--p-dnat-bridge-e-veth">O caminho até o container: -p, DNAT, bridge e veth</a></li><li><a href="#18-a-volta-conntrack-desfaz-o-dnat">A volta: conntrack desfaz o DNAT</a></li><li><a href="#19-docker-proxy">docker-proxy</a></li><li><a href="#110-três-firewalls-security-group-ufw-e-docker-user">Três firewalls: Security Group, ufw e DOCKER-USER</a></li><li><a href="#111-timeout--connection-refused">Timeout × connection refused</a></li><li><a href="#112-quanto-custa-o-container">Quanto custa o container?</a></li></ol></li><li><a href="#2-guia-do-simulador">Guia do Simulador</a><ol class="part-sub"><li><a href="#21-visão-geral-da-interface">Visão geral da interface</a></li><li><a href="#22-perfis-cenários">Perfis (cenários)</a></li><li><a href="#23-controles">Controles</a></li><li><a href="#24-leitura-do-diagrama">Leitura do diagrama</a></li><li><a href="#25-painel-do-passo">Painel do passo</a></li><li><a href="#26-estado-atual-e-log">Estado atual e log</a></li><li><a href="#27-mesmo-comando-dois-pontos-de-vista">Mesmo comando, dois pontos de vista</a></li><li><a href="#28-tabela-de-camadas-e-referência">Tabela de camadas e referência</a></li><li><a href="#29-links-diretos-para-experimentos">Links diretos para experimentos</a></li><li><a href="#210-simplificações-do-modelo">Simplificações do modelo</a></li></ol></li></ol><b>Experimentos</b><ol><li><a href="#experimento-1--onde-os-caminhos-se-separam-padrão"><span class="n">01</span>Onde os caminhos se separam (padrão)</a></li><li><a href="#experimento-2--o-firewall-que-a-vm-não-vê"><span class="n">02</span>O firewall que a VM não vê</a></li><li><a href="#experimento-3--o-container-está-rodando-mas-ninguém-chega-nele"><span class="n">03</span>O container está rodando, mas ninguém chega nele</a></li><li><a href="#experimento-4--a-armadilha-do-ufw"><span class="n">04</span>A armadilha do ufw</a></li><li><a href="#experimento-5--dentro-e-fora-do-container"><span class="n">05</span>Dentro e fora do container</a></li><li><a href="#experimento-6--reproduzir-numa-vm-real"><span class="n">06</span>Reproduzir numa VM real</a></li></ol><b>Consulta</b><ol><li><a href="#4-referências">Referências</a></li></ol>
+</nav>
+<main>
+<article>
+<header class="cover">
+  <div class="eyebrow">Documentação · Redes de Computadores</div>
+  <h1>Simulador Daemon × Container — o mesmo serviço, duas formas, numa VM na nuvem</h1>
+  <p class="lead">Documento de referência teórica e guia de uso do simulador interativo <a href="daemon-vs-docker-simulator.html"><code>daemon-vs-docker-simulator.html</code></a>.</p>
+  <div class="meta"><span>Versão 1.0.0</span><span>Fábio Henrique Cabrini</span><span>Licença CC BY-NC-ND 4.0</span></div>
+  <a class="go" href="daemon-vs-docker-simulator.html">Abrir o simulador ▶</a>
+  <figure class="capa"><img src="daemon_vs_docker_divergencia.png" alt="Simulador no perfil Requisição normal, passo 10: os dois pacotes atravessaram juntos o hardware, o hypervisor, a vNIC e o PREROUTING; agora o do daemon (laranja) está na cadeia INPUT e o do container (azul), que sofreu DNAT para 172.17.0.2:80, está na cadeia FORWARD"></figure><p class="capa-leg"><i>Perfil <b>Requisição normal</b>, passo 10. Até a vNIC os dois caminhos são idênticos. No <b>PREROUTING</b> o pacote do container sofre <b>DNAT</b> (10.0.1.25:8080 → 172.17.0.2:80) e, por isso, o roteamento o manda para <b>FORWARD</b>. O do daemon segue para <b>INPUT</b>. É aqui que daemon e container se separam, dentro do <b>mesmo kernel</b>. Ver o <a href="#experimento-1--onde-os-caminhos-se-separam-padrão">Experimento 1</a>.</i></p>
+</header>
+<div class="note"><p><b>Por que os dois na mesma VM?</b> Com duas VMs, uma para cada forma, a comparação esconde o ponto principal: o container <b>não tem kernel próprio</b>. Com os dois lado a lado na mesma VM, o aluno vê que hardware, hypervisor, rede do provedor e kernel são <b>literalmente os mesmos</b>. A diferença está no que o kernel mostra a cada processo (namespaces), em quanto ele deixa cada um consumir (cgroups), em qual sistema de arquivos cada um enxerga como raiz (overlayfs) e em como o pacote é desviado até ele (DNAT, bridge, veth). O cenário também mostra que os dois nginx escutam na <b>porta 80 ao mesmo tempo</b>, sem conflito.</p></div>
+<section id="1-teoria--daemons-containers-e-o-caminho-de-um-pacote">
+<h2><span class="num">PARTE 1</span>Teoria — Daemons, containers e o caminho de um pacote</h2>
+<h3 id="11-as-camadas-de-uma-vm-na-nuvem">1.1 As camadas de uma VM na nuvem</h3>
+<p>Quando você contrata uma VM (EC2, Compute Engine, Azure VM, OCI…), recebe uma <b>fatia</b> de um servidor físico. Entre o cabo de rede e o seu processo existem várias camadas, e só as de cima são suas:</p>
+<pre><code>  ┌──────────────────────────────────────────────────────────┐
+  │ espaço de usuário da VM   systemd, sshd, nginx, dockerd… │  ← você
+  │ kernel da VM              TCP/IP, netfilter, namespaces  │  ← você
+  │ hardware virtual          vCPU, vNIC (ens5), disco       │
+  ├──────────────────────────────────────────────────────────┤
+  │ hypervisor + rede virtual KVM/Nitro, VPC, NAT 1:1, SG    │  ← provedor
+  │ hardware físico           CPUs, RAM, NIC 25 GbE, NVMe    │  ← provedor
+  └──────────────────────────────────────────────────────────┘</code></pre>
+<p>Dois detalhes que surpreendem os alunos:</p>
+<ul><li><b>A VM não tem o IP público.</b> Dentro dela, <code>ip addr</code> mostra só o IP privado (aqui, <code>10.0.1.25</code>). O IP público (<code>203.0.113.10</code>) existe na rede do provedor, que faz <b>NAT 1:1</b> nos dois sentidos.</li><li><b>O Security Group atua fora da VM.</b> Um pacote bloqueado por ele nunca chega à vNIC, então não aparece nem no <code>tcpdump</code> da VM.</li></ul>
+<h3 id="12-o-serviço-como-daemon">1.2 O serviço como daemon</h3>
+<p>Um <b>daemon</b> é um processo de longa duração, sem terminal, que atende requisições. No Linux moderno quem inicia, reinicia e registra os logs dos daemons é o <b>systemd</b>, a partir de um <i>unit file</i>:</p>
+<pre><code>sudo apt install nginx          # instala binário, libs e unit
+systemctl status nginx          # nginx.service, Main PID 812
+journalctl -u nginx             # logs</code></pre>
+<p>Características:</p>
+<ul><li>Usa <b>os arquivos e bibliotecas do host</b>: <code>/usr/sbin/nginx</code>, a <code>libssl.so.3</code> do Ubuntu, <code>/etc/nginx</code>, <code>/var/www/html</code>. Atualizar a libssl com <code>apt</code> muda a de todos os programas da VM.</li><li>Roda no <b>namespace de rede do host</b>: abre o socket diretamente em <code>0.0.0.0:80</code> e vê todas as interfaces.</li><li>Vê <b>todos os processos</b> e todo o sistema de arquivos que seu usuário pode ler.</li><li>Não tem limite de recursos, a não ser que o unit defina (<code>MemoryMax=</code>, <code>CPUQuota=</code>, em <code>systemd.resource-control</code>). O systemd usa cgroups para isso, os mesmos que o Docker usa.</li></ul>
+<h3 id="13-o-serviço-em-container">1.3 O serviço em container</h3>
+<p>Um <b>container</b> também é um processo do host. A diferença é que, ao criá-lo, o runtime (runc) pede ao kernel três coisas:</p>
+<div class="tbl"><table><tr><th>Recurso do kernel</th><th>O que dá ao processo</th><th>No simulador</th></tr><tr><td><b>Namespaces</b></td><td>Uma visão própria de: rede (<code>net</code>), PIDs (<code>pid</code>), montagens (<code>mnt</code>), hostname (<code>uts</code>), IPC (<code>ipc</code>), usuários (<code>user</code>)</td><td>eth0 172.17.0.2; nginx é o PID 1 lá dentro e o PID 23514 no host</td></tr><tr><td><b>cgroups v2</b></td><td>Limite e contabilidade de CPU, memória e I/O</td><td><code>--memory 256m</code> vira <code>memory.max = 268435456</code></td></tr><tr><td><b>overlayfs</b></td><td>Uma raiz feita de camadas: as da imagem (somente leitura) + uma gravável</td><td><code>debian:bookworm-slim</code> + nginx 1.27.3 + config + camada RW</td></tr></table></div>
+<p>A <b>imagem</b> é só o conjunto de arquivos de um espaço de usuário (aqui, um Debian mínimo com nginx). <b>Não há kernel na imagem.</b> Por isso, dentro do container, <code>uname -r</code> mostra o kernel da VM, e <code>/etc/os-release</code> mostra Debian, mesmo com a VM em Ubuntu.</p>
+<p>Quem cria tudo isso são processos do host, que por sua vez são serviços do systemd:</p>
+<pre><code>systemd ─┬─ containerd ── containerd-shim ── nginx (PID 23514; PID 1 no container)
+         └─ dockerd (recebe &quot;docker run&quot;, configura rede e iptables)</code></pre>
+<h3 id="14-daemon--container--vm">1.4 Daemon × container × VM</h3>
+<div class="tbl"><table><tr><th></th><th>Daemon (systemd)</th><th>Container (Docker)</th><th>VM</th></tr><tr><td>Kernel</td><td>o do host</td><td><b>o do host</b></td><td>próprio</td></tr><tr><td>Bibliotecas</td><td>as do host</td><td>as da imagem</td><td>as da VM</td></tr><tr><td>Rede</td><td>namespace do host</td><td>namespace próprio + veth</td><td>vNIC própria</td></tr><tr><td>Processos visíveis</td><td>todos</td><td>só os seus</td><td>só os seus</td></tr><tr><td>Isolamento</td><td>nenhum (permissões Unix)</td><td>namespaces + cgroups + seccomp/AppArmor</td><td>hypervisor (hardware)</td></tr><tr><td>Tempo para subir</td><td>ms</td><td>ms a s</td><td>dezenas de s</td></tr><tr><td>Atualização</td><td><code>apt upgrade</code> no lugar</td><td>nova imagem + recriar</td><td>idem ao host</td></tr></table></div>
+<p>Analogia que funciona em aula: a <b>VM</b> é uma casa com fundação própria (o kernel); o <b>container</b> é um apartamento no mesmo prédio, que divide a estrutura mas tem porta e chave próprias; o <b>daemon</b> é um morador num quarto da casa, que divide tudo com os outros.</p>
+<h3 id="15-netfilter-os-ganchos-por-onde-o-pacote-passa">1.5 Netfilter: os ganchos por onde o pacote passa</h3>
+<p>O netfilter é o framework de filtragem e NAT do kernel Linux (o <code>iptables</code> e o <code>nftables</code> são interfaces para ele). Um pacote que chega pela rede passa por estes ganchos:</p>
+<pre><code>             ┌──────────────┐     ┌────────────┐  destino local   ┌───────┐
+  ens5 ────► │ PREROUTING   │ ──► │ roteamento │ ───────────────► │ INPUT │ ──► socket do host
+             │ (nat: DNAT)  │     └────────────┘                  └───────┘
+             └──────────────┘           │ destino é outro host/namespace
+                                        ▼
+                                   ┌─────────┐     ┌──────────────┐
+                                   │ FORWARD │ ──► │ POSTROUTING  │ ──► docker0 / ens5
+                                   └─────────┘     │ (nat: SNAT,  │
+                                                   │  MASQUERADE) │
+  processo local ──► OUTPUT ─────────────────────► └──────────────┘</code></pre>
+<p>A pergunta que decide tudo é a da <b>decisão de roteamento</b>: o destino (depois de um eventual DNAT) é um endereço da própria máquina? Se sim, INPUT. Se não, FORWARD.</p>
+<h3 id="16-o-caminho-até-o-daemon">1.6 O caminho até o daemon</h3>
+<pre><code>cliente 198.51.100.23:51514 → 203.0.113.10:80
+  → Internet → NIC física → NAT 1:1 (destino vira 10.0.1.25:80) → Security Group → vSwitch → ens5
+  → PREROUTING (nada casa com tcp/80) → roteamento: local → INPUT (ufw) → socket 0.0.0.0:80 → nginx</code></pre>
+<p>Um único NAT no caminho, feito pelo provedor. Dentro da VM, nada muda no cabeçalho.</p>
+<h3 id="17-o-caminho-até-o-container--p-dnat-bridge-e-veth">1.7 O caminho até o container: -p, DNAT, bridge e veth</h3>
+<p>O container está em outro namespace de rede, com IP <code>172.17.0.2</code>, ligado à bridge <code>docker0</code> (<code>172.17.0.1</code>) por um <b>par veth</b>: um "cabo virtual" com uma ponta no host (<code>veth3f2a1b0</code>) e outra no container (<code>eth0</code>).</p>
+<p>Ninguém de fora alcança <code>172.17.0.2</code>. Quem cria o caminho é o <code>-p</code>:</p>
+<pre><code>docker run -d --name web -p 8080:80 --memory 256m nginx:1.27</code></pre>
+<p>O Docker instala regras no netfilter. A principal é um <b>DNAT</b> na cadeia <code>DOCKER</code> da tabela nat:</p>
+<pre><code>$ sudo iptables -t nat -L DOCKER -n
+Chain DOCKER (2 references)
+target     prot opt source        destination
+RETURN     all  --  0.0.0.0/0     0.0.0.0/0
+DNAT       tcp  --  0.0.0.0/0     0.0.0.0/0     tcp dpt:8080 to:172.17.0.2:80</code></pre>
+<p>O caminho completo:</p>
+<pre><code>cliente 198.51.100.23:51530 → 203.0.113.10:8080
+  → … mesmas camadas do provedor … (destino vira 10.0.1.25:8080) → ens5
+  → PREROUTING: DNAT, destino vira 172.17.0.2:80      ← 2º NAT
+  → roteamento: NÃO é local → FORWARD (DOCKER-USER, DOCKER: ACCEPT)
+  → bridge docker0 → veth → eth0 (namespace do container) → socket 0.0.0.0:80 → nginx (PID 1)</code></pre>
+<p>Observe que, depois do DNAT, a <b>porta de destino é 80</b>, não 8080. Isso importa para o firewall (seção 1.10).</p>
+<h3 id="18-a-volta-conntrack-desfaz-o-dnat">1.8 A volta: conntrack desfaz o DNAT</h3>
+<p>O nginx do container responde ao <b>IP real do cliente</b>, porque o DNAT só trocou o destino. A resposta sai com origem <code>172.17.0.2:80</code>. Se chegasse assim ao cliente, ele a descartaria: ele falou com <code>203.0.113.10:8080</code>.</p>
+<p>Quem conserta é o <b>conntrack</b>, a tabela de conexões do kernel. Ao fazer o DNAT na ida, o kernel anotou as duas direções da conexão:</p>
+<pre><code>tcp 6 431999 ESTABLISHED src=198.51.100.23 dst=10.0.1.25 sport=51530 dport=8080
+                         src=172.17.0.2 dst=198.51.100.23 sport=80 dport=51530 [ASSURED]</code></pre>
+<p>Na volta, o kernel reconhece a resposta e troca a origem de volta para <code>10.0.1.25:8080</code>. Em seguida, o NAT 1:1 do provedor troca <code>10.0.1.25</code> por <code>203.0.113.10</code>.</p>
+<p>A regra <code>MASQUERADE</code> da cadeia POSTROUTING (<code>-s 172.17.0.0/16</code>) é para outra situação: conexões <b>iniciadas pelo container</b> para fora (um <code>apt update</code> dentro dele, por exemplo).</p>
+<h3 id="19-docker-proxy">1.9 docker-proxy</h3>
+<p>Com <code>-p 8080:80</code>, o <code>ss -tlnp</code> do host mostra um processo <code>docker-proxy</code> escutando em <code>0.0.0.0:8080</code>. Ele existe para casos em que o DNAT da PREROUTING não se aplica, como conexões feitas <b>de dentro da própria VM</b> para <code>localhost:8080</code>. O tráfego que chega pela ens5 é desviado antes, pelo DNAT, e nunca passa por ele. (O proxy pode ser desligado com <code>&quot;userland-proxy&quot;: false</code> no <code>daemon.json</code>.)</p>
+<h3 id="110-três-firewalls-security-group-ufw-e-docker-user">1.10 Três firewalls: Security Group, ufw e DOCKER-USER</h3>
+<div class="tbl"><table><tr><th>Firewall</th><th>Onde atua</th><th>Vale para o daemon?</th><th>Vale para o container?</th></tr><tr><td><b>Security Group</b></td><td>rede do provedor, antes da VM</td><td>sim</td><td>sim</td></tr><tr><td><b>ufw / firewalld</b></td><td>cadeia <b>INPUT</b> da VM</td><td>sim</td><td><b>não</b> (o tráfego vai por FORWARD)</td></tr><tr><td><b>DOCKER-USER</b></td><td>início da cadeia <b>FORWARD</b></td><td>não</td><td>sim</td></tr></table></div>
+<p>A armadilha clássica: o administrador faz <code>ufw deny 8080/tcp</code> e acredita que o container está protegido. Não está. Depois do DNAT, o pacote vai para FORWARD, e a INPUT, onde o ufw atua, nunca é avaliada. Além disso, a porta já virou 80. Opções corretas:</p>
+<pre><code># publicar só para a própria VM (ex.: atrás de um proxy reverso)
+docker run -d -p 127.0.0.1:8080:80 nginx:1.27
+
+# ou filtrar na DOCKER-USER usando a porta ORIGINAL guardada no conntrack
+sudo iptables -I DOCKER-USER -i ens5 -p tcp -m conntrack --ctorigdstport 8080 -j DROP
+
+# ou, na nuvem, simplesmente não abrir a porta no Security Group</code></pre>
+<h3 id="111-timeout--connection-refused">1.11 Timeout × connection refused</h3>
+<p>O tipo de erro no cliente diz <b>onde</b> o pacote parou:</p>
+<div class="tbl"><table><tr><th>Sintoma no <code>curl</code></th><th>O que aconteceu</th><th>Exemplos no simulador</th></tr><tr><td><code>curl: (28) … Connection timed out</code>, depois de ~2 min</td><td>o pacote foi <b>descartado em silêncio</b>; o SYN é retransmitido até desistir</td><td>Security Group sem a porta; ufw com DENY</td></tr><tr><td><code>curl: (7) … Connection refused</code>, em milissegundos</td><td>o pacote chegou ao kernel de destino, mas <b>nada escutava</b> na porta; o kernel respondeu RST</td><td>container criado sem <code>-p</code></td></tr></table></div>
+<p>Regra prática: <i>timeout</i> aponta para firewall ou rota; <i>refused</i> aponta para um serviço que não está escutando naquela porta, naquele namespace.</p>
+<h3 id="112-quanto-custa-o-container">1.12 Quanto custa o container?</h3>
+<p>No caminho de rede, o container acrescenta um DNAT, a passagem pela bridge e pelo par veth e a reversão do NAT na volta. São operações feitas dentro do kernel, da ordem de <b>microssegundos</b>. O simulador usa valores ilustrativos que somam cerca de <b>8 µs</b> a mais, contra cerca de <b>36 ms</b> de Internet (ida e volta). Em CPU e memória o processo do container é um processo comum: não há emulação nem kernel extra. O custo real aparece em <b>disco</b> (imagens e camadas) e em <b>operação</b> (mais uma ferramenta para gerenciar).</p>
+</section><section id="2-guia-do-simulador">
+<h2><span class="num">PARTE 2</span>Guia do Simulador</h2>
+<h3 id="21-visão-geral-da-interface">2.1 Visão geral da interface</h3>
+<p>De cima para baixo:</p>
+<ol><li><b>Cenário — perfil de simulação</b>: quatro perfis e a descrição do escolhido.</li><li><b>Controles e estado atual</b>: caminho exibido, execução, velocidade, destaque de camadas e um cartão de estado para cada caminho.</li><li><b>Diagrama de camadas</b> (SVG): cliente, Internet, datacenter do provedor, VM, kernel e espaço de usuário, com o daemon à esquerda e o Docker à direita. No celular, o diagrama rola na horizontal.</li><li><b>O que acontece neste passo</b>: uma coluna para cada caminho.</li><li><b>Log de eventos</b> com tempos acumulados.</li><li><b>Mesmo comando, dois pontos de vista</b>: oito comandos, no host e no container.</li><li><b>Camadas lado a lado</b> (tabela) e <b>referência</b> (conceitos e simplificações).</li></ol>
+<h3 id="22-perfis-cenários">2.2 Perfis (cenários)</h3>
+<div class="tbl"><table><tr><th>Perfil</th><th>Configuração</th><th>Daemon (:80)</th><th>Container (:8080)</th></tr><tr><td><b>Requisição normal</b></td><td>SG libera 22, 80 e 8080; ufw inativo; <code>docker run -d --name web -p 8080:80 --memory 256m nginx:1.27</code></td><td>200 OK</td><td>200 OK</td></tr><tr><td><b>Security Group sem 8080</b></td><td>a regra de 8080 foi esquecida no SG</td><td>200 OK</td><td><b>timeout</b> (descartado no provedor)</td></tr><tr><td><b>Container sem -p</b></td><td><code>docker run -d --name web nginx:1.27</code></td><td>200 OK</td><td><b>connection refused</b> (RST do kernel)</td></tr><tr><td><b>ufw bloqueia 80 e 8080</b></td><td><code>ufw deny 80/tcp</code> e <code>ufw deny 8080/tcp</code></td><td><b>timeout</b> (descartado na INPUT)</td><td><b>200 OK</b> (passa por FORWARD)</td></tr></table></div>
+<p>Trocar de perfil reinicia a simulação e atualiza os rótulos do diagrama (regras do SG, sub-rótulo do PREROUTING e da INPUT, título do container).</p>
+<h3 id="23-controles">2.3 Controles</h3>
+<div class="tbl"><table><tr><th>Controle</th><th>Efeito</th></tr><tr><td><b>Daemon / Container / Lado a lado</b></td><td>escolhe quais caminhos são simulados. <i>Lado a lado</i> (padrão) anima os dois pacotes ao mesmo tempo, passo a passo.</td></tr><tr><td><b>Iniciar ▶ / Pausar ⏸</b></td><td>execução automática. No fim vira <b>Repetir ▶</b>.</td></tr><tr><td><b>Próximo passo ⏭</b> (ou seta →)</td><td>avança um passo.</td></tr><tr><td><b>↺ Reiniciar</b></td><td>volta ao início do perfil atual.</td></tr><tr><td><b>velocidade</b></td><td>0,5× a 3×.</td></tr><tr><td><b>destacar camadas</b></td><td>esmaece tudo, menos: as camadas <b>compartilhadas</b> (hardware, hypervisor, VM, kernel), as <b>só do daemon</b> ou as <b>só do Docker</b> (inclui os recursos do kernel que o Docker usa: namespaces, cgroups, overlayfs, DNAT, bridge, veth).</td></tr></table></div>
+<p>Com <i>prefers-reduced-motion</i> ativo no sistema, o pacote salta de camada em camada sem animação.</p>
+<h3 id="24-leitura-do-diagrama">2.4 Leitura do diagrama</h3>
+<ul><li><b>Pacote laranja</b>: requisição para o daemon (porta 80). <b>Pacote azul</b>: requisição para o container (porta 8080). Acima dele aparece o que ele carrega: <code>GET</code>, <code>200</code> ou <code>RST</code>.</li><li><b>Rastro</b>: linha contínua laranja (daemon) e tracejada azul (container). Quando começa a resposta, o rastro é reiniciado para mostrar só o caminho de volta.</li><li><b>Caixa ativa</b>: borda e fundo na cor do caminho; <b>lilás</b> quando os dois pacotes estão na mesma camada; <b>vermelho</b> quando o pacote é descartado ou recusado.</li><li><b>Moldura tracejada azul</b>: o container. É só uma fronteira lógica (namespaces + cgroup + rootfs); repare que ela fica <b>acima</b> do kernel, e não ao lado.</li><li><b>Camadas da imagem</b>: barras azuis RO (somente leitura) e a barra tracejada RW (gravável).</li><li><b>Clique em qualquer caixa</b> (ou Tab + Enter) para ler, abaixo do diagrama, o que é aquela camada.</li></ul>
+<h3 id="25-painel-do-passo">2.5 Painel do passo</h3>
+<p>Cada coluna mostra:</p>
+<ul><li>caminho, número do passo e <b>camada</b> (ex.: <code>kernel · netfilter</code>);</li><li>título e explicação do que acontece;</li><li><b>cabeçalho</b> do pacote naquele ponto: origem, destino e conteúdo. O campo que <b>acabou de mudar</b> fica em vermelho com a marca <i>mudou</i>, o que torna visíveis os NATs;</li><li>um <b>terminal</b> com o comando que mostra a mesma coisa numa VM real (<code>iptables</code>, <code>ss</code>, <code>conntrack</code>, <code>nsenter</code>, <code>lsns</code>, <code>tcpdump</code>, <code>aws ec2 …</code>). Etapas fora do alcance da VM (Internet, provedor) mostram um comentário em vez de comando.</li></ul>
+<h3 id="26-estado-atual-e-log">2.6 Estado atual e log</h3>
+<p>Cartão de cada caminho: passo atual / total, camada, <b>NATs na ida</b> (1 para o daemon, 2 para o container), <b>tempo</b> acumulado (ilustrativo) e <b>resultado</b> (<code>em trânsito</code>, <code>resposta voltando</code>, <code>descartado</code>, <code>RST enviado</code>, <code>200 OK</code>, <code>timeout</code>, <code>connection refused</code>).</p>
+<p>Abaixo dos cartões, no modo lado a lado, aparece o número de etapas de ida de cada caminho e, quando os dois terminam com 200 OK, a diferença de tempo entre eles.</p>
+<p>O <b>log</b> registra cada passo com tempo acumulado, caminho, camada e, quando há NAT, o novo endereço (ex.: <code>(destino → 172.17.0.2:80)</code>). Laranja = daemon, azul = container, vermelho = falha, verde = entrega.</p>
+<h3 id="27-mesmo-comando-dois-pontos-de-vista">2.7 Mesmo comando, dois pontos de vista</h3>
+<p>Oito botões, cada um com a saída no host (VM) e no container, e uma nota explicando a diferença:</p>
+<div class="tbl"><table><tr><th>Botão</th><th>Host</th><th>Container</th><th>Lição</th></tr><tr><td>kernel</td><td><code>6.8.0-1021-aws</code></td><td><code>6.8.0-1021-aws</code></td><td>o kernel é o mesmo</td></tr><tr><td>distribuição</td><td>Ubuntu 24.04.1 LTS</td><td>Debian 12 (bookworm)</td><td>a "distro" do container é só a imagem</td></tr><tr><td>versão do nginx</td><td>1.24.0 + OpenSSL 3.0.13</td><td>1.27.3 + OpenSSL 3.0.15</td><td>versões independentes, sem conflito</td></tr><tr><td>processos</td><td>systemd, os dois nginx, dockerd, containerd, shim</td><td>só nginx (PID 1) e workers; nem existe <code>ps</code></td><td>namespace de PID; imagens mínimas</td></tr><tr><td>interfaces de rede</td><td>lo, ens5, docker0, veth</td><td>lo, eth0@if7</td><td>namespace de rede; uso de <code>nsenter</code></td></tr><tr><td>portas abertas</td><td>22, 80 (nginx) e 8080 (docker-proxy)</td><td>80 (nginx)</td><td>os dois na porta 80, sem conflito</td></tr><tr><td>limite de memória</td><td><code>MemoryMax=infinity</code></td><td><code>268435456</code></td><td>cgroups nos dois; limite só no container</td></tr><tr><td>sistema de arquivos raiz</td><td><code>/dev/nvme0n1p1 ext4</code></td><td><code>overlay</code> (lowerdir/upperdir)</td><td>rootfs em camadas</td></tr></table></div>
+<p>Estas saídas correspondem ao perfil <b>Requisição normal</b>.</p>
+<h3 id="28-tabela-de-camadas-e-referência">2.8 Tabela de camadas e referência</h3>
+<p>A tabela <b>Camadas lado a lado</b> resume, de baixo para cima, o que é igual (linhas lilás: hardware, hypervisor, kernel) e o que difere (netfilter, rede, processos, arquivos, bibliotecas, limites, gerenciamento, atualização, desempenho). Serve como fechamento de aula.</p>
+<h3 id="29-links-diretos-para-experimentos">2.9 Links diretos para experimentos</h3>
+<p>O perfil fica no endereço da página (<a class="pl" href="daemon-vs-docker-simulator.html" target="_blank" rel="noopener" title="Abrir no simulador"><code>#perfil</code></a>), então dá para mandar um link direto para cada cenário:</p>
+<div class="tbl"><table><tr><th>Link</th><th>Perfil</th></tr><tr><td><code>daemon-vs-docker-simulator.html#normal</code></td><td>Requisição normal</td></tr><tr><td><code>daemon-vs-docker-simulator.html#sg-8080</code></td><td>Security Group sem 8080</td></tr><tr><td><code>daemon-vs-docker-simulator.html#sem-p</code></td><td>Container sem -p</td></tr><tr><td><code>daemon-vs-docker-simulator.html#ufw</code></td><td>ufw bloqueia 80 e 8080</td></tr></table></div>
+<h3 id="210-simplificações-do-modelo">2.10 Simplificações do modelo</h3>
+<ul><li>O handshake TCP (SYN, SYN-ACK, ACK) e a requisição HTTP aparecem como <b>um único pacote</b> "GET".</li><li>O NAT do IP público e o Security Group aparecem no hypervisor. Na AWS, o NAT fica no Internet Gateway e o SG é aplicado na interface (ENI); o efeito para o pacote é o mesmo.</li><li>O pacote entra pela NIC física antes do NAT do provedor; na prática o NAT pode ocorrer antes de o quadro chegar ao servidor que hospeda a VM.</li><li>Docker na rede <b>bridge padrão</b> com backend <b>iptables</b>. Versões recentes do Docker Engine reorganizaram as cadeias (ex.: <code>DOCKER-FORWARD</code>) e podem usar nftables; a lógica DNAT → FORWARD → conntrack é a mesma.</li><li>As <b>latências</b> por camada são ilustrativas, para comparar ordens de grandeza.</li><li>PIDs, MACs, nomes de veth e hashes de overlay são exemplos realistas, não de uma máquina específica.</li><li>Endereços de documentação (RFC 5737): <code>198.51.100.0/24</code> (cliente) e <code>203.0.113.0/24</code> (IP público).</li></ul>
+</section><section id="3-experimentos-sugeridos">
+<h2><span class="num">PARTE 3</span>Experimentos sugeridos</h2>
+<p>Todos os números abaixo foram obtidos no próprio simulador, no modo <b>Lado a lado</b>.</p>
+<section class="exp" id="experimento-1--onde-os-caminhos-se-separam-padrão"><div class="exp-head"><h2><span class="num">EXPERIMENTO 01</span>Onde os caminhos se separam (padrão)</h2><a class="open" href="daemon-vs-docker-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Abra o simulador sem mudar nada e use <b>Próximo passo ⏭</b>, olhando o diagrama e os campos em vermelho do cabeçalho.</p>
+<div class="tbl"><table><tr><th>Passo</th><th>Daemon (17 passos)</th><th>Container (21 passos)</th><th>O que observar</th></tr><tr><td>1–3</td><td>cliente → Internet → NIC física</td><td>idem</td><td>destino: o IP público, portas 80 e 8080</td></tr><tr><td>4</td><td>NAT 1:1</td><td>NAT 1:1</td><td><b>1º NAT</b>: destino vira 10.0.1.25</td></tr><tr><td>5–7</td><td>SG → vSwitch → vNIC</td><td>idem</td><td>até aqui, tudo idêntico</td></tr><tr><td>8</td><td>PREROUTING: nada</td><td>PREROUTING: <b>DNAT</b></td><td><b>2º NAT</b> só para o container: destino vira 172.17.0.2:80</td></tr><tr><td>9</td><td>roteamento: <b>local</b></td><td>roteamento: <b>adiante</b></td><td>a decisão que separa os caminhos</td></tr><tr><td>10</td><td><b>INPUT</b></td><td><b>FORWARD</b></td><td>é a imagem do topo</td></tr><tr><td>11</td><td>socket do host</td><td>bridge docker0</td><td></td></tr><tr><td>12</td><td>nginx (daemon)</td><td>par veth</td><td>o pacote troca de namespace</td></tr><tr><td>13</td><td>arquivos do host</td><td>socket na eth0 do container</td><td>os dois sockets estão na porta 80</td></tr><tr><td>14–15</td><td>POSTROUTING, NAT reverso</td><td>nginx (PID 1), camadas da imagem</td><td></td></tr><tr><td>16–17</td><td>Internet, <b>200 OK</b></td><td>resposta: docker0, FORWARD</td><td></td></tr><tr><td>18–21</td><td>—</td><td>POSTROUTING (<b>conntrack desfaz o DNAT</b>), NAT reverso, Internet, <b>200 OK</b></td><td>origem volta a ser 10.0.1.25:8080</td></tr></table></div>
+<p>Resultado: daemon <b>36,135 ms</b>, container <b>36,143 ms</b>. Diferença de cerca de <b>8 µs</b>, com 13 etapas de ida para o daemon e 15 para o container.</p>
+<p><b>Perguntas:</b></p>
+<ol><li>Em quais camadas os dois pacotes estiveram <b>ao mesmo tempo</b>? Use o botão <b>destacar → compartilhadas</b> para conferir.</li><li>Por que o container precisa de um NAT a mais que o daemon?</li><li>No passo 18 do container, o que aconteceria com a resposta se o conntrack não desfizesse o DNAT?</li><li>Os dois nginx escutam na porta 80. Por que não há conflito?</li></ol>
+</div></section>
+<section class="exp" id="experimento-2--o-firewall-que-a-vm-não-vê"><div class="exp-head"><h2><span class="num">EXPERIMENTO 02</span>O firewall que a VM não vê</h2><a class="open" href="daemon-vs-docker-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Perfil <b>Security Group sem 8080</b>. O daemon chega ao 200 OK normalmente. O container para no <b>passo 5 de 6</b>: o Security Group descarta o pacote, que fica vermelho, e o passo 6 mostra o <code>curl</code> desistindo com <b>timeout</b>. O terminal do passo 5 mostra um <code>tcpdump</code> na ens5 que <b>não captura nada</b>.</p>
+<p><b>Perguntas:</b></p>
+<ol><li>Por que o <code>tcpdump</code> dentro da VM não ajuda a diagnosticar este problema?</li><li>Por que o resultado é <i>timeout</i> e não <i>connection refused</i>?</li><li>Que comando (ou tela do console da nuvem) você usaria para encontrar a causa?</li></ol>
+</div></section>
+<section class="exp" id="experimento-3--o-container-está-rodando-mas-ninguém-chega-nele"><div class="exp-head"><h2><span class="num">EXPERIMENTO 03</span>O container está rodando, mas ninguém chega nele</h2><a class="open" href="daemon-vs-docker-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Perfil <b>Container sem -p</b>. Repare no rótulo do PREROUTING: <code>DOCKER: sem DNAT</code>. O pacote para 8080 segue como se fosse para um daemon do host: roteamento <b>local</b>, INPUT e, no <b>passo 11 de 14</b>, a pilha TCP do host não encontra ninguém na porta 8080 e responde <b>RST</b>. O cliente recebe <b>connection refused</b> em cerca de 36 ms.</p>
+<p>No terminal do passo 11, <code>curl http://172.17.0.2/</code>, executado na própria VM, responde <b>200 OK</b>: o container está saudável.</p>
+<p><b>Perguntas:</b></p>
+<ol><li>O que o <code>docker ps</code> mostra na coluna PORTS neste cenário, e o que mostraria com <code>-p 8080:80</code>?</li><li>Por que o erro chega em milissegundos, enquanto o do Experimento 2 demora minutos?</li><li>Se você recriasse o container com <code>-p 127.0.0.1:8080:80</code>, o cliente externo conseguiria acessar? E um <code>curl localhost:8080</code> na própria VM?</li></ol>
+</div></section>
+<section class="exp" id="experimento-4--a-armadilha-do-ufw"><div class="exp-head"><h2><span class="num">EXPERIMENTO 04</span>A armadilha do ufw</h2><a class="open" href="daemon-vs-docker-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Perfil <b>ufw bloqueia 80 e 8080</b>. O resultado se inverte em relação ao que o administrador esperava:</p>
+<div class="tbl"><table><tr><th>Caminho</th><th>Onde está no passo 10</th><th>Resultado</th></tr><tr><td>Daemon</td><td><b>INPUT</b>: o ufw descarta (vermelho)</td><td><b>timeout</b> (11 passos)</td></tr><tr><td>Container</td><td><b>FORWARD</b>: o ufw nem é consultado</td><td><b>200 OK</b> (21 passos)</td></tr></table></div>
+<p>Leia o painel do passo 10 do container: depois do DNAT, a porta de destino é <b>80</b> e o caminho é <b>FORWARD</b>. A regra <code>DENY 8080/tcp</code> da INPUT nunca é avaliada.</p>
+<p><b>Perguntas:</b></p>
+<ol><li>Escreva uma regra na cadeia <code>DOCKER-USER</code> que bloqueie o acesso externo à porta publicada 8080. Por que é preciso usar <code>--ctorigdstport 8080</code> e não <code>--dport 8080</code>?</li><li>Que outras duas formas resolvem o problema sem mexer no iptables? (Dica: seção 1.10.)</li><li>Em produção na nuvem, qual dos três firewalls você usaria como primeira barreira? Por quê?</li></ol>
+</div></section>
+<section class="exp" id="experimento-5--dentro-e-fora-do-container"><div class="exp-head"><h2><span class="num">EXPERIMENTO 05</span>Dentro e fora do container</h2><a class="open" href="daemon-vs-docker-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Na seção <b>Mesmo comando, dois pontos de vista</b>, passe pelos oito botões e preencha a tabela:</p>
+<div class="tbl"><table><tr><th>Comando</th><th>Igual ou diferente?</th><th>Qual recurso do kernel explica?</th></tr><tr><td><code>uname -r</code></td><td></td><td></td></tr><tr><td>distribuição</td><td></td><td></td></tr><tr><td>processos</td><td></td><td></td></tr><tr><td>interfaces</td><td></td><td></td></tr><tr><td>portas abertas</td><td></td><td></td></tr><tr><td>limite de memória</td><td></td><td></td></tr><tr><td>raiz do sistema de arquivos</td><td></td><td></td></tr></table></div>
+<p>(Respostas esperadas: kernel compartilhado; imagem/overlayfs; namespace PID; namespace net; namespace net; cgroups; overlayfs/namespace mnt.)</p>
+<p><b>Desafio:</b> no botão <i>processos</i>, o nginx do container aparece no host como PID 23514. Que comando do host mostra os namespaces desse processo? (Dica: <code>lsns -p</code> ou <code>ls -l /proc/23514/ns</code>.)</p>
+</div></section>
+<section class="exp" id="experimento-6--reproduzir-numa-vm-real"><div class="exp-head"><h2><span class="num">EXPERIMENTO 06</span>Reproduzir numa VM real</h2><a class="open" href="daemon-vs-docker-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>O cenário pode ser montado em qualquer VM Ubuntu com acesso de administrador (na nuvem ou no laboratório local; sem Security Group nem NAT 1:1 no caso local):</p>
+<pre><code># daemon
+sudo apt update &amp;&amp; sudo apt install -y nginx docker.io conntrack
+systemctl status nginx --no-pager
+
+# container (mesma VM)
+sudo docker run -d --name web -p 8080:80 --memory 256m nginx:1.27
+
+# os dois respondem
+curl -sI http://localhost/     | grep Server
+curl -sI http://localhost:8080/ | grep Server</code></pre>
+<p>Depois, refaça os passos do simulador com os comandos reais:</p>
+<pre><code>sudo iptables -t nat -L DOCKER -n                 # o DNAT do -p
+ip route get &quot;$(sudo docker inspect -f &#x27;{{.NetworkSettings.IPAddress}}&#x27; web)&quot;
+sudo ss -tlnp                                     # 80 (nginx) e 8080 (docker-proxy)
+PID=$(sudo docker inspect -f &#x27;{{.State.Pid}}&#x27; web)
+sudo nsenter -t &quot;$PID&quot; -n ss -tlnp                # a porta 80 do container
+sudo lsns -p &quot;$PID&quot;                               # os namespaces dele
+sudo conntrack -L -p tcp --dport 8080             # faça um curl de outra máquina antes</code></pre>
+<p>E repita os perfis de falha: recrie o container sem <code>-p</code>, ative o ufw com <code>deny 8080/tcp</code> e teste a partir de <b>outra máquina</b> (o tráfego local não passa pelo mesmo caminho: ele sai por OUTPUT e pode ser atendido pelo docker-proxy).</p>
+</div></section>
+</section><section id="4-referências">
+<h2><span class="num">PARTE 4</span>Referências</h2>
+<ul><li><b>Docker Docs</b> — <i>Networking overview</i>; <i>Bridge network driver</i>; <i>Packet filtering and firewalls</i> (cadeias DOCKER e DOCKER-USER, <code>--ctorigdstport</code>, interação com ufw/firewalld); <i>Publishing and exposing ports</i></li><li><b>Docker Docs</b> — <i>Storage drivers</i> e <i>OverlayFS storage driver</i> (camadas, lowerdir/upperdir)</li><li><b>Open Container Initiative</b> — <i>Runtime Specification</i> e <i>Image Format Specification</i></li><li><b>Linux man-pages</b> — <code>namespaces(7)</code>, <code>network_namespaces(7)</code>, <code>pid_namespaces(7)</code>, <code>cgroups(7)</code>, <code>veth(4)</code>, <code>nsenter(1)</code>, <code>lsns(8)</code></li><li><b>Kernel.org</b> — <i>Control Group v2</i> (<code>Documentation/admin-guide/cgroup-v2.rst</code>); <i>Overlay Filesystem</i> (<code>Documentation/filesystems/overlayfs.rst</code>)</li><li><b>netfilter.org</b> — documentação do iptables e do conntrack; <code>iptables-extensions(8)</code> (match <code>conntrack</code>)</li><li><b>systemd</b> — <code>systemd.service(5)</code>, <code>systemd.resource-control(5)</code></li><li><b>Ubuntu Server docs</b> — <i>Firewall</i> (ufw)</li><li><b>AWS Docs</b> — <i>Amazon EC2 instance IP addressing</i> (IP público e NAT 1:1) e <i>Security groups for your VPC</i></li><li><b>RFC 5737</b> — IPv4 Address Blocks Reserved for Documentation</li><li><b>Kerrisk, M.</b> — <i>The Linux Programming Interface</i> (No Starch, 2010) — daemons, processos e sinais</li><li><b>Poulton, N.</b> — <i>Docker Deep Dive</i> — imagens, containers e rede</li></ul>
+<p><i>Simulador gerado com Claude · uso educacional</i></p>
+</section>
+<footer>Documentação do simulador "Daemon × Container na nuvem" · versão 1.0.0 · © 2026 Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> · parte do <a href="../../">Bits&amp;Bytes · B&amp;BLab</a>.</footer>
+</article>
+</main>
+</div>
+</body>
+</html>

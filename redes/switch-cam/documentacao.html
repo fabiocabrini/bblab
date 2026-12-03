@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Documentação · Simulador Switch Ethernet — Aprendizado de MAC e Tabela CAM</title>
+<meta name="author" content="Fábio Henrique Cabrini">
+<meta name="version" content="1.0.0">
+<meta name="license" content="CC BY-NC-ND 4.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: sumário fixo à esquerda em telas largas; texto em coluna de ~70 caracteres; cada experimento é um bloco com código e passos. */
+:root {
+  --bg: #f4f6f8; --paper: #ffffff; --ink: #17202b; --muted: #5a6573; --line: #d6dce3;
+  --hi: #1f6fe0; --act: #c9840c; --act-bg: #fff3d6; --code-bg: #f1f4f7; --ok: #18794e; --warn-bg: #fdecea; --warn: #b42318;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0e1318; --paper: #151c24; --ink: #e5eaf0; --muted: #96a2b0; --line: #2a3541;
+    --hi: #5aa2ff; --act: #f0b03a; --act-bg: #3a2b0e; --code-bg: #10161d; --ok: #4cc38a; --warn-bg: #3b1a17; --warn: #ff8a7f; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #0e1318; --paper: #151c24; --ink: #e5eaf0; --muted: #96a2b0; --line: #2a3541;
+  --hi: #5aa2ff; --act: #f0b03a; --act-bg: #3a2b0e; --code-bg: #10161d; --ok: #4cc38a; --warn-bg: #3b1a17; --warn: #ff8a7f; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.62 var(--f-body); }
+a { color: var(--hi); }
+.wrap { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 32px; max-width: 1180px; margin: 0 auto;
+  padding-block: 28px 60px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+nav.toc { position: sticky; top: 20px; align-self: start; font-size: 14px; max-height: calc(100vh - 40px); overflow: auto; }
+nav.toc b { font: 600 11px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: block; margin: 0 0 8px; }
+nav.toc ol { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 3px; }
+nav.toc a { color: var(--ink); text-decoration: none; display: block; padding: 2px 8px; border-radius: 4px; }
+nav.toc a:hover { background: var(--paper); color: var(--hi); }
+nav.toc .n { font-family: var(--f-mono); color: var(--muted); font-size: 12px; margin-right: 6px; }
+main { min-width: 0; }
+@media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr); } nav.toc { position: static; max-height: none; } }
+article { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 34px clamp(18px, 5vw, 56px) 44px; }
+.cover { border-bottom: 1px solid var(--line); padding-bottom: 26px; margin-bottom: 8px; }
+.eyebrow { font: 600 12px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--act); }
+h1 { font: 700 clamp(30px, 5vw, 46px)/1.08 var(--f-display); letter-spacing: -0.02em; margin: 10px 0 14px; text-wrap: balance; }
+.lead { font-size: 18.5px; color: var(--muted); max-width: 62ch; margin: 0; }
+.cover .meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; font: 13px var(--f-mono); color: var(--muted); }
+.cover .go { display: inline-block; margin-top: 20px; background: var(--ink); color: var(--paper); text-decoration: none; padding: 10px 16px; border-radius: 6px; font-weight: 600; }
+h2 { font: 700 27px/1.2 var(--f-display); margin: 52px 0 12px; letter-spacing: -0.01em; text-wrap: balance; scroll-margin-top: 16px; }
+h2 .num { font: 600 14px var(--f-mono); color: var(--act); display: block; letter-spacing: .06em; margin-bottom: 4px; }
+h3 { font: 600 18px/1.3 var(--f-display); margin: 26px 0 8px; }
+p, li { max-width: 70ch; }
+.mono, code { font-family: var(--f-mono); font-size: .9em; }
+p code, li code, td code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; font: 13.5px/1.55 var(--f-mono); margin: 12px 0; }
+pre code { background: none; padding: 0; font-size: inherit; }
+pre .cm { color: var(--muted); }
+pre .lb { color: var(--act); font-weight: 600; }
+pre .mn { color: var(--hi); font-weight: 600; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; margin: 12px 0; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 600 11.5px var(--f-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.tbl { overflow-x: auto; }
+td.c, th.c { text-align: center; }
+.mono-col td:nth-child(-n+3) { font-family: var(--f-mono); white-space: nowrap; }
+.note { border-left: 4px solid var(--act); background: var(--act-bg); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0; }
+.note.warn { border-color: var(--warn); background: var(--warn-bg); }
+.note p { margin: 4px 0; }
+.exp { border-top: 1px solid var(--line); margin-top: 52px; }
+.exp-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.exp-head h2 { margin-top: 32px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 12px; }
+.chip { font: 600 12px var(--f-mono); border: 1px solid var(--line); border-radius: 99px; padding: 2px 9px; color: var(--muted); }
+.chip.new { color: var(--hi); border-color: var(--hi); }
+.open { display: inline-flex; gap: 6px; align-items: center; font: 600 14px var(--f-body); text-decoration: none; border: 1px solid var(--hi); color: var(--hi); padding: 6px 12px; border-radius: 6px; white-space: nowrap; }
+.open:hover { background: var(--hi); color: var(--paper); }
+.goal { font-size: 17px; }
+.goal b { color: var(--act); font-family: var(--f-mono); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; margin-right: 6px; }
+ol.steps { padding-left: 22px; }
+ol.steps li { margin: 5px 0; }
+details { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; margin: 10px 0; }
+details summary { cursor: pointer; font-weight: 600; }
+details[open] summary { margin-bottom: 6px; }
+.q li { margin: 8px 0; }
+.challenge { border: 1px dashed var(--act); border-radius: 8px; padding: 12px 16px; margin: 14px 0; }
+.challenge b { font: 600 12px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--act); }
+.phases { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin: 14px 0; }
+.phases div { border: 1px solid var(--line); border-radius: 6px; padding: 8px 4px; text-align: center; font-size: 12px; line-height: 1.3; }
+.phases b { display: block; font: 700 16px var(--f-display); }
+.phases .a { background: var(--code-bg); } .phases .m { background: var(--act-bg); } .phases .x { background: var(--paper); }
+@media (max-width: 640px) { .phases { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.addr { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; font: 600 13px var(--f-mono); text-align: center; margin: 12px 0; max-width: 520px; }
+.addr span { padding: 6px 0; border-radius: 4px; }
+.addr .c { background: var(--act-bg); } .addr .r { background: var(--code-bg); border: 1px solid var(--line); } .addr .k { background: transparent; border: 1px solid var(--hi); color: var(--hi); }
+.addr small { grid-column: span 2; font: 11px var(--f-body); color: var(--muted); }
+.addr small.k4 { grid-column: span 4; }
+figure.tempo { margin: 18px 0; }
+.nw code { white-space: nowrap; }
+figure.tempo .sc { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; padding: 8px 6px 4px; background: var(--paper); }
+figure.tempo svg { display: block; width: 100%; min-width: 640px; height: auto; }
+figure.tempo figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.t-lbl { fill: var(--muted); font: 11px var(--f-mono); } .t-st { fill: var(--ink); font: 600 11px var(--f-mono); }
+.t-ins { fill: var(--hi); font: 600 11px var(--f-mono); } .t-hex { fill: var(--muted); font: 10px var(--f-mono); }
+.t-cap { fill: var(--ink); font: 10.5px var(--f-body); } .t-br { fill: none; stroke: var(--muted); stroke-width: 1; }
+.t-grid { stroke: var(--line); stroke-width: 1; } .t-a { fill: var(--code-bg); } .t-m { fill: var(--act-bg); }
+.t-hi { stroke: var(--hi); stroke-width: 2.4; } .t-lo { stroke: var(--muted); stroke-width: 1.5; opacity: .75; }
+.t-z { stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 4 3; } .t-edge { stroke: var(--muted); stroke-width: 1; }
+.t-b1 { stroke: var(--ink); stroke-width: 1.2; } .t-b2 { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; }
+.sw { display: inline-block; width: 22px; height: 0; vertical-align: middle; margin-right: 4px; border-top: 3px solid var(--hi); }
+.sw.lo { border-top: 2px solid var(--muted); } .sw.z { border-top: 2px dashed var(--warn); }
+@media print { figure.tempo { break-inside: avoid; } figure.tempo svg { min-width: 0; } }
+figure.blocos { margin: 18px 0; }
+figure.blocos .sc { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+figure.blocos svg { display: block; width: 100%; min-width: 680px; height: auto; }
+figure.blocos figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.bl-escuro { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bl-claro { display: none; } :root:not([data-theme="light"]) .bl-escuro { display: inline; } }
+:root[data-theme="dark"] .bl-claro { display: none; } :root[data-theme="dark"] .bl-escuro { display: inline; }
+.mk circle { fill: var(--act); stroke: var(--paper); stroke-width: 2.5; } .mk text { fill: #fff; font: 700 12px var(--f-body); }
+.nb { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 99px; background: var(--act); color: #fff; font: 700 12px var(--f-body); padding: 0 4px; }
+td .nb { margin-top: 1px; }
+.pins td:first-child { font-family: var(--f-mono); white-space: nowrap; }
+@media print { figure.blocos { break-inside: avoid; } figure.blocos svg { min-width: 0; } }
+footer { color: var(--muted); font-size: 13px; margin-top: 40px; border-top: 1px solid var(--line); padding-top: 16px; }
+@media print { nav.toc, .open, .cover .go { display: none; } .wrap { display: block; padding: 0; } article { border: 0; padding: 0; } details { break-inside: avoid; } .exp { break-before: page; } }
+
+/* acréscimos para documentação gerada de README */
+h4 { font: 600 16px/1.3 var(--f-display); margin: 20px 0 6px; }
+figure.capa { margin: 22px 0 6px; }
+figure.capa img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+.capa-leg { font-size: 14px; color: var(--muted); margin: 6px 0 0; }
+pre code { font: inherit; background: none; padding: 0; }
+a.pl { text-decoration: none; } a.pl code { color: var(--hi); border: 1px solid var(--hi); }
+a.pl:hover code { background: var(--hi); color: var(--paper); }
+.part-sub { list-style: none; padding: 0 0 0 14px; margin: 2px 0 6px; display: grid; gap: 1px; font-size: 13px; }
+.part-sub a { color: var(--muted); padding: 1px 8px; }
+.exp-body > p:first-child { margin-top: 4px; }
+.note > :first-child { margin-top: 0; } .note > :last-child { margin-bottom: 0; }
+li > ul, li > ol { margin: 4px 0; }
+</style>
+<style id="bb-css">
+.bb-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px max(16px,env(safe-area-inset-left,0px));background:#0f141b;color:#e6ebf1;
+  font:500 13px/1.3 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;position:relative;z-index:1000}
+.bb-bar a{color:inherit;text-decoration:none}.bb-home{font-weight:700;letter-spacing:.01em}.bb-home b{color:#f0b03a}
+.bb-sep,.bb-cat,.bb-ver{color:#9aa6b4}.bb-grow{flex:1}.bb-ver{font:12px ui-monospace,Menlo,Consolas,monospace}
+.bb-btn{border:1px solid #f0b03a;color:#f0b03a!important;padding:4px 11px;border-radius:6px;font-weight:600}
+.bb-btn:hover{background:#f0b03a;color:#0f141b!important}
+.bb-foot{text-align:center;font:12px/1.6 "IBM Plex Sans",system-ui,sans-serif;color:#7d8896;padding:18px 16px 30px}
+.bb-foot a{color:inherit}
+</style>
+</head>
+<body>
+<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores">Bits&amp;Bytes · B&amp;B<b>Lab</b></a><span class="bb-sep">/</span><span class="bb-cat">Redes de Computadores</span><span class="bb-grow"></span><span class="bb-ver">v1.0.0</span><a class="bb-btn" href="switch-cam-simulator.html">Abrir o simulador</a></nav>
+<div class="wrap">
+<nav class="toc" aria-label="Sumário">
+<b>Sumário</b><ol><li><a href="#1-teoria--switches-ethernet-e-a-tabela-cam">Teoria</a><ol class="part-sub"><li><a href="#11-o-quadro-ethernet">O quadro Ethernet</a></li><li><a href="#12-o-endereço-mac">O endereço MAC</a></li><li><a href="#13-hub--switch-domínios-de-colisão-e-de-broadcast">Hub × switch: domínios de colisão e de broadcast</a></li><li><a href="#14-a-tabela-cam">A tabela CAM</a></li><li><a href="#15-o-algoritmo-da-bridge-transparente">O algoritmo da bridge transparente</a></li><li><a href="#16-encaminhar-filtrar-e-inundar">Encaminhar, filtrar e inundar</a></li><li><a href="#17-aging-time">Aging time</a></li><li><a href="#18-estrela-estendida-o-uplink-e-as-tabelas-diferentes">Estrela estendida: o uplink e as tabelas diferentes</a></li><li><a href="#19-arp-como-a-cam-se-preenche-na-prática">ARP: como a CAM se preenche na prática</a></li><li><a href="#110-mobilidade-link-down-e-mac-move">Mobilidade: link down e MAC move</a></li><li><a href="#111-estouro-da-cam-e-port-security">Estouro da CAM e port security</a></li><li><a href="#112-loops-e-spanning-tree">Loops e Spanning Tree</a></li></ol></li><li><a href="#2-guia-do-simulador">Guia do Simulador</a><ol class="part-sub"><li><a href="#21-visão-geral-da-interface">Visão geral da interface</a></li><li><a href="#22-perfis-cenários">Perfis (cenários)</a></li><li><a href="#23-parâmetros">Parâmetros</a></li><li><a href="#24-controles">Controles</a></li><li><a href="#25-enviar-quadros-e-mudar-a-rede">Enviar quadros e mudar a rede</a></li><li><a href="#26-leitura-da-topologia">Leitura da topologia</a></li><li><a href="#27-painel-de-decisão-pseudocódigo">Painel de decisão (pseudocódigo)</a></li><li><a href="#28-tabelas-cam-no-terminal">Tabelas CAM no terminal</a></li><li><a href="#29-hosts-gráficos-métricas-e-log">Hosts, gráficos, métricas e log</a></li><li><a href="#210-links-diretos-para-experimentos">Links diretos para experimentos</a></li><li><a href="#211-simplificações-do-modelo">Simplificações do modelo</a></li></ol></li></ol><b>Experimentos</b><ol><li><a href="#experimento-1--o-aprendizado-passo-a-passo-padrão"><span class="n">01</span>O aprendizado passo a passo (padrão)</a></li><li><a href="#experimento-2--o-arp-faz-o-trabalho-sujo"><span class="n">02</span>O ARP faz o trabalho sujo</a></li><li><a href="#experimento-3--broadcast-não-tem-atalho"><span class="n">03</span>Broadcast não tem atalho</a></li><li><a href="#experimento-4--aging-time-quem-só-escuta-é-esquecido"><span class="n">04</span>Aging time: quem só escuta é esquecido</a></li><li><a href="#experimento-5--mudou-de-porta-link-down-filtragem-e-mac-move"><span class="n">05</span>Mudou de porta: link down, filtragem e MAC move</a></li><li><a href="#experimento-6--hub--switch-a-filtragem-aparece"><span class="n">06</span>Hub × switch: a filtragem aparece</a></li><li><a href="#experimento-7--estouro-da-cam-e-port-security"><span class="n">07</span>Estouro da CAM e port security</a></li><li><a href="#experimento-8--laboratório-livre-a-cam-viva"><span class="n">08</span>Laboratório livre: a CAM viva</a></li></ol><b>Consulta</b><ol><li><a href="#4-referências">Referências</a></li></ol>
+</nav>
+<main>
+<article>
+<header class="cover">
+  <div class="eyebrow">Documentação · Redes de Computadores</div>
+  <h1>Simulador Switch Ethernet — Aprendizado de MAC e Tabela CAM</h1>
+  <p class="lead">Documento de referência teórica e guia de uso do simulador interativo.</p>
+  <div class="meta"><span>Versão 1.0.0</span><span>Fábio Henrique Cabrini</span><span>Licença CC BY-NC-ND 4.0</span></div>
+  <a class="go" href="switch-cam-simulator.html">Abrir o simulador ▶</a>
+  <figure class="capa"><img src="switch_cam_learning.png" alt="Simulador — perfil Aprendizado passo a passo, quadro #6 (PC-D → PC-C): o SW2 ainda não conhece C e inunda (cópias âmbar para E, F e o uplink), enquanto o SW1, que já aprendeu C em Fa0/3, vai encaminhar só para essa porta"></figure><p class="capa-leg"><i>Perfil <b>Aprendizado passo a passo</b>, quadro #6 (PC-D → PC-C). O SW2 ainda não conhece C e <b>inunda</b> (cópias âmbar para E, F e o uplink). O SW1 já aprendeu C em Fa0/3 e vai <b>encaminhar</b> só para essa porta. Cada switch decide com a <b>sua</b> tabela: ver <a href="#experimento-1--o-aprendizado-passo-a-passo-padrão">Experimento 1</a>.</i></p>
+</header>
+<div class="note"><p><b>Por que dois switches?</b> Com um switch só, todo MAC fica numa porta de acesso e a tabela parece óbvia. Com dois switches em <b>estrela estendida</b> aparecem os fenômenos que confundem os alunos na prática. A porta de <b>uplink</b> aprende <b>vários MACs</b> ao mesmo tempo. As duas tabelas <b>não são iguais</b>: cada switch só conhece quem já passou por ele como origem. O quadro pode ser <b>inundado num switch e encaminhado no outro</b>. E existe a <b>filtragem</b>, que só ocorre quando o destino está "do mesmo lado" de onde o quadro veio.</p></div>
+<section id="1-teoria--switches-ethernet-e-a-tabela-cam">
+<h2><span class="num">PARTE 1</span>Teoria — Switches Ethernet e a Tabela CAM</h2>
+<h3 id="11-o-quadro-ethernet">1.1 O quadro Ethernet</h3>
+<p>Na camada de enlace, a unidade de dados é o <b>quadro</b> (<i>frame</i>). O formato usado em praticamente todas as redes atuais é o <b>Ethernet II</b> (DIX):</p>
+<pre><code>┌───────────┬─────┬──────────┬──────────┬──────┬─────────────────┬───────┐
+│ Preâmbulo │ SFD │ DESTINO  │ ORIGEM   │ Tipo │ Dados           │  FCS  │
+│    7 B    │ 1 B │   6 B    │   6 B    │ 2 B  │  46 – 1500 B    │  4 B  │
+└───────────┴─────┴──────────┴──────────┴──────┴─────────────────┴───────┘
+ └─ só na camada física ─┘ └─────────── quadro (64 – 1518 B) ──────────────┘
+
+Tipo (EtherType): 0x0800 IPv4 · 0x0806 ARP · 0x86DD IPv6 · 0x8100 tag de VLAN (802.1Q)</code></pre>
+<p>Duas observações importam para o switch:</p>
+<ul><li>O <b>destino vem antes da origem</b>. Assim o switch pode começar a decidir a porta de saída logo depois de ler os 6 primeiros bytes. É o que permite o modo <i>cut-through</i>.</li><li>O <b>FCS</b> (CRC-32) fica no fim. Um switch <i>store-and-forward</i>, o modo padrão da maioria, recebe o quadro inteiro, confere o FCS e só então encaminha. Quadros corrompidos morrem ali.</li></ul>
+<h3 id="12-o-endereço-mac">1.2 O endereço MAC</h3>
+<p>O endereço MAC tem <b>48 bits</b>, escritos em hexadecimal. É o mesmo número em três notações:</p>
+<pre><code>00:1A:2B:00:00:0A     Linux, macOS (ip link, ifconfig)
+00-1A-2B-00-00-0A     Windows (ipconfig /all)
+001a.2b00.000a        Cisco IOS (show mac address-table)</code></pre>
+<pre><code>          1º byte
+   ┌──────────────────┐
+   b7 b6 b5 b4 b3 b2 b1 b0
+                     │  └── I/G: 0 = unicast (individual) · 1 = grupo (multicast/broadcast)
+                     └───── U/L: 0 = universal (gravado pelo fabricante) · 1 = administrado localmente
+
+   ├──── OUI (3 bytes) ────┤├── específico da placa (3 bytes) ──┤
+          fabricante                    número de série</code></pre>
+<div class="tbl"><table><tr><th>Tipo</th><th>Exemplo</th><th>Quem aceita</th></tr><tr><td><b>Unicast</b></td><td><code>00:1A:2B:00:00:0D</code></td><td>Só a placa com esse endereço</td></tr><tr><td><b>Broadcast</b></td><td><code>FF:FF:FF:FF:FF:FF</code></td><td>Todas as placas do domínio de broadcast</td></tr><tr><td><b>Multicast</b></td><td><code>01:00:5E:01:01:01</code> (IPv4) · <code>33:33:…</code> (IPv6)</td><td>As placas inscritas no grupo</td></tr></table></div>
+<p>A placa de rede <b>descarta em hardware</b> todo quadro cujo destino não seja o seu MAC, o broadcast ou um grupo em que esteja inscrita. A exceção é o <b>modo promíscuo</b>, usado pelo Wireshark e por atacantes, que aceita tudo.</p>
+<h3 id="13-hub--switch-domínios-de-colisão-e-de-broadcast">1.3 Hub × switch: domínios de colisão e de broadcast</h3>
+<div class="tbl"><table><tr><th></th><th>Hub</th><th>Switch</th></tr><tr><td>Camada</td><td>1 (física)</td><td>2 (enlace)</td></tr><tr><td>Lê endereços?</td><td>Não</td><td>Sim: origem e destino</td></tr><tr><td>Para onde manda</td><td><b>Todas</b> as portas, menos a de entrada</td><td>Só para a porta do destino (se conhecida)</td></tr><tr><td>Tabela</td><td>Nenhuma</td><td>Tabela CAM</td></tr><tr><td>Domínio de colisão</td><td>Todas as portas formam <b>um</b> domínio</td><td><b>Cada porta</b> é um domínio</td></tr><tr><td>Duplex</td><td>Half-duplex (CSMA/CD)</td><td>Full-duplex em cada porta</td></tr><tr><td>Domínio de broadcast</td><td>Um</td><td><b>Um</b> (sem VLAN)</td></tr></table></div>
+<pre><code>      HUB: 1 domínio de colisão             SWITCH: 1 domínio de colisão por porta
+   ┌─────────────────────────────┐        ┌───┐ ┌───┐ ┌───┐ ┌───┐
+   │  A    B    C    D           │        │ A │ │ B │ │ C │ │ D │
+   │  └────┴──┬─┴────┘           │        └─┬─┘ └─┬─┘ └─┬─┘ └─┬─┘
+   │        [HUB]                │        ──[ porta │ porta │ ... SWITCH ]──
+   └─────────────────────────────┘
+        └──────────── nos dois casos: UM domínio de broadcast ────────────┘</code></pre>
+<p>O switch <b>não</b> separa domínios de broadcast: um <code>FF:FF:FF:FF:FF:FF</code> chega a todos os hosts dos dois switches da topologia. Para isso é preciso uma <b>VLAN</b> ou um <b>roteador</b>.</p>
+<h3 id="14-a-tabela-cam">1.4 A tabela CAM</h3>
+<p>A <b>tabela de endereços MAC</b> (<i>MAC address table</i>, <i>forwarding database</i>, <i>FDB</i>) associa cada MAC a uma porta:</p>
+<pre><code>SW1# show mac address-table dynamic
+          Mac Address Table
+-------------------------------------------
+Vlan    Mac Address       Type        Ports
+----    -----------       --------    -----
+   1    001a.2b00.000a    DYNAMIC     Fa0/1
+   1    001a.2b00.000b    DYNAMIC     Fa0/2
+   1    001a.2b00.000d    DYNAMIC     Gi0/1
+   1    001a.2b00.000e    DYNAMIC     Gi0/1
+Total Mac Addresses for this criterion: 4</code></pre>
+<p>O nome <b>CAM</b> vem do hardware que a guarda: <b>Content-Addressable Memory</b>, a memória endereçável por conteúdo. Numa RAM comum, você dá o endereço e recebe o dado. Na CAM é o contrário: você dá o <b>dado</b> (o MAC de destino) e ela devolve <b>em um ciclo</b> a posição onde ele está, comparando com todas as entradas em paralelo. É assim que um switch consulta a tabela para milhões de quadros por segundo na velocidade da linha.</p>
+<div class="note"><p>Na prática, muitos switches atuais implementam a tabela MAC com <b>hash em SRAM</b>, e reservam a <b>TCAM</b> (CAM ternária, que aceita "não importa" em bits) para ACLs e rotas IP. O nome "tabela CAM" ficou.</p></div>
+<p>Cada entrada tem <b>VLAN</b>, <b>MAC</b>, <b>porta</b>, <b>tipo</b> (<code>DYNAMIC</code>, aprendida, ou <code>STATIC</code>, configurada) e um <b>contador de idade</b>. A capacidade é finita: um Catalyst 2960 guarda cerca de <b>8.192</b> endereços, e switches de datacenter guardam centenas de milhares.</p>
+<h3 id="15-o-algoritmo-da-bridge-transparente">1.5 O algoritmo da bridge transparente</h3>
+<p>O switch é uma <b>bridge transparente</b> (IEEE 802.1D): os hosts não sabem que ele existe, e ninguém precisa configurá-lo. A tabela se preenche sozinha pelo <b>aprendizado reverso</b> (<i>backward learning</i>):</p>
+<div class="note"><p>"Se um quadro <b>vindo de X</b> chegou pela porta P, então para <b>chegar a X</b> eu devo mandar pela porta P."</p></div>
+<p>Para <b>cada quadro</b> que chega numa porta P:</p>
+<pre><code> 1  quadro chega na porta P
+    # aprendizado: olha o MAC de ORIGEM
+ 2  se ORIGEM ∉ CAM:            CAM[ORIGEM] ← P   (idade 0)     ← aprende
+ 3  senão se CAM[ORIGEM] ≠ P:   move a entrada para P            ← MAC move
+ 4  senão:                      só zera a idade                  ← renova
+    # encaminhamento: olha o MAC de DESTINO
+ 5  se DESTINO é broadcast/multicast:   INUNDA (todas menos P)
+ 6  senão se DESTINO ∈ CAM:
+ 7      se CAM[DESTINO] = P:            FILTRA (descarta)
+ 8      senão:                          ENCAMINHA só para CAM[DESTINO]
+ 9  senão:                              INUNDA (unicast desconhecido)</code></pre>
+<p>Este é <b>exatamente</b> o pseudocódigo do painel de decisão do simulador. As linhas executadas para cada quadro aparecem destacadas.</p>
+<p>Dois pontos que os alunos costumam confundir:</p>
+<ul><li><b>Aprender usa só a ORIGEM.</b> Receber quadros como destino <b>não</b> ensina nada ao switch e <b>não</b> renova a entrada. É por isso que um host que só "escuta" acaba sumindo da tabela (ver <a href="#17-aging-time">1.7</a>).</li><li><b>Um MAC de grupo nunca é origem válida.</b> Broadcast e multicast só aparecem como destino.</li></ul>
+<h3 id="16-encaminhar-filtrar-e-inundar">1.6 Encaminhar, filtrar e inundar</h3>
+<div class="tbl"><table><tr><th>Decisão</th><th>Quando</th><th>O que sai</th></tr><tr><td><b>Encaminhar</b> (<i>forward</i>)</td><td>Destino unicast na CAM, numa porta ≠ P</td><td>Uma cópia, só pela porta do destino</td></tr><tr><td><b>Filtrar</b> (<i>filter</i>)</td><td>Destino unicast na CAM, <b>na própria porta P</b></td><td>Nada. O destino já recebeu o quadro no seu segmento</td></tr><tr><td><b>Inundar</b> (<i>flood</i>)</td><td>Destino unicast <b>desconhecido</b>, broadcast ou multicast</td><td>Uma cópia por porta, <b>menos a P</b></td></tr></table></div>
+<p>A inundação de unicast desconhecido é o mecanismo que garante a entrega enquanto o switch ainda não aprendeu. Ela tem custo: os outros hosts recebem o quadro e a placa de rede o descarta. Na topologia do simulador, um quadro inundado nos dois switches gera <b>7 transmissões</b>, contra <b>3</b> de um quadro encaminhado entre switches:</p>
+<pre><code>Inundado (A → D, nada aprendido):        Encaminhado (A → D, tudo aprendido):
+A → SW1                    1             A → SW1           1
+SW1 → B, C, Gi0/1          3             SW1 → Gi0/1       1
+SW2 → D, E, F              3             SW2 → D           1
+                         ───                             ───
+                           7 (4 extras)                    3</code></pre>
+<p>A <b>filtragem</b> só aparece quando há algo "compartilhado" atrás de uma porta, como um <b>hub</b> ou outro switch. No simulador ela surge no perfil <b>Hub × switch</b> e no <b>Host muda de porta</b>.</p>
+<h3 id="17-aging-time">1.7 Aging time</h3>
+<p>Toda entrada dinâmica tem um <b>tempo de vida</b>. Se o MAC não aparecer como <b>origem</b> durante o <i>aging time</i>, a entrada é apagada:</p>
+<pre><code>idade = agora − última vez que o MAC apareceu como ORIGEM
+se idade ≥ aging time  →  entrada removida</code></pre>
+<div class="tbl"><table><tr><th>Plataforma</th><th>Padrão</th><th>Comando</th></tr><tr><td>IEEE 802.1D</td><td>300 s recomendado (faixa 10 s a 1.000.000 s)</td><td>—</td></tr><tr><td>Cisco IOS</td><td>300 s</td><td><code>mac address-table aging-time &lt;s&gt;</code></td></tr><tr><td>Linux bridge</td><td>300 s</td><td><code>ip link set br0 type bridge ageing_time 30000</code> (centésimos de s)</td></tr></table></div>
+<p>Por que expirar?</p>
+<ol><li><b>Hosts mudam de lugar</b> (notebooks, VMs). Uma entrada eterna mandaria quadros para a porta errada para sempre.</li><li><b>A tabela é finita.</b> Entradas de hosts desligados precisam liberar espaço.</li></ol>
+<p>O efeito colateral é que um host que <b>só recebe</b> (um servidor de log que nunca transmite, uma câmera "muda") some da tabela, e o tráfego para ele passa a ser <b>inundado</b> de novo, até que ele envie algo. Em redes reais isso aparece quando o <i>aging time</i> da CAM (300 s) é <b>menor</b> que o tempo de cache ARP do roteador (4 horas no Cisco). O roteador continua mandando quadros unicast para um MAC que o switch já esqueceu, e o resultado é inundação de unicast desconhecido contínua.</p>
+<h3 id="18-estrela-estendida-o-uplink-e-as-tabelas-diferentes">1.8 Estrela estendida: o uplink e as tabelas diferentes</h3>
+<p>Na <b>estrela estendida</b> os switches de acesso se ligam entre si, ou a um switch central, por <b>uplinks</b>:</p>
+<pre><code>   PC-A ─┐                               ┌─ PC-D
+   PC-B ─┤ Fa0/1..3            Fa0/1..3  ├─ PC-E
+   PC-C ─┤      ┌─────┐  Gi0/1  ┌─────┐  ├─ PC-F
+         └──────┤ SW1 ├─────────┤ SW2 ├──┘
+   (livre) Fa0/4└─────┘  uplink └─────┘Fa0/4 (livre)</code></pre>
+<p>Consequências para a CAM:</p>
+<ul><li><b>Uma porta, vários MACs.</b> No SW1, a porta Gi0/1 aprende D, E e F, ou seja, todos os hosts que estão "atrás" do SW2. Uma porta de acesso aprende um MAC só (o do PC), mas o uplink aprende muitos.</li><li><b>Cada switch tem a sua visão.</b> O SW2 só aprende C se algum quadro <b>com origem C</b> passar por ele. Tráfego local entre B e C no SW1 nunca chega ao SW2.</li><li><b>Decisões independentes.</b> O mesmo quadro pode ser inundado no SW2 (que não conhece o destino) e encaminhado no SW1 (que conhece). É a imagem do topo deste documento.</li></ul>
+<h3 id="19-arp-como-a-cam-se-preenche-na-prática">1.9 ARP: como a CAM se preenche na prática</h3>
+<p>Nenhum aplicativo manda "um quadro para um MAC". Ele manda um <b>pacote IP</b> para um <b>endereço IP</b>, e o host precisa descobrir o MAC correspondente com o <b>ARP</b> (RFC 826):</p>
+<pre><code>PC-A (192.168.1.10)                                       PC-E (192.168.1.21)
+  │ ARP Request  dst FF:FF:FF:FF:FF:FF  &quot;quem tem .21? responda para .10&quot;
+  ├──────────────────────── broadcast: inundado em TODA a rede ──────────────────►
+  │                                                                            │
+  │ ◄─────────────── ARP Reply  dst 00:1A:2B:00:00:0A  &quot;.21 está em …:0E&quot;  ────┤ unicast
+  │ ICMP Echo Request  dst …:0E  ───────────────────────────────────────────►  │ unicast
+  │ ◄───────────────────────────────────────────────────  ICMP Echo Reply  ────┤ unicast</code></pre>
+<p>Ou seja:</p>
+<ol><li>O <b>ARP Request</b> é broadcast. Ele atravessa todos os switches e <b>ensina a localização da origem a todos eles</b>.</li><li>O <b>ARP Reply</b> é unicast para um destino <b>que todos acabaram de aprender</b>: é encaminhado direto e ensina a localização do destino aos switches do caminho.</li><li>Quando o primeiro pacote IP sai, as CAMs do caminho já estão prontas. <b>Não há inundação de unicast desconhecido.</b></li></ol>
+<p>Por isso, numa rede real, a inundação de unicast desconhecido é rara. Ela aparece depois de um <i>aging</i>, de uma mudança de topologia ou de um <code>clear</code>.</p>
+<p>O <b>ARP gratuito</b> (<i>gratuitous ARP</i>) é um ARP em broadcast em que o host anuncia o próprio IP e MAC. Serve para detectar IP duplicado e, principalmente, para <b>atualizar as CAMs</b> depois de uma migração de VM (vMotion, Live Migration) ou de um failover (HSRP, VRRP, cluster).</p>
+<h3 id="110-mobilidade-link-down-e-mac-move">1.10 Mobilidade: link down e MAC move</h3>
+<p>Quando o cabo de um host sai de uma porta e vai para outra:</p>
+<ol><li>O switch onde estava o cabo vê <b>link down</b> e <b>apaga imediatamente</b> as entradas aprendidas naquela porta.</li><li>Os <b>outros</b> switches não ficam sabendo. Continuam apontando o MAC para o uplink.</li><li>Enquanto o host não transmitir, quadros para ele podem ser <b>filtrados</b> (o switch acha que o destino está do lado de onde o quadro veio) ou <b>mandados para o lado errado</b>. É um <b>buraco negro</b> temporário.</li><li>Assim que o host transmite qualquer coisa, os switches veem o MAC de origem chegando por uma porta nova: <b>MAC move</b>. A entrada é atualizada e tudo volta a funcionar.</li></ol>
+<p>O mesmo MAC aparecendo alternadamente em duas portas, muitas vezes por segundo, é o <b>MAC flapping</b>. É o sintoma clássico de <b>loop</b> de camada 2 (ver <a href="#112-loops-e-spanning-tree">1.12</a>) e gera logs como <code>%SW_MATM-4-MACFLAP_NOTIF</code>.</p>
+<h3 id="111-estouro-da-cam-e-port-security">1.11 Estouro da CAM e port security</h3>
+<p>O <b>MAC flooding</b> (ferramenta clássica: <code>macof</code>, do pacote dsniff) explora a capacidade finita da tabela:</p>
+<ol><li>O atacante envia milhares de quadros por segundo, cada um com um <b>MAC de origem aleatório</b>.</li><li>O switch aprende todos e a <b>CAM enche</b>.</li><li>Entradas legítimas expiram e <b>não conseguem voltar</b>, e hosts novos não são aprendidos.</li><li>Todo o tráfego para destinos desconhecidos é <b>inundado</b>: o switch passa a se comportar como um <b>hub</b>.</li><li>O atacante, em modo promíscuo, <b>captura o tráfego dos outros</b>.</li></ol>
+<p>A defesa clássica é o <b>port security</b>, que limita quantos MACs uma porta de acesso pode aprender:</p>
+<pre><code>interface FastEthernet0/4
+ switchport mode access
+ switchport port-security
+ switchport port-security maximum 2
+ switchport port-security violation restrict    ← descarta e registra (shutdown é o padrão)</code></pre>
+<div class="tbl"><table><tr><th>Modo de violação</th><th>Descarta?</th><th>Log / contador</th><th>Desativa a porta?</th></tr><tr><td><code>protect</code></td><td>Sim</td><td>Não</td><td>Não</td></tr><tr><td><code>restrict</code></td><td>Sim</td><td>Sim</td><td>Não</td></tr><tr><td><code>shutdown</code> (padrão)</td><td>Sim</td><td>Sim</td><td>Sim (err-disabled)</td></tr></table></div>
+<h3 id="112-loops-e-spanning-tree">1.12 Loops e Spanning Tree</h3>
+<p>A topologia do simulador tem <b>um único caminho</b> entre os switches. Se houvesse um segundo cabo entre o SW1 e o SW2 sem <b>Spanning Tree Protocol</b> (STP, IEEE 802.1D; RSTP, 802.1w):</p>
+<ul><li>um broadcast seria inundado pelos dois cabos, voltaria pelo outro e circularia <b>para sempre</b>, já que o quadro Ethernet não tem TTL: é a <b>tempestade de broadcast</b>;</li><li>cada switch veria o mesmo MAC de origem chegando ora por um cabo, ora pelo outro: <b>MAC flapping</b>, e a CAM nunca estabiliza.</li></ul>
+<p>O STP elege uma <i>root bridge</i> e <b>bloqueia</b> portas redundantes, mantendo uma árvore sem ciclos. O STP fica fora deste simulador, mas é a continuação natural do assunto.</p>
+</section><section id="2-guia-do-simulador">
+<h2><span class="num">PARTE 2</span>Guia do Simulador</h2>
+<h3 id="21-visão-geral-da-interface">2.1 Visão geral da interface</h3>
+<p>O simulador é um arquivo HTML autossuficiente. Basta abrir no navegador: não precisa de servidor nem de instalação. Só o Chart.js vem por CDN, na primeira abertura. Tem <b>dark mode</b> automático e se adapta ao celular (a topologia rola na horizontal).</p>
+<pre><code>┌─────────────────────────────────────────┐
+│  Cenário (perfil)                       │  ← Aprendizado · ARP · Broadcast · Aging · ...
+├─────────────────────────────────────────┤
+│  Parâmetros                             │  ← aging, capacidade, relógio, hub/switch, port security
+├─────────────────────────────────────────┤
+│  Estado atual (10 métricas)             │
+├─────────────────────────────────────────┤
+│  Controles + enviar quadro + mudanças   │  ← iniciar, passo, mover cabo, clear, ataque
+├─────────────────────────────────────────┤
+│  Topologia (animação)                   │  ← hosts, switches, quadros, mini-CAM
+├─────────────────────────────────────────┤
+│  Decisão de cada switch (pseudocódigo)  │  ← campos do quadro + linhas executadas
+├─────────────────────────────────────────┤
+│  Tabelas CAM (terminal)                 │  ← show mac address-table
+├─────────────────────────────────────────┤
+│  Roteiro do cenário                     │
+├─────────────────────────────────────────┤
+│  Hosts (IP, MAC, cache ARP)             │
+├─────────────────────────────────────────┤
+│  Gráficos (CAM, custo por quadro)       │
+├─────────────────────────────────────────┤
+│  Log de eventos                         │
+├─────────────────────────────────────────┤
+│  Referência                             │
+└─────────────────────────────────────────┘</code></pre>
+<p>A simulação é <b>orientada a eventos</b>. Cada transmissão num enlace é um "salto" que começa e termina em instantes definidos, e a animação mostra esses saltos na velocidade escolhida. Há <b>dois relógios</b>:</p>
+<ul><li>o <b>tempo visual</b> da animação (1 salto ≈ 1 s em 1×), que só serve para enxergar os quadros;</li><li>o <b>relógio da CAM</b>, em segundos, usado pelo <i>aging time</i>. Ele <b>não anda</b> enquanto há quadros em trânsito (na rede real um quadro leva microssegundos) e só avança com a rede ociosa.</li></ul>
+<h3 id="22-perfis-cenários">2.2 Perfis (cenários)</h3>
+<p>Clicar num perfil ajusta os parâmetros, apaga as tabelas e carrega um <b>roteiro</b>: uma sequência de quadros e ações com a explicação de cada passo. A explicação aparece numa faixa acima da topologia e na lista "roteiro do cenário".</p>
+<div class="tbl"><table><tr><th>Perfil</th><th>O que mostra</th><th>Parâmetros diferentes do padrão</th></tr><tr><td><b>Aprendizado passo a passo</b> <i>(padrão)</i></td><td>Aprendizado pela origem, inundação de desconhecido, encaminhamento direto, uplink com vários MACs, tabelas diferentes</td><td>—</td></tr><tr><td><b>ARP + ping</b></td><td>O broadcast do ARP ensina a origem a todos os switches; o ICMP nunca é inundado</td><td>—</td></tr><tr><td><b>Domínio de broadcast</b></td><td>Broadcast e multicast são sempre inundados, com ou sem CAM completa</td><td>—</td></tr><tr><td><b>Aging time</b></td><td>Entrada de quem só recebe expira; o tráfego volta a ser inundado</td><td>aging 30 s</td></tr><tr><td><b>Host muda de porta</b></td><td>Link down apaga a entrada local; o outro switch filtra; ARP gratuito corrige (MAC move)</td><td>—</td></tr><tr><td><b>Hub × switch</b></td><td>Hub repete tudo; o switch vizinho aprende vários MACs numa porta e <b>filtra</b></td><td>SW2 = hub</td></tr><tr><td><b>Estouro da CAM</b></td><td>MAC flooding enche a tabela; o switch vira hub; o atacante captura</td><td>capacidade 16, PC-X conectado</td></tr><tr><td><b>Laboratório livre</b></td><td>Sem roteiro; tráfego automático aprendendo e expirando</td><td>aging 60 s, relógio 5×, tráfego automático</td></tr></table></div>
+<p>Os parâmetros padrão são: aging 300 s, capacidade 1.024 entradas, relógio 1×, os dois equipamentos como switch, port security desligado (máximo 2 MACs), sem atacante, sem tráfego automático e MAC no formato <code>00:1A:2B:…</code>.</p>
+<p>Mexer em qualquer parâmetro <b>não</b> troca o perfil: o roteiro continua o mesmo e a descrição mostra "parâmetros modificados". Assim dá para rodar o mesmo roteiro com outra configuração, por exemplo <b>Estouro da CAM com port security</b>.</p>
+<h3 id="23-parâmetros">2.3 Parâmetros</h3>
+<p>Todos valem <b>na hora</b>, exceto o PC-X, que só entra ou sai em <b>↺ Reiniciar</b>.</p>
+<div class="tbl"><table><tr><th>Parâmetro</th><th>Valores</th><th>Efeito</th></tr><tr><td><b>aging time</b></td><td>10 – 600 s (padrão 300)</td><td>Tempo de vida de cada entrada sem o MAC aparecer como origem. Diminuir apaga na hora as entradas já mais velhas que o novo valor.</td></tr><tr><td><b>capacidade da CAM</b></td><td>8 – 8.192 entradas (padrão 1.024)</td><td>Ao encher, o switch não aprende mais e inunda os destinos desconhecidos.</td></tr><tr><td><b>relógio da CAM</b></td><td>parado · 1× · 5× · 20×</td><td>Velocidade do relógio com a rede ociosa e a simulação rodando. As esperas do roteiro são sempre aceleradas.</td></tr><tr><td><b>SW1 / SW2</b></td><td>switch (camada 2) · hub (camada 1)</td><td>Trocar o equipamento apaga a tabela dele. O hub não tem tabela e desenha o domínio de colisão.</td></tr><tr><td><b>port security</b></td><td>ligado / desligado</td><td>Vale nas portas de acesso (Fa0/x), nunca no uplink. Modo <i>restrict</i>.</td></tr><tr><td><b>máximo de MACs</b></td><td>1 – 4</td><td>Limite por porta de acesso com port security ligado.</td></tr><tr><td><b>PC-X (atacante)</b></td><td>conectado / não</td><td>Host em SW1 Fa0/4 com placa em <b>modo promíscuo</b>. Habilita o botão de ataque.</td></tr><tr><td><b>tráfego automático</b></td><td>ligado / desligado</td><td>Depois do roteiro, um quadro de dados entre dois hosts aleatórios a cada 2 – 7 s do relógio.</td></tr><tr><td><b>formato do MAC</b></td><td>Linux · Windows · Cisco</td><td>Só a exibição (veja <a href="#12-o-endereço-mac">1.2</a>).</td></tr></table></div>
+<h3 id="24-controles">2.4 Controles</h3>
+<div class="tbl"><table><tr><th>Botão</th><th>O que faz</th></tr><tr><td><b>Iniciar ▶ / Pausar ⏸</b></td><td>Anima o roteiro inteiro, com uma pausa entre os itens. No fim do roteiro a simulação para sozinha (exceto com tráfego automático).</td></tr><tr><td><b>Próximo passo ⏭</b></td><td>Se há quadros em trânsito, avança até a próxima chegada (a um switch ou a um host). Se a rede está ociosa, executa o próximo item do roteiro. É o modo ideal para a sala de aula: <b>cada clique mostra uma decisão</b>.</td></tr><tr><td><b>Executar roteiro até o fim ⏩</b></td><td>Executa tudo instantaneamente e mostra o estado final.</td></tr><tr><td><b>↺ Reiniciar</b></td><td>Apaga tabelas, caches ARP, contadores e gráficos, recoloca os hosts nas portas originais e volta ao início do roteiro.</td></tr><tr><td><b>velocidade</b></td><td>0,2× a 7× (1× = um salto por segundo).</td></tr></table></div>
+<h3 id="25-enviar-quadros-e-mudar-a-rede">2.5 Enviar quadros e mudar a rede</h3>
+<p><b>Enviar quadro.</b> Escolha origem, destino e tipo, ou <b>clique num host</b> (ele fica com um contorno tracejado) e <b>depois em outro</b>. Se a simulação estiver pausada, só esse envio é animado e o roteiro não avança.</p>
+<div class="tbl"><table><tr><th>Tipo</th><th>O que acontece</th></tr><tr><td><b>quadro de dados (ARP já resolvido)</b></td><td>Um quadro IPv4 (0x0800) direto para o MAC do destino. É o modo "de livro": supõe que a origem já sabe o MAC. Aceita broadcast e multicast como destino.</td></tr><tr><td><b>ping (ARP + ICMP)</b></td><td>Comportamento real: se o IP não está no cache ARP, sai um ARP Request em broadcast, o destino responde com um ARP Reply e só então vêm o Echo Request e o Echo Reply. Se não houver resposta, o log mostra "esgotado o tempo limite".</td></tr><tr><td><b>ARP gratuito</b></td><td>Broadcast anunciando o próprio IP/MAC (o destino é ignorado).</td></tr></table></div>
+<p><b>Mudanças na rede:</b></p>
+<ul><li><b>Mover cabo ⇄</b>: tira o host da porta atual e o liga numa porta livre de qualquer switch. O switch antigo vê link down e apaga as entradas daquela porta. O outro não fica sabendo.</li><li><b>Relógio +30 s ⏱</b>: adianta o relógio da CAM (e aplica o aging).</li><li><b><code>clear mac address-table dynamic</code></b> em SW1 ou SW2: apaga a tabela de um switch só, o que é útil para provocar filtragem e inundação assimétrica.</li><li><b>limpar caches ARP</b>: equivale a <code>arp -d *</code> em todos os hosts. O próximo ping volta a começar com broadcast.</li><li><b>PC-X: ataque MAC flooding</b>: 24 quadros com origem e destino aleatórios (bit U/L = 1), saindo de SW1 Fa0/4.</li></ul>
+<h3 id="26-leitura-da-topologia">2.6 Leitura da topologia</h3>
+<pre><code>   [A] PC-A               #5: aprendeu C em Fa0/3      ← o que o switch aprendeu
+   192.168.1.10           encaminha → Fa0/2            ← o que decidiu (cor = decisão)
+   00:1A:2B:00:00:0A     ┌───────────┐
+        ──── Fa0/1 ──────┤■   SW1   ■├──── Gi0/1 ════ uplink ════
+                         └───────────┘
+                          CAM SW1  4/1024              ← mini-tabela ao vivo
+                          00:1A:2B:00:00:0A  Fa0/1 ▬▬  ← barra = vida restante</code></pre>
+<ul><li><b>Quadros</b> são retângulos com rótulo <code>origem→destino</code> (letras dos hosts; <code>*</code> = broadcast, <code>grp</code> = multicast). Pacotes ARP e ICMP aparecem como <code>ARP?</code> (Request), <code>ARP!</code> (Reply), <code>gARP</code>, <code>ping</code> e <code>pong</code>.</li><li><b>Cor do quadro</b> = como ele foi enviado naquele enlace:</li></ul>
+<div class="tbl"><table><tr><th>Cor</th><th>Significado</th></tr><tr><td>cinza-azulado</td><td>saindo do host</td></tr><tr><td>azul</td><td>encaminhado (destino conhecido)</td></tr><tr><td>âmbar</td><td>inundado (unicast desconhecido)</td></tr><tr><td>roxo</td><td>broadcast / multicast</td></tr><tr><td>cinza</td><td>repetido pelo hub</td></tr><tr><td>vermelho</td><td>quadro do atacante</td></tr></table></div>
+<ul><li><b>LEDs das portas</b>: verde = link ativo · cinza = porta livre · âmbar piscando = atividade.</li><li><b>Marcas nos hosts</b> quando um quadro chega: <b>✓</b> o host aceitou (era para ele, ou broadcast) · <b>✕</b> a placa descartou (não era para ele) · <b>⚠</b> capturado em modo promíscuo.</li><li><b>Mini-CAM</b>: entradas ordenadas por porta. Fundo verde = acabou de aprender · âmbar = MAC move · contorno azul = entrada consultada para encaminhar. A barrinha encolhe e muda de cor (verde → âmbar → vermelho) com a idade. Uplink em roxo, portas de acesso em azul. MACs falsos do atacante em vermelho.</li><li><b>Hub</b>: aparece como "HUB · camada 1", sem mini-CAM, com um retângulo tracejado marcando o domínio de colisão.</li><li><b>Passe o mouse</b> sobre um host para ver IP, MAC, porta e cache ARP, ou sobre um quadro para ver origem, destino, EtherType e o enlace.</li></ul>
+<h3 id="27-painel-de-decisão-pseudocódigo">2.7 Painel de decisão (pseudocódigo)</h3>
+<p>Para cada switch, o painel mostra o <b>último quadro</b> processado:</p>
+<ol><li><b>Faixa do quadro</b>: preâmbulo, <b>destino</b> (sublinhado azul, usado para encaminhar), <b>origem</b> (sublinhado verde, usada para aprender), tipo, dados e FCS, com os valores reais.</li><li><b>Pseudocódigo do 802.1D</b> (o de <a href="#15-o-algoritmo-da-bridge-transparente">1.5</a>), com <code>P</code> trocado pela porta de entrada e as <b>linhas executadas destacadas</b>: verde = aprendizado/renovação · âmbar = MAC move ou inundação · azul = destino conhecido/encaminhamento · roxo = filtragem · vermelho = CAM cheia ou violação de port security.</li><li><b>Resumo em português</b> do que aconteceu.</li></ol>
+<p>Use <b>Próximo passo</b> e leia o painel a cada clique. É a ponte entre o algoritmo e o que se vê na animação.</p>
+<h3 id="28-tabelas-cam-no-terminal">2.8 Tabelas CAM no terminal</h3>
+<p>As tabelas completas aparecem como a saída de <code>show mac address-table dynamic</code> de um Catalyst, com as colunas Vlan, Mac Address, Type, Ports, uma coluna <b>Idade</b> (com barra) e o nome do host como comentário. As linhas piscam com as mesmas cores da mini-CAM. Abaixo da tabela aparecem o total, o <i>aging time</i> e, com port security ligado, os contadores de violação por porta.</p>
+<div class="note"><p>A coluna <b>Idade</b> não existe no <code>show mac address-table</code> do IOS de um Catalyst (o NX-OS mostra uma coluna <code>age</code>). Está aqui para que se veja o <i>aging time</i> agindo.</p></div>
+<h3 id="29-hosts-gráficos-métricas-e-log">2.9 Hosts, gráficos, métricas e log</h3>
+<p><b>Hosts.</b> A tabela mostra IP, MAC, porta atual (com "(movido)" quando for o caso), se cada switch conhece aquele host e em que porta, e o cache ARP (<code>.21 → E</code>). É uma boa forma de responder "o SW2 sabe onde está o PC-C?".</p>
+<p><b>Gráficos</b> (eixo x = número do quadro, sem contar os do atacante):</p>
+<div class="tbl"><table><tr><th>Gráfico</th><th>Leitura</th></tr><tr><td><b>Entradas na CAM</b></td><td>Tamanho de cada tabela depois de cada quadro. Linha vermelha tracejada = capacidade (só quando ≤ 64). Sobe com o aprendizado e cai com o aging, o <code>clear</code> e o link down.</td></tr><tr><td><b>Custo por quadro</b></td><td>Barras empilhadas: transmissões <b>necessárias</b> (o caminho até o destino: 2 no mesmo switch, 3 entre switches) e <b>extras</b> (cópias de inundação). ✕ vermelho = entregas indevidas (unicast que chegou a um host que não era o destino). Para broadcast/multicast, todas as cópias contam como necessárias.</td></tr></table></div>
+<p><b>Métricas:</b></p>
+<div class="tbl"><table><tr><th>Card</th><th>Significado</th></tr><tr><td>relógio da CAM</td><td>Segundos do relógio do aging</td></tr><tr><td>quadros enviados</td><td>Originados pelos hosts (+ os do atacante, à parte)</td></tr><tr><td>transmissões em enlaces</td><td>Total de cópias e quantas foram extras</td></tr><tr><td>eficiência</td><td>Transmissões necessárias / total</td></tr><tr><td>entregas indevidas</td><td>Unicast entregue a host errado (e quantos o atacante capturou)</td></tr><tr><td>encaminhamentos</td><td>Decisões <i>forward</i></td></tr><tr><td>inundações</td><td>Desconhecido + broadcast/multicast</td></tr><tr><td>filtrados</td><td>Decisões <i>filter</i> (+ descartes por port security)</td></tr><tr><td>CAM SW1 / SW2</td><td>Entradas atuais / capacidade</td></tr></table></div>
+<p><b>Log.</b> Cada linha tem o horário do relógio da CAM. Cores: verde = aprendizado · azul = encaminhamento · âmbar = inundação ou MAC move · roxo = filtragem · cinza itálico = expiração ou <code>clear</code> · vermelho = CAM cheia, violação, captura ou ping sem resposta · preto = hosts · fundo cinza = passo do roteiro. A caixa <b>"mostrar cada recepção nos hosts"</b> exibe as linhas de rotina (aceitou / descartou), que ficam escondidas por padrão, assim como o detalhe de cada quadro do ataque.</p>
+<h3 id="210-links-diretos-para-experimentos">2.10 Links diretos para experimentos</h3>
+<p>O simulador aceita parâmetros depois de <code>#</code> na URL. Isso permite abrir um experimento já configurado e até já avançado:</p>
+<pre><code>switch-cam-simulator.html#perfil=flood&amp;psec=1
+switch-cam-simulator.html#perfil=aging&amp;aging=60
+switch-cam-simulator.html#perfil=basico&amp;passos=22&amp;meio=0.5     (a imagem do topo)
+switch-cam-simulator.html#perfil=mobilidade&amp;fim</code></pre>
+<p><code>perfil</code> é obrigatório (<code>basico</code>, <code>arp</code>, <code>broadcast</code>, <code>aging</code>, <code>mobilidade</code>, <code>hub</code>, <code>flood</code>, <code>livre</code>). Qualquer parâmetro pode ser sobrescrito pelo nome: <code>aging</code>, <code>cap</code>, <code>relogio</code> (0/1/5/20), <code>sw1</code>, <code>sw2</code> (<code>switch</code>/<code>hub</code>), <code>psec</code>, <code>psecMax</code>, <code>atacante</code>, <code>auto</code> (0/1), <code>fmt</code> (<code>colon</code>/<code>ieee</code>/<code>cisco</code>), <code>seed</code>. Depois, <code>passos=N</code> executa N cliques em <b>Próximo passo</b>, <code>meio=0.5</code> deixa os quadros no meio do enlace, <code>fim</code> executa o roteiro inteiro e <code>play</code> começa animando. Valores de <code>aging</code> e <code>cap</code> que não estão nos presets são arredondados para o mais próximo.</p>
+<h3 id="211-simplificações-do-modelo">2.11 Simplificações do modelo</h3>
+<ul><li><b>Uma VLAN só</b> (VLAN 1), sem 802.1Q. O uplink é uma porta comum, não um <i>trunk</i>.</li><li><b>Sem STP e sem loops</b>: há um único caminho entre os switches.</li><li><b>Tempo:</b> a transmissão é instantânea para o relógio da CAM. A animação é só visual, e o relógio só anda com a rede ociosa. As esperas do roteiro avançam o relógio de uma vez.</li><li><b>Store-and-forward implícito:</b> o switch decide quando o quadro chega inteiro. Não há filas, colisões, perdas nem erros de FCS. O hub não simula colisões (CSMA/CD), apenas a repetição.</li><li><b>Aging:</b> a entrada expira exatamente quando <code>idade ≥ aging time</code>. Switches reais varrem a tabela periodicamente, então a expiração pode atrasar até um ciclo de varredura.</li><li><b>CAM cheia:</b> novas entradas são recusadas e as existentes ficam até expirar. Não há substituição nem hash com colisões.</li><li><b>Link down:</b> só o switch da porta que caiu apaga as entradas. Não há <i>topology change</i> do STP, que reduziria o aging dos outros switches para 15 s.</li><li><b>Port security:</b> modo <i>restrict</i> fixo, MACs seguros dinâmicos (sem <i>sticky</i>), contados na própria CAM.</li><li><b>ARP:</b> o cache não expira (pode ser limpo pelo botão). Ao receber um Request para si, o host guarda o MAC de quem perguntou (RFC 826). Um ping não é retransmitido: sem resposta, ele falha assim que a rede fica ociosa.</li><li><b>Multicast:</b> sem IGMP snooping. O grupo <code>01:00:5E:01:01:01</code> tem como membros B, D e F.</li></ul>
+</section><section id="3-experimentos-sugeridos">
+<h2><span class="num">PARTE 3</span>Experimentos sugeridos</h2>
+<p>Todos os números abaixo foram obtidos no próprio simulador (botão <b>Executar roteiro até o fim</b>).</p>
+<section class="exp" id="experimento-1--o-aprendizado-passo-a-passo-padrão"><div class="exp-head"><h2><span class="num">EXPERIMENTO 01</span>O aprendizado passo a passo (padrão)</h2><a class="open" href="switch-cam-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Abra o simulador sem mudar nada e use <b>Próximo passo ⏭</b>, lendo o painel de decisão a cada clique.</p>
+<div class="tbl"><table><tr><th>#</th><th>Quadro</th><th>Transmissões</th><th>O que observar</th></tr><tr><td>1</td><td>A → D</td><td><b>7</b> (4 extras)</td><td>SW1 aprende A em Fa0/1 e inunda. SW2 aprende A em <b>Gi0/1</b> e inunda. B, C, E e F descartam (✕).</td></tr><tr><td>2</td><td>D → A</td><td>3</td><td>Os dois aprendem D. A já é conhecido: encaminhamento direto.</td></tr><tr><td>3</td><td>A → D</td><td>3</td><td>Agora o caminho é o mínimo.</td></tr><tr><td>4</td><td>B → C</td><td><b>7</b></td><td>C desconhecido: SW1 inunda <b>inclusive pelo uplink</b>. SW2 aprende B em Gi0/1.</td></tr><tr><td>5</td><td>C → B</td><td>2</td><td>Tráfego local. <b>O SW2 não fica sabendo que C existe.</b></td></tr><tr><td>6</td><td>D → C</td><td><b>5</b></td><td>SW2 inunda (não conhece C), SW1 encaminha (conhece). É a imagem do topo.</td></tr><tr><td>7</td><td>E → B</td><td>3</td><td>Direto nos dois.</td></tr><tr><td>8</td><td>F → broadcast</td><td>7</td><td>Inundado sempre. Todos aprendem F.</td></tr><tr><td>9</td><td>C → D</td><td>3</td><td>O SW2 finalmente aprende C.</td></tr></table></div>
+<p>Resultado: <b>9 quadros, 40 transmissões (29 necessárias), eficiência 73%</b>, 10 entregas indevidas e 6 entradas em cada switch. No fim, a porta Gi0/1 do SW1 tem <b>3 MACs</b> (D, E, F) e a do SW2 também tem 3 (A, B, C).</p>
+<p><b>Perguntas:</b></p>
+<ol><li>Depois do quadro 5, o SW1 tem 4 entradas e o SW2 tem 3. Por quê?</li><li>No quadro 6, por que o mesmo quadro foi inundado num switch e encaminhado no outro?</li><li>Quantas entradas teria a CAM de um switch com 48 portas de acesso e um uplink para uma rede com 2.000 hosts?</li></ol>
+</div></section>
+<section class="exp" id="experimento-2--o-arp-faz-o-trabalho-sujo"><div class="exp-head"><h2><span class="num">EXPERIMENTO 02</span>O ARP faz o trabalho sujo</h2><a class="open" href="switch-cam-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Perfil <b>ARP + ping</b>. Compare com o Experimento 1: <b>nenhuma inundação de unicast desconhecido</b> (card "inundações" = 0 desconhecido, 6 bcast).</p>
+<div class="tbl"><table><tr><th>Ping</th><th>Quadros</th><th>Transmissões</th></tr><tr><td>A → E (cache vazio)</td><td>ARP Request (7) + Reply (3) + Echo Req (3) + Echo Reply (3)</td><td>16</td></tr><tr><td>C → A</td><td>7 + 2 + 2 + 2</td><td>13</td></tr><tr><td>F → E</td><td>7 + 2 + 2 + 2</td><td>13</td></tr><tr><td>A → E de novo</td><td>só Echo Req + Reply</td><td>6</td></tr></table></div>
+<p>Resultado: 14 quadros, 48 transmissões, <b>0 entregas indevidas</b> e 4 pings OK. O broadcast do ARP ensinou a origem a todos, e o Reply (unicast) já encontrou o caminho pronto.</p>
+<p><b>Pergunta:</b> depois do ping C → A, o SW2 conhece C, mas não conhece B. Por quê? O que aconteceria com um quadro E → B?</p>
+<p><b>Variação:</b> com o perfil terminado, clique em <b>limpar caches ARP</b> e em <b>SW1# clear mac address-table</b>, e mande um ping B → F. Quem é inundado agora?</p>
+</div></section>
+<section class="exp" id="experimento-3--broadcast-não-tem-atalho"><div class="exp-head"><h2><span class="num">EXPERIMENTO 03</span>Broadcast não tem atalho</h2><a class="open" href="switch-cam-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Perfil <b>Domínio de broadcast</b>. Os dois broadcasts de A custam <b>7 transmissões cada</b>, mesmo com a CAM conhecendo todos no segundo. O multicast de D também é inundado: B e F aceitam (✓), A, C e E descartam (✕).</p>
+<p><b>Discussão:</b> quantos hosts recebem um ARP Request numa rede plana de 2.000 hosts? Como as VLANs resolveriam isso? E por que um switch <b>não</b> separa domínios de broadcast?</p>
+</div></section>
+<section class="exp" id="experimento-4--aging-time-quem-só-escuta-é-esquecido"><div class="exp-head"><h2><span class="num">EXPERIMENTO 04</span>Aging time: quem só escuta é esquecido</h2><a class="open" href="switch-cam-simulator.html#perfil=aging&amp;aging=60" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Perfil <b>Aging time</b> (aging = 30 s). Acompanhe a coluna <b>Idade</b> nas tabelas do terminal.</p>
+<div class="tbl"><table><tr><th>t</th><th>Evento</th><th>Resultado</th></tr><tr><td>0 s</td><td>A → D, D → A</td><td>7 + 3 transmissões. A e D aprendidos às 0 s.</td></tr><tr><td>20 s</td><td>A → D</td><td>3 transmissões. <b>A renovado</b> (idade 0); D <b>não</b> (D foi destino).</td></tr><tr><td>30 s</td><td>—</td><td><b>D expira</b> nos dois switches (log em itálico). A continua (idade 10 s).</td></tr><tr><td>35 s</td><td>A → D</td><td><b>7 transmissões</b>: D é unicast desconhecido de novo.</td></tr><tr><td>35 s</td><td>D → A</td><td>Os switches reaprendem D.</td></tr></table></div>
+<p>No gráfico de CAM, a curva cai de 2 para 1 entre os quadros 3 e 4. No de custo, o quadro 4 volta a ter 4 extras.</p>
+<p><b>Variação:</b> repita com <a class="pl" href="switch-cam-simulator.html#perfil=aging&amp;aging=60" target="_blank" rel="noopener" title="Abrir no simulador"><code>#perfil=aging&amp;aging=60</code></a>. O quadro do instante 35 s é inundado ou encaminhado? Qual é o menor aging time que evita a inundação nesse roteiro?</p>
+</div></section>
+<section class="exp" id="experimento-5--mudou-de-porta-link-down-filtragem-e-mac-move"><div class="exp-head"><h2><span class="num">EXPERIMENTO 05</span>Mudou de porta: link down, filtragem e MAC move</h2><a class="open" href="switch-cam-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Perfil <b>Host muda de porta</b>. Depois dos 4 primeiros quadros, as tabelas estão completas: SW1 tem C em Fa0/3 e SW2 tem C em Gi0/1. O cabo de PC-C vai então para <b>SW2 Fa0/4</b>.</p>
+<ol><li><b>Mover:</b> o SW1 vê link down em Fa0/3 e <b>apaga</b> a entrada de C. O SW2 <b>não fica sabendo</b>.</li><li><b>A → C:</b> o SW1 não conhece C e inunda (B e uplink). O SW2 recebe pelo Gi0/1, acha que C está em Gi0/1 e <b>FILTRA</b>. C não recebe nada.</li><li><b>D → C:</b> o SW2 manda pelo uplink (entrada velha) e o SW1 inunda para A e B. C de novo não recebe: <b>buraco negro</b>.</li><li><b>ARP gratuito de C:</b> o SW2 vê C chegando por Fa0/4 e faz o <b>MAC move</b> Gi0/1 → Fa0/4 (linha âmbar no log). O SW1 aprende C em Gi0/1.</li><li><b>A → C:</b> funciona: SW1 → uplink → SW2 → Fa0/4.</li></ol>
+<p>Resultado: 1 filtragem, 1 MAC move e 9 entregas indevidas.</p>
+<p><b>Discussão:</b> sem o ARP gratuito, quanto tempo o PC-C ficaria inacessível para o PC-D com aging de 300 s? E se o PC-C mandasse qualquer outro quadro? É por isso que hipervisores enviam um ARP gratuito (ou RARP) logo depois de uma migração de VM.</p>
+</div></section>
+<section class="exp" id="experimento-6--hub--switch-a-filtragem-aparece"><div class="exp-head"><h2><span class="num">EXPERIMENTO 06</span>Hub × switch: a filtragem aparece</h2><a class="open" href="switch-cam-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Perfil <b>Hub × switch</b> (SW2 é um hub).</p>
+<div class="tbl"><table><tr><th>#</th><th>Quadro</th><th>O que acontece</th></tr><tr><td>1</td><td>D → E</td><td>O hub repete para E, F e o uplink. O SW1 aprende D em Gi0/1 e inunda A, B e C: <b>7</b> transmissões, 4 indevidas.</td></tr><tr><td>2</td><td>E → D</td><td>O hub repete para todos. O SW1 aprende E em Gi0/1. D também está em Gi0/1: <b>FILTRA</b>.</td></tr><tr><td>3</td><td>A → E</td><td>O SW1 encaminha só pelo uplink, mas o hub repete para D, E e F: D e F descartam.</td></tr><tr><td>4</td><td>D → E</td><td>O SW1 filtra de novo. Atrás do hub, F sempre recebe o que não é dele.</td></tr><tr><td>5</td><td>A → B</td><td>B desconhecido: o SW1 inunda e o hub espalha para D, E e F.</td></tr></table></div>
+<p>Resultado: 27 transmissões, <b>2 filtragens</b>, <b>12 entregas indevidas</b> e a CAM do SW1 com D e E na <b>mesma</b> porta.</p>
+<p><b>Comparação:</b> troque o SW2 de volta para <b>switch</b> (o perfil fica "modificado") e clique em ↺ Reiniciar. O mesmo roteiro cai para <b>23 transmissões</b> e 10 entregas indevidas (contra 27 e 12), sem nenhuma filtragem. Por que a filtragem desaparece?</p>
+</div></section>
+<section class="exp" id="experimento-7--estouro-da-cam-e-port-security"><div class="exp-head"><h2><span class="num">EXPERIMENTO 07</span>Estouro da CAM e port security</h2><a class="open" href="switch-cam-simulator.html#perfil=flood&amp;psec=1" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Perfil <b>Estouro da CAM</b> (capacidade 16, PC-X em SW1 Fa0/4).</p>
+<p><b>Rodada A (sem defesa):</b> os 24 quadros de PC-X enchem <b>as duas</b> CAMs (16/16 de MACs falsos, em Fa0/4 no SW1 e em Gi0/1 no SW2). Depois:</p>
+<ul><li>A → D: o SW1 <b>não aprende A</b> e não conhece D, então inunda. O SW2 também está cheio e inunda. <b>8 transmissões, 5 indevidas.</b></li><li>D → A e A → D: a mesma coisa. Nada é aprendido.</li><li><b>PC-X captura os 3 quadros</b> (⚠ vermelho no host, linhas vermelhas no log).</li></ul>
+<p><b>Rodada B (com defesa):</b> marque <b>port security</b> (máximo 2) e clique em ↺ Reiniciar (ou abra <a class="pl" href="switch-cam-simulator.html#perfil=flood&amp;psec=1" target="_blank" rel="noopener" title="Abrir no simulador"><code>#perfil=flood&amp;psec=1</code></a>).</p>
+<ul><li>O SW1 aprende só <b>2</b> MACs falsos em Fa0/4 e <b>descarta os outros 22</b> (contador de violações no terminal).</li><li>A → D ainda é inundado uma vez (D é legitimamente desconhecido) e PC-X vê esse quadro. Depois, D → A e A → D custam <b>3 transmissões</b> e o atacante não vê mais nada.</li></ul>
+<p>Resultado B: 1 quadro capturado (contra 3), CAMs com 4 entradas e 22 violações em Fa0/4.</p>
+<p><b>Discussão:</b> por que o SW2 também encheu na Rodada A, se o atacante está no SW1? O port security precisa estar ligado em todos os switches? Por que não ligá-lo no uplink?</p>
+</div></section>
+<section class="exp" id="experimento-8--laboratório-livre-a-cam-viva"><div class="exp-head"><h2><span class="num">EXPERIMENTO 08</span>Laboratório livre: a CAM viva</h2><a class="open" href="switch-cam-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Perfil <b>Laboratório livre</b> (aging 60 s, relógio 5×, tráfego automático). Clique em <b>Iniciar</b> e observe por alguns minutos:</p>
+<ol><li>As tabelas se completam sozinhas e as barras de idade encolhem.</li><li>Hosts sorteados com menos frequência expiram e voltam a ser aprendidos (gráfico de CAM em dente de serra).</li><li>Sem pausar, mova um cabo e veja quanto tempo o tráfego para aquele host leva para se normalizar.</li></ol>
+<p><b>Desafios:</b></p>
+<ul><li>Monte, só com envios manuais, uma situação em que o <b>SW1 encaminha</b> e o <b>SW2 filtra</b> o mesmo quadro. (Dica: use o <code>clear</code> em um switch só.)</li><li>Com o aging em 10 s e o relógio em 20×, qual fração dos quadros automáticos é inundada? E com 600 s?</li></ul>
+</div></section>
+</section><section id="4-referências">
+<h2><span class="num">PARTE 4</span>Referências</h2>
+<ul><li><b>IEEE 802.1D-2004</b> — Media Access Control (MAC) Bridges — §7.8 e §8.7 (<i>Learning Process</i>, <i>Filtering Database</i>, <i>Ageing Time</i>), §8 (STP)</li><li><b>IEEE 802.1Q-2022</b> — Bridges and Bridged Networks (incorpora o 802.1D; VLANs)</li><li><b>IEEE 802.3-2022</b> — Ethernet — Cláusula 3 (formato do quadro MAC)</li><li><b>RFC 826</b> — An Ethernet Address Resolution Protocol (Plummer, 1982)</li><li><b>RFC 5227</b> — IPv4 Address Conflict Detection (Cheshire, 2008) — ARP probe e ARP gratuito</li><li><b>RFC 7042</b> — IANA Considerations and IETF Protocol Usage for IEEE 802 Parameters (2013) — bits I/G e U/L, EtherTypes</li><li><b>Kurose &amp; Ross</b> — Computer Networking: A Top-Down Approach, 8ª ed. — §6.4 (endereçamento de enlace, ARP, Ethernet, switches de camada de enlace, autoaprendizado)</li><li><b>Tanenbaum &amp; Wetherall</b> — Computer Networks, 5ª ed. — §4.8 (bridges de aprendizado, spanning tree, repetidores, hubs e switches)</li><li><b>Odom</b> — CCNA 200-301 Official Cert Guide, Vol. 1 — Cap. 5 (Analyzing Ethernet LAN Switching: aprendizado, encaminhamento, filtragem, inundação)</li><li><b>Cisco</b> — Catalyst 2960-X Configuration Guide — <i>Managing the MAC Address Table</i>; <i>Configuring Port Security</i></li><li><b>Linux Kernel</b> — <code>net/bridge/br_fdb.c</code> (aprendizado e aging da FDB), <code>ip link … type bridge ageing_time</code></li><li><b>dsniff / macof</b> (Dug Song) — ferramenta clássica de MAC flooding, citada em material de segurança de redes</li></ul>
+<p><i>Simulador gerado com Claude · uso educacional</i></p>
+</section>
+<footer>Documentação do simulador "Switch Ethernet · Tabela CAM" · versão 1.0.0 · © 2026 Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> · parte do <a href="../../">Bits&amp;Bytes · B&amp;BLab</a>.</footer>
+</article>
+</main>
+</div>
+</body>
+</html>
