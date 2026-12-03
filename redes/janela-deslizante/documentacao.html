@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Documentação · Simulador TCP — Janela Deslizante e Controle de Fluxo</title>
-<meta name="author" content="Fábio Henrique Cabrini">
+<meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
 <meta name="version" content="1.0.0">
 <meta name="license" content="CC BY-NC-ND 4.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -159,7 +159,7 @@ li > ul, li > ol { margin: 4px 0; }
   <div class="eyebrow">Documentação · Redes de Computadores</div>
   <h1>Simulador TCP — Janela Deslizante e Controle de Fluxo</h1>
   <p class="lead">Documento de referência teórica e guia de uso do simulador interativo.</p>
-  <div class="meta"><span>Versão 1.0.0</span><span>Fábio Henrique Cabrini</span><span>Licença CC BY-NC-ND 4.0</span></div>
+  <div class="meta"><span>Versão 1.0.0</span><span>Prof. Dr. Fábio Henrique Cabrini</span><span>Licença CC BY-NC-ND 4.0</span></div>
   <a class="go" href="sliding-window-simulator.html">Abrir o simulador ▶</a>
   <figure class="capa"><img src="sliding_window_stack.png" alt="Simulador — perfil Referência TKN em t = 330 ms: a app A está bloqueada em write() porque o buffer TX encheu, a janela anunciada por B caiu para 2.000 B porque a app B ainda não leu o que chegou, e ACKs com a nova janela voltam pelo meio físico"></figure><p class="capa-leg"><i>Perfil <b>Referência TKN</b> em t = 330 ms (buffers de 4 KB, app B lendo 2 KB em instantes aleatórios). No host A o buffer TX está cheio e o <code>write()</code> está bloqueado. No host B, 2.000 B esperam pelo <code>read()</code>, por isso a janela anunciada caiu para 2.000 B — ver <a href="#experimento-1--o-ciclo-enche--esvazia-referência-tkn">Experimento 1</a>.</i></p>
 </header>
@@ -396,7 +396,7 @@ sliding-window-simulator.html#perfil=loss&amp;retx=sack&amp;ooo=buffer&amp;fim</
 <h2><span class="num">PARTE 4</span>Referências</h2>
 <ul><li><b>RFC 9293</b> — Transmission Control Protocol (Eddy, 2022) — §3.8.6 (gerência de janela, sondas de janela zero, SWS, ACK atrasado)</li><li><b>RFC 793</b> — Transmission Control Protocol (Postel, 1981) — obsoleta pela RFC 9293</li><li><b>RFC 813</b> — Window and Acknowledgement Strategy in TCP (Clark, 1982) — Silly Window Syndrome</li><li><b>RFC 896</b> — Congestion Control in IP/TCP Internetworks (Nagle, 1984) — algoritmo de Nagle</li><li><b>RFC 1122</b> — Requirements for Internet Hosts (Braden, 1989) — §4.2.2.17 (sondas), §4.2.3.2 (ACK atrasado), §4.2.3.3–4 (SWS)</li><li><b>RFC 2018</b> — TCP Selective Acknowledgment Options (Mathis, Mahdavi, Floyd, Romanow, 1996)</li><li><b>RFC 5681</b> — TCP Congestion Control (2009) — §4.2 (geração de ACKs), Fast Retransmit</li><li><b>RFC 6298</b> — Computing TCP's Retransmission Timer (Paxson, Allman, Chu, Sargent, 2011)</li><li><b>RFC 6582</b> — The NewReno Modification to TCP's Fast Recovery Algorithm (2012)</li><li><b>RFC 6675</b> — A Conservative Loss Recovery Algorithm Based on SACK (2012)</li><li><b>RFC 7323</b> — TCP Extensions for High Performance (2014) — Window Scale</li><li><b>Kurose &amp; Ross</b> — Computer Networking: A Top-Down Approach, 8ª ed. — §3.4 (rdt, Go-Back-N, Selective Repeat), §3.5.5 (controle de fluxo)</li><li><b>Tanenbaum &amp; Wetherall</b> — Computer Networks, 5ª ed. — §3.4 (protocolos de janela deslizante), §6.5.8 (janela deslizante no TCP)</li><li><b>Stevens &amp; Fall</b> — TCP/IP Illustrated, Vol. 1, 2ª ed. — Cap. 15 (fluxo de dados e gerência de janela)</li><li><b>Linux Kernel</b> — <code>net/ipv4/tcp_output.c</code> (<code>__tcp_select_window</code>, <code>tcp_write_wakeup</code>), <code>tcp.c</code> (<code>tcp_cleanup_rbuf</code>), <code>tcp_input.c</code> (<code>__tcp_ack_snd_check</code>), <code>tcp_timer.c</code> (<code>tcp_probe_timer</code>)</li><li><b>TU Berlin / TKN</b> — animação de controle de fluxo: https://www.tkn.tu-berlin.de/teaching/rn/animations/flow/</li></ul>
 </section>
-<footer>Documentação do simulador "TCP · Janela deslizante e controle de fluxo" · versão 1.0.0 · © 2026 Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> · parte do <a href="../../">Bits&amp;Bytes · B&amp;BLab</a>.</footer>
+<footer>Documentação do simulador "TCP · Janela deslizante e controle de fluxo" · versão 1.0.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> · parte do <a href="../../">Bits&amp;Bytes · B&amp;BLab</a>.</footer>
 </article>
 </main>
 </div>

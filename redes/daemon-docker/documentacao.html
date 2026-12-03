@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Documentação · Simulador Daemon × Container — o mesmo serviço, duas formas, numa VM na nuvem</title>
-<meta name="author" content="Fábio Henrique Cabrini">
+<meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
 <meta name="version" content="1.0.0">
 <meta name="license" content="CC BY-NC-ND 4.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -159,7 +159,7 @@ li > ul, li > ol { margin: 4px 0; }
   <div class="eyebrow">Documentação · Redes de Computadores</div>
   <h1>Simulador Daemon × Container — o mesmo serviço, duas formas, numa VM na nuvem</h1>
   <p class="lead">Documento de referência teórica e guia de uso do simulador interativo <a href="daemon-vs-docker-simulator.html"><code>daemon-vs-docker-simulator.html</code></a>.</p>
-  <div class="meta"><span>Versão 1.0.0</span><span>Fábio Henrique Cabrini</span><span>Licença CC BY-NC-ND 4.0</span></div>
+  <div class="meta"><span>Versão 1.0.0</span><span>Prof. Dr. Fábio Henrique Cabrini</span><span>Licença CC BY-NC-ND 4.0</span></div>
   <a class="go" href="daemon-vs-docker-simulator.html">Abrir o simulador ▶</a>
   <figure class="capa"><img src="daemon_vs_docker_divergencia.png" alt="Simulador no perfil Requisição normal, passo 10: os dois pacotes atravessaram juntos o hardware, o hypervisor, a vNIC e o PREROUTING; agora o do daemon (laranja) está na cadeia INPUT e o do container (azul), que sofreu DNAT para 172.17.0.2:80, está na cadeia FORWARD"></figure><p class="capa-leg"><i>Perfil <b>Requisição normal</b>, passo 10. Até a vNIC os dois caminhos são idênticos. No <b>PREROUTING</b> o pacote do container sofre <b>DNAT</b> (10.0.1.25:8080 → 172.17.0.2:80) e, por isso, o roteamento o manda para <b>FORWARD</b>. O do daemon segue para <b>INPUT</b>. É aqui que daemon e container se separam, dentro do <b>mesmo kernel</b>. Ver o <a href="#experimento-1--onde-os-caminhos-se-separam-padrão">Experimento 1</a>.</i></p>
 </header>
@@ -346,7 +346,7 @@ sudo conntrack -L -p tcp --dport 8080             # faça um curl de outra máqu
 <h2><span class="num">PARTE 4</span>Referências</h2>
 <ul><li><b>Docker Docs</b> — <i>Networking overview</i>; <i>Bridge network driver</i>; <i>Packet filtering and firewalls</i> (cadeias DOCKER e DOCKER-USER, <code>--ctorigdstport</code>, interação com ufw/firewalld); <i>Publishing and exposing ports</i></li><li><b>Docker Docs</b> — <i>Storage drivers</i> e <i>OverlayFS storage driver</i> (camadas, lowerdir/upperdir)</li><li><b>Open Container Initiative</b> — <i>Runtime Specification</i> e <i>Image Format Specification</i></li><li><b>Linux man-pages</b> — <code>namespaces(7)</code>, <code>network_namespaces(7)</code>, <code>pid_namespaces(7)</code>, <code>cgroups(7)</code>, <code>veth(4)</code>, <code>nsenter(1)</code>, <code>lsns(8)</code></li><li><b>Kernel.org</b> — <i>Control Group v2</i> (<code>Documentation/admin-guide/cgroup-v2.rst</code>); <i>Overlay Filesystem</i> (<code>Documentation/filesystems/overlayfs.rst</code>)</li><li><b>netfilter.org</b> — documentação do iptables e do conntrack; <code>iptables-extensions(8)</code> (match <code>conntrack</code>)</li><li><b>systemd</b> — <code>systemd.service(5)</code>, <code>systemd.resource-control(5)</code></li><li><b>Ubuntu Server docs</b> — <i>Firewall</i> (ufw)</li><li><b>AWS Docs</b> — <i>Amazon EC2 instance IP addressing</i> (IP público e NAT 1:1) e <i>Security groups for your VPC</i></li><li><b>RFC 5737</b> — IPv4 Address Blocks Reserved for Documentation</li><li><b>Kerrisk, M.</b> — <i>The Linux Programming Interface</i> (No Starch, 2010) — daemons, processos e sinais</li><li><b>Poulton, N.</b> — <i>Docker Deep Dive</i> — imagens, containers e rede</li></ul>
 </section>
-<footer>Documentação do simulador "Daemon × Container na nuvem" · versão 1.0.0 · © 2026 Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> · parte do <a href="../../">Bits&amp;Bytes · B&amp;BLab</a>.</footer>
+<footer>Documentação do simulador "Daemon × Container na nuvem" · versão 1.0.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> · parte do <a href="../../">Bits&amp;Bytes · B&amp;BLab</a>.</footer>
 </article>
 </main>
 </div>

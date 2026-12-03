@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Documentação · Simulador TCP — Controle de Congestionamento</title>
-<meta name="author" content="Fábio Henrique Cabrini">
+<meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
 <meta name="version" content="1.0.0">
 <meta name="license" content="CC BY-NC-ND 4.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -159,7 +159,7 @@ li > ul, li > ol { margin: 4px 0; }
   <div class="eyebrow">Documentação · Redes de Computadores</div>
   <h1>Simulador TCP — Controle de Congestionamento</h1>
   <p class="lead">Documento de referência teórica e guia de uso do simulador interativo.</p>
-  <div class="meta"><span>Versão 1.0.0</span><span>Fábio Henrique Cabrini</span><span>Licença CC BY-NC-ND 4.0</span></div>
+  <div class="meta"><span>Versão 1.0.0</span><span>Prof. Dr. Fábio Henrique Cabrini</span><span>Licença CC BY-NC-ND 4.0</span></div>
   <a class="go" href="tcp-congestion-simulator.html">Abrir o simulador ▶</a>
   <figure class="capa"><img src="tcp_congestion_control.png" alt="Simulador — perfil Linux com RTT de 200 ms: Slow Start a partir de IW = 10, saída pelo HyStart, CUBIC convexo, perda, retorno côncavo a W_max e convergência rápida"></figure><p class="capa-leg"><i>Perfil Linux (IW = 10, ssthresh = ∞, HyStart, CUBIC) com BDP = 200 MSS, buffer = 100 MSS e RTT base = 200 ms — ver <a href="#experimento-8--reno--cubic">Experimento 8</a>.</i></p>
 </header>
@@ -432,7 +432,7 @@ cwnd
 <h2><span class="num">PARTE 4</span>Referências</h2>
 <ul><li><b>RFC 5681</b> — TCP Congestion Control (Allman, Paxson, Blanton, 2009) — §3.1: ssthresh inicial e IW</li><li><b>RFC 6928</b> — Increasing TCP's Initial Window (Chu, Dukkipati, Cheng, Mathis, 2013)</li><li><b>RFC 3390</b> — Increasing TCP's Initial Window (Allman, Floyd, Partridge, 2002)</li><li><b>RFC 2581</b> — TCP Congestion Control (Allman, Paxson, Stevens, 1999) — obsoleto pelo RFC 5681</li><li><b>RFC 3465</b> — TCP Congestion Control with Appropriate Byte Counting (Allman, 2003)</li><li><b>RFC 6582</b> — The NewReno Modification to TCP's Fast Recovery Algorithm (2012)</li><li><b>RFC 6937</b> — Proportional Rate Reduction for TCP (Mathis, Dukkipati, Cheng, 2013)</li><li><b>RFC 9406</b> — HyStart++: Modified Slow Start for TCP (Balasubramanian, Huang, Olson, 2023)</li><li><b>RFC 9438</b> — CUBIC for Fast and Long-Distance Networks (Xu, Ha, Rhee, Goel, Eggert, 2023)</li><li><b>Ha, Rhee &amp; Xu</b> — CUBIC: A New TCP-Friendly High-Speed TCP Variant, ACM SIGOPS OSR, 2008</li><li><b>Ha &amp; Rhee</b> — Taming the Elephants: New TCP Slow Start, Computer Networks, 2011 (HyStart)</li><li><b>Van Jacobson</b> — Congestion Avoidance and Control, ACM SIGCOMM 1988</li><li><b>Kurose &amp; Ross</b> — Computer Networking: A Top-Down Approach, 8ª ed. (Capítulo 3)</li><li><b>Tanenbaum &amp; Wetherall</b> — Computer Networks, 5ª ed. (Capítulo 6)</li><li><b>Stevens</b> — TCP/IP Illustrated, Volume 1 — The Protocols (Capítulo 21)</li><li><b>Linux Kernel</b> — <code>include/net/tcp.h</code> (<code>TCP_INIT_CWND</code>, <code>TCP_INFINITE_SSTHRESH</code>), <code>net/ipv4/tcp_cubic.c</code> (CUBIC + HyStart), <code>net/ipv4/tcp_metrics.c</code> (<code>tcp_no_ssthresh_metrics_save</code>)</li><li><b>Microsoft</b> — documentação de <code>Set-NetTCPSetting</code> (<code>InitialCongestionWindowMss</code>, <code>CongestionProvider</code>)</li></ul>
 </section>
-<footer>Documentação do simulador "TCP · Controle de congestionamento" · versão 1.0.0 · © 2026 Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> · parte do <a href="../../">Bits&amp;Bytes · B&amp;BLab</a>.</footer>
+<footer>Documentação do simulador "TCP · Controle de congestionamento" · versão 1.0.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> · parte do <a href="../../">Bits&amp;Bytes · B&amp;BLab</a>.</footer>
 </article>
 </main>
 </div>

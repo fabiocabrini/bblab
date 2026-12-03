@@ -33,7 +33,7 @@ Cada simulador é um arquivo HTML único, sem instalação, e vem com documenta�
 
 ## Licença
 
-© 2026 Fábio Henrique Cabrini. Simuladores e documentação licenciados sob [Creative Commons Atribuição-NãoComercial-SemDerivações 4.0 Internacional (CC BY-NC-ND 4.0)](https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br).
+© 2026 Prof. Dr. Fábio Henrique Cabrini. Simuladores e documentação licenciados sob [Creative Commons Atribuição-NãoComercial-SemDerivações 4.0 Internacional (CC BY-NC-ND 4.0)](https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br).
 
 Você pode usar e compartilhar o material em aulas, cursos e estudos, **desde que cite o autor**, sem uso comercial e sem distribuir versões modificadas. Texto completo em [LICENSE](LICENSE).
 

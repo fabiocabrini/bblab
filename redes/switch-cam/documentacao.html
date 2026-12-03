@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Documentação · Simulador Switch Ethernet — Aprendizado de MAC e Tabela CAM</title>
-<meta name="author" content="Fábio Henrique Cabrini">
+<meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
 <meta name="version" content="1.0.0">
 <meta name="license" content="CC BY-NC-ND 4.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -159,7 +159,7 @@ li > ul, li > ol { margin: 4px 0; }
   <div class="eyebrow">Documentação · Redes de Computadores</div>
   <h1>Simulador Switch Ethernet — Aprendizado de MAC e Tabela CAM</h1>
   <p class="lead">Documento de referência teórica e guia de uso do simulador interativo.</p>
-  <div class="meta"><span>Versão 1.0.0</span><span>Fábio Henrique Cabrini</span><span>Licença CC BY-NC-ND 4.0</span></div>
+  <div class="meta"><span>Versão 1.0.0</span><span>Prof. Dr. Fábio Henrique Cabrini</span><span>Licença CC BY-NC-ND 4.0</span></div>
   <a class="go" href="switch-cam-simulator.html">Abrir o simulador ▶</a>
   <figure class="capa"><img src="switch_cam_learning.png" alt="Simulador — perfil Aprendizado passo a passo, quadro #6 (PC-D → PC-C): o SW2 ainda não conhece C e inunda (cópias âmbar para E, F e o uplink), enquanto o SW1, que já aprendeu C em Fa0/3, vai encaminhar só para essa porta"></figure><p class="capa-leg"><i>Perfil <b>Aprendizado passo a passo</b>, quadro #6 (PC-D → PC-C). O SW2 ainda não conhece C e <b>inunda</b> (cópias âmbar para E, F e o uplink). O SW1 já aprendeu C em Fa0/3 e vai <b>encaminhar</b> só para essa porta. Cada switch decide com a <b>sua</b> tabela: ver <a href="#experimento-1--o-aprendizado-passo-a-passo-padrão">Experimento 1</a>.</i></p>
 </header>
@@ -431,7 +431,7 @@ switch-cam-simulator.html#perfil=mobilidade&amp;fim</code></pre>
 <h2><span class="num">PARTE 4</span>Referências</h2>
 <ul><li><b>IEEE 802.1D-2004</b> — Media Access Control (MAC) Bridges — §7.8 e §8.7 (<i>Learning Process</i>, <i>Filtering Database</i>, <i>Ageing Time</i>), §8 (STP)</li><li><b>IEEE 802.1Q-2022</b> — Bridges and Bridged Networks (incorpora o 802.1D; VLANs)</li><li><b>IEEE 802.3-2022</b> — Ethernet — Cláusula 3 (formato do quadro MAC)</li><li><b>RFC 826</b> — An Ethernet Address Resolution Protocol (Plummer, 1982)</li><li><b>RFC 5227</b> — IPv4 Address Conflict Detection (Cheshire, 2008) — ARP probe e ARP gratuito</li><li><b>RFC 7042</b> — IANA Considerations and IETF Protocol Usage for IEEE 802 Parameters (2013) — bits I/G e U/L, EtherTypes</li><li><b>Kurose &amp; Ross</b> — Computer Networking: A Top-Down Approach, 8ª ed. — §6.4 (endereçamento de enlace, ARP, Ethernet, switches de camada de enlace, autoaprendizado)</li><li><b>Tanenbaum &amp; Wetherall</b> — Computer Networks, 5ª ed. — §4.8 (bridges de aprendizado, spanning tree, repetidores, hubs e switches)</li><li><b>Odom</b> — CCNA 200-301 Official Cert Guide, Vol. 1 — Cap. 5 (Analyzing Ethernet LAN Switching: aprendizado, encaminhamento, filtragem, inundação)</li><li><b>Cisco</b> — Catalyst 2960-X Configuration Guide — <i>Managing the MAC Address Table</i>; <i>Configuring Port Security</i></li><li><b>Linux Kernel</b> — <code>net/bridge/br_fdb.c</code> (aprendizado e aging da FDB), <code>ip link … type bridge ageing_time</code></li><li><b>dsniff / macof</b> (Dug Song) — ferramenta clássica de MAC flooding, citada em material de segurança de redes</li></ul>
 </section>
-<footer>Documentação do simulador "Switch Ethernet · Tabela CAM" · versão 1.0.0 · © 2026 Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> · parte do <a href="../../">Bits&amp;Bytes · B&amp;BLab</a>.</footer>
+<footer>Documentação do simulador "Switch Ethernet · Tabela CAM" · versão 1.0.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> · parte do <a href="../../">Bits&amp;Bytes · B&amp;BLab</a>.</footer>
 </article>
 </main>
 </div>
