@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta name="author" content="Fábio Henrique Cabrini">
+<meta name="version" content="1.0.0">
+<meta name="license" content="CC BY-NC-ND 4.0">
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador OSPF — Protocolo de Roteamento</title>
+<style>
+  :root {
+    --bg: #f8f8f6;
+    --bg2: #ffffff;
+    --bg3: #f1efe8;
+    --border: rgba(0,0,0,0.12);
+    --border2: rgba(0,0,0,0.22);
+    --text: #1a1a18;
+    --text2: #5f5e5a;
+    --text3: #888780;
+    --blue-bg: #e6f1fb; --blue-text: #0c447c; --blue-border: #378add;
+    --green-bg: #eaf3de; --green-text: #3b6d11; --green-border: #639922;
+    --green2-bg: #e1f5ee; --green2-text: #0f6e56; --green2-border: #1d9e75;
+    --amber-bg: #faeeda; --amber-text: #633806; --amber-border: #ba7517;
+    --teal-bg: #e1f5ee; --teal-text: #085041; --teal-border: #0f6e56;
+    --gray-bg: #f1efe8; --gray-text: #5f5e5a; --gray-border: #b4b2a9;
+    --coral-bg: #faece7; --coral-text: #712b13; --coral-border: #d85a30;
+    --radius: 10px; --radius-sm: 6px;
+    --shadow: 0 1px 4px rgba(0,0,0,0.07);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1a1a18; --bg2: #242422; --bg3: #2c2c2a;
+      --border: rgba(255,255,255,0.1); --border2: rgba(255,255,255,0.2);
+      --text: #e8e6de; --text2: #b4b2a9; --text3: #888780;
+      --blue-bg: #042c53; --blue-text: #85b7eb; --blue-border: #185fa5;
+      --green-bg: #173404; --green-text: #97c459; --green-border: #3b6d11;
+      --green2-bg: #04342c; --green2-text: #9fe1cb; --green2-border: #0f6e56;
+      --amber-bg: #412402; --amber-text: #fac775; --amber-border: #854f0b;
+      --teal-bg: #04342c; --teal-text: #5dcaa5; --teal-border: #1d9e75;
+      --gray-bg: #2c2c2a; --gray-text: #b4b2a9; --gray-border: #5f5e5a;
+      --coral-bg: #4a1b0c; --coral-text: #f0997b; --coral-border: #993c1d;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.6;
+  }
+  header {
+    background: var(--bg2); border-bottom: 0.5px solid var(--border2);
+    padding: 1rem 1.5rem; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  header h1 { font-size: 17px; font-weight: 600; }
+  header p { font-size: 12px; color: var(--text2); }
+  .badge {
+    font-size: 10px; padding: 2px 8px; border-radius: 20px; font-weight: 600;
+    background: var(--blue-bg); color: var(--blue-text); border: 0.5px solid var(--blue-border);
+  }
+  main { max-width: 960px; margin: 0 auto; padding: 1.25rem; }
+
+  /* Controls */
+  .controls {
+    background: var(--bg2); border: 0.5px solid var(--border);
+    border-radius: var(--radius); padding: 1rem 1.25rem; margin-bottom: 1rem;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  label { font-size: 12px; color: var(--text2); font-weight: 500; }
+  select {
+    font-size: 13px; padding: 6px 10px; border-radius: var(--radius-sm);
+    border: 0.5px solid var(--border2); background: var(--bg3); color: var(--text);
+    cursor: pointer;
+  }
+  button {
+    font-size: 12px; padding: 6px 14px; border-radius: var(--radius-sm);
+    border: 0.5px solid var(--border2); background: var(--bg3); color: var(--text);
+    cursor: pointer; font-weight: 500; transition: background 0.15s, opacity 0.15s;
+  }
+  button:hover { background: var(--bg2); filter: brightness(0.95); }
+  button:active { transform: scale(0.98); }
+  button.primary {
+    background: var(--blue-bg); color: var(--blue-text);
+    border-color: var(--blue-border);
+  }
+  button.success {
+    background: var(--green2-bg); color: var(--green2-text);
+    border-color: var(--green2-border);
+  }
+  .sep { flex: 1; }
+
+  /* Phase strip */
+  .phase-strip {
+    display: flex; gap: 6px; margin-bottom: 1rem; flex-wrap: wrap;
+  }
+  .phase-chip {
+    font-size: 11px; padding: 4px 12px; border-radius: 20px;
+    border: 0.5px solid var(--border2); color: var(--text2);
+    font-weight: 500; transition: all 0.2s;
+  }
+  .phase-chip.active {
+    background: var(--amber-bg); color: var(--amber-text);
+    border-color: var(--amber-border);
+  }
+  .phase-chip.done {
+    background: var(--green2-bg); color: var(--green2-text);
+    border-color: var(--green2-border);
+  }
+
+  /* Canvas */
+  #netcanvas {
+    width: 100%; height: 320px; display: block;
+    border-radius: var(--radius); border: 0.5px solid var(--border);
+    background: var(--bg3); margin-bottom: 1rem; cursor: crosshair;
+  }
+
+  /* Legend */
+  .legend {
+    display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 1rem;
+    font-size: 11px;
+  }
+  .legend-item { display: flex; align-items: center; gap: 5px; color: var(--text2); }
+  .dot {
+    width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid transparent;
+    flex-shrink: 0;
+  }
+  .line-sample {
+    width: 20px; height: 3px; border-radius: 2px;
+  }
+
+  /* Grid */
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+  @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--bg2); border: 0.5px solid var(--border);
+    border-radius: var(--radius); padding: 1rem 1.25rem;
+  }
+  .card-title {
+    font-size: 11px; font-weight: 600; color: var(--text2);
+    text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px;
+  }
+
+  /* Log */
+  .log { max-height: 200px; overflow-y: auto; }
+  .log-entry {
+    font-size: 12px; line-height: 1.6; padding: 4px 0;
+    border-bottom: 0.5px solid var(--border); color: var(--text2);
+  }
+  .log-entry.active { color: var(--text); font-weight: 500; }
+  .log-entry.done { color: var(--green2-text); }
+  .log-entry.phase {
+    color: var(--amber-text); font-weight: 600;
+    border-bottom-color: var(--amber-border);
+  }
+
+  /* Status bar */
+  #statusBar {
+    font-size: 12px; color: var(--text2); margin-top: 10px;
+    padding: 6px 8px; background: var(--bg3);
+    border-radius: var(--radius-sm); min-height: 28px;
+  }
+
+  /* Distance table */
+  table {
+    width: 100%; border-collapse: collapse; font-size: 12px;
+  }
+  th {
+    font-size: 10px; font-weight: 600; color: var(--text3);
+    text-align: left; padding: 5px 8px;
+    border-bottom: 0.5px solid var(--border2); text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  td { padding: 5px 8px; border-bottom: 0.5px solid var(--border); }
+  tr.highlight td { background: var(--amber-bg); color: var(--amber-text); }
+  tr.settled td { background: var(--green2-bg); color: var(--green2-text); }
+  tr.on-path td { background: var(--teal-bg); color: var(--teal-text); font-weight: 600; }
+
+  /* Tooltip */
+  #tooltip {
+    position: fixed; background: var(--bg2); border: 0.5px solid var(--border2);
+    border-radius: var(--radius-sm); padding: 8px 12px; font-size: 12px;
+    pointer-events: none; z-index: 100; display: none;
+    box-shadow: var(--shadow); max-width: 200px; line-height: 1.5;
+  }
+  #tooltip strong { display: block; margin-bottom: 2px; }
+
+  /* Info box */
+  .info-box {
+    background: var(--blue-bg); border: 0.5px solid var(--blue-border);
+    border-radius: var(--radius); padding: 0.75rem 1rem; margin-bottom: 1rem;
+    font-size: 12px; color: var(--blue-text); line-height: 1.6;
+  }
+  .info-box strong { font-weight: 600; }
+
+  /* Route result */
+  #routeResult {
+    background: var(--green2-bg); border: 0.5px solid var(--green2-border);
+    border-radius: var(--radius); padding: 0.75rem 1rem; margin-bottom: 1rem;
+    font-size: 13px; color: var(--green2-text); display: none;
+  }
+  #routeResult strong { font-weight: 600; font-size: 15px; }
+
+  /* Speed control */
+  .speed-row { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+  .speed-row input[type=range] { width: 80px; }
+</style>
+<style id="bb-css">
+.bb-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px max(16px,env(safe-area-inset-left,0px));background:#0f141b;color:#e6ebf1;
+  font:500 13px/1.3 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;position:relative;z-index:1000}
+.bb-bar a{color:inherit;text-decoration:none}.bb-home{font-weight:700;letter-spacing:.01em}.bb-home b{color:#f0b03a}
+.bb-sep,.bb-cat,.bb-ver{color:#9aa6b4}.bb-grow{flex:1}.bb-ver{font:12px ui-monospace,Menlo,Consolas,monospace}
+.bb-btn{border:1px solid #f0b03a;color:#f0b03a!important;padding:4px 11px;border-radius:6px;font-weight:600}
+.bb-btn:hover{background:#f0b03a;color:#0f141b!important}
+.bb-foot{text-align:center;font:12px/1.6 "IBM Plex Sans",system-ui,sans-serif;color:#7d8896;padding:18px 16px 30px}
+.bb-foot a{color:inherit}
+</style>
+</head>
+<body>
+<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores">Bits&amp;Bytes · B&amp;B<b>Lab</b></a><span class="bb-sep">/</span><span class="bb-cat">Redes de Computadores</span><span class="bb-grow"></span><span class="bb-ver">v1.0.0</span><a class="bb-btn" href="documentacao.html" target="_blank" rel="noopener">Documentação</a></nav>
+
+<header>
+  <div>
+    <h1>Simulador OSPF</h1>
+    <p>Open Shortest Path First — Algoritmo de Dijkstra distribuído</p>
+  </div>
+  <span class="badge">Redes de Computadores</span>
+</header>
+
+<main>
+
+<div class="info-box">
+  <strong>Como usar:</strong> selecione os roteadores de origem e destino, depois clique em
+  <em>Executar OSPF</em> para ver a simulação completa, ou use <em>Próximo passo</em>
+  para avançar manualmente. Passe o mouse sobre os roteadores para ver detalhes.
+</div>
+
+<div class="controls">
+  <label>Origem:</label>
+  <select id="srcSelect"></select>
+  <label>Destino:</label>
+  <select id="dstSelect"></select>
+  <button class="primary" onclick="runAll()">▶ Executar OSPF</button>
+  <button onclick="stepOnce()">Próximo passo ›</button>
+  <button onclick="resetSim()">↺ Reiniciar</button>
+  <div class="speed-row">
+    <label>Velocidade:</label>
+    <input type="range" id="speedSlider" min="1" max="5" value="3" step="1">
+    <span id="speedLabel" style="font-size:11px;color:var(--text3);min-width:36px">Normal</span>
+  </div>
+</div>
+
+<div class="phase-strip" id="phaseStrip">
+  <div class="phase-chip" data-phase="0">① Descoberta (Hello)</div>
+  <div class="phase-chip" data-phase="1">② Sync LSDB</div>
+  <div class="phase-chip" data-phase="2">③ Dijkstra</div>
+  <div class="phase-chip" data-phase="3">④ Tabela de rotas</div>
+</div>
+
+<canvas id="netcanvas"></canvas>
+
+<div class="legend">
+  <div class="legend-item"><div class="dot" style="background:var(--blue-bg);border-color:var(--blue-border)"></div> Origem</div>
+  <div class="legend-item"><div class="dot" style="background:var(--coral-bg);border-color:var(--coral-border)"></div> Destino</div>
+  <div class="legend-item"><div class="dot" style="background:var(--amber-bg);border-color:var(--amber-border)"></div> Nó atual (Dijkstra)</div>
+  <div class="legend-item"><div class="dot" style="background:var(--green2-bg);border-color:var(--green2-border)"></div> Custo fixado</div>
+  <div class="legend-item"><div class="dot" style="background:var(--teal-bg);border-color:var(--teal-border)"></div> Caminho mínimo</div>
+  <div class="legend-item"><div class="line-sample" style="background:var(--green2-border)"></div> Aresta do caminho</div>
+  <div class="legend-item"><div class="line-sample" style="background:var(--amber-border)"></div> Aresta sendo relaxada</div>
+</div>
+
+<div id="routeResult"></div>
+
+<div class="grid">
+  <div class="card">
+    <div class="card-title">Log de eventos OSPF</div>
+    <div class="log" id="stepLog"></div>
+    <div id="statusBar">Selecione origem e destino para começar a simulação.</div>
+  </div>
+  <div class="card">
+    <div class="card-title">Tabela de distâncias — Dijkstra</div>
+    <table>
+      <thead>
+        <tr><th>Roteador</th><th>Distância</th><th>Via (predecessor)</th><th>Estado</th></tr>
+      </thead>
+      <tbody id="distBody"></tbody>
+    </table>
+  </div>
+</div>
+
+</main>
+
+<div id="tooltip"></div>
+
+<script>
+const NODES = [
+  { id:'A', x:0.13, y:0.20, label:'R-A' },
+  { id:'B', x:0.50, y:0.10, label:'R-B' },
+  { id:'C', x:0.87, y:0.20, label:'R-C' },
+  { id:'D', x:0.25, y:0.60, label:'R-D' },
+  { id:'E', x:0.75, y:0.60, label:'R-E' },
+  { id:'F', x:0.50, y:0.88, label:'R-F' },
+];
+const EDGES = [
+  { a:'A', b:'B', w:4 },
+  { a:'A', b:'D', w:2 },
+  { a:'B', b:'C', w:3 },
+  { a:'B', b:'D', w:5 },
+  { a:'B', b:'E', w:6 },
+  { a:'C', b:'E', w:2 },
+  { a:'D', b:'F', w:7 },
+  { a:'E', b:'F', w:3 },
+  { a:'D', b:'E', w:8 },
+];
+
+const SPEEDS = [1200, 800, 500, 300, 150];
+const SPEED_LABELS = ['Lenta','Devagar','Normal','Rápida','Máxima'];
+
+const nodeMap = {};
+NODES.forEach(n => nodeMap[n.id] = n);
+
+function buildAdj() {
+  const adj = {};
+  NODES.forEach(n => adj[n.id] = []);
+  EDGES.forEach(e => {
+    adj[e.a].push({ to: e.b, w: e.w });
+    adj[e.b].push({ to: e.a, w: e.w });
+  });
+  return adj;
+}
+
+const canvas = document.getElementById('netcanvas');
+const ctx = canvas.getContext('2d');
+let W, H;
+
+function resize() {
+  const rect = canvas.getBoundingClientRect();
+  W = rect.width;
+  H = 320;
+  canvas.width = W * devicePixelRatio;
+  canvas.height = H * devicePixelRatio;
+  ctx.scale(devicePixelRatio, devicePixelRatio);
+  draw();
+}
+
+window.addEventListener('resize', resize);
+
+function npos(n) { return { x: n.x * W, y: n.y * H }; }
+
+function isDark() {
+  return window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
+
+function cssVar(v) {
+  return getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+}
+
+// State
+let simState = null;
+let stepIndex = 0;
+let steps = [];
+let settled = new Set();
+let dist = {};
+let prev = {};
+let currentNode = null;
+let visitingNode = null;
+let shortestPath = [];
+let phase = -1;
+let discovering = new Set();
+
+function isOnPath(a, b) {
+  for (let i = 0; i < shortestPath.length - 1; i++) {
+    if ((shortestPath[i]===a && shortestPath[i+1]===b) ||
+        (shortestPath[i]===b && shortestPath[i+1]===a)) return true;
+  }
+  return false;
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  const dark = isDark();
+
+  // Draw edges
+  EDGES.forEach(e => {
+    const a = npos(nodeMap[e.a]);
+    const b = npos(nodeMap[e.b]);
+    const onPath = shortestPath.length > 1 && isOnPath(e.a, e.b);
+    const isRelaxing = currentNode && visitingNode &&
+      ((currentNode===e.a && visitingNode===e.b) || (currentNode===e.b && visitingNode===e.a));
+
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    if (onPath) {
+      ctx.strokeStyle = dark ? '#1D9E75' : '#0F6E56';
+      ctx.lineWidth = 3;
+    } else if (isRelaxing) {
+      ctx.strokeStyle = '#EF9F27';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([6, 3]);
+    } else {
+      ctx.strokeStyle = dark ? '#3d3d3a' : '#c8c6be';
+      ctx.lineWidth = 1;
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Weight label
+    const mx = (a.x+b.x)/2, my = (a.y+b.y)/2;
+    const dx = b.x-a.x, dy = b.y-a.y;
+    const len = Math.sqrt(dx*dx+dy*dy);
+    const ox = -dy/len*14, oy = dx/len*14;
+
+    ctx.font = `500 12px -apple-system,sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+
+    // Background pill for weight
+    const wText = String(e.w);
+    const tw = ctx.measureText(wText).width + 10;
+    ctx.fillStyle = dark ? '#2c2c2a' : '#f8f8f6';
+    ctx.beginPath();
+    ctx.roundRect(mx+ox-tw/2, my+oy-9, tw, 18, 5);
+    ctx.fill();
+
+    ctx.fillStyle = onPath ? (dark?'#9fe1cb':'#0f6e56') : isRelaxing ? '#ba7517' : (dark?'#888780':'#5f5e5a');
+    ctx.fillText(wText, mx+ox, my+oy);
+  });
+
+  // Draw nodes
+  NODES.forEach(n => {
+    const p = npos(n);
+    const isSettled = settled.has(n.id);
+    const isCurrent = currentNode === n.id;
+    const onPath = shortestPath.includes(n.id);
+    const isSrc = simState && n.id === simState.src;
+    const isDst = simState && n.id === simState.dst;
+    const isDisc = phase === 0 && discovering.has(n.id);
+
+    let fill, stroke, textColor;
+
+    if (onPath && phase >= 3) {
+      fill = dark ? '#0f6e56' : '#e1f5ee';
+      stroke = dark ? '#5dcaa5' : '#1d9e75'; textColor = dark ? '#9fe1cb' : '#085041';
+    } else if (isCurrent && phase === 2) {
+      fill = dark ? '#412402' : '#faeeda';
+      stroke = '#ef9f27'; textColor = dark ? '#fac775' : '#633806';
+    } else if (isSettled && phase >= 2) {
+      fill = dark ? '#04342c' : '#e1f5ee';
+      stroke = dark ? '#1d9e75' : '#0f6e56'; textColor = dark ? '#9fe1cb' : '#085041';
+    } else if (isSrc) {
+      fill = dark ? '#042c53' : '#e6f1fb';
+      stroke = '#378add'; textColor = dark ? '#85b7eb' : '#0c447c';
+    } else if (isDst) {
+      fill = dark ? '#4a1b0c' : '#faece7';
+      stroke = '#d85a30'; textColor = dark ? '#f0997b' : '#712b13';
+    } else if (isDisc) {
+      fill = dark ? '#412402' : '#faeeda';
+      stroke = '#ef9f27'; textColor = dark ? '#fac775' : '#633806';
+    } else {
+      fill = dark ? '#2c2c2a' : '#f1efe8';
+      stroke = dark ? '#5f5e5a' : '#b4b2a9'; textColor = dark ? '#b4b2a9' : '#5f5e5a';
+    }
+
+    // Shadow for current/path nodes
+    if (isCurrent || (onPath && phase >= 3)) {
+      ctx.shadowColor = onPath && phase >= 3 ? '#1d9e75' : '#ef9f27';
+      ctx.shadowBlur = 12;
+    }
+
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 24, 0, Math.PI*2);
+    ctx.fillStyle = fill; ctx.fill();
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = (isCurrent || onPath && phase >= 3) ? 2.5 : 1;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Label
+    ctx.font = `600 12px -apple-system,sans-serif`;
+    ctx.fillStyle = textColor;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(n.label, p.x, p.y);
+
+    // Distance label below node (phase 2+)
+    if (phase >= 2 && dist[n.id] !== undefined) {
+      const dv = dist[n.id] === Infinity ? '∞' : dist[n.id];
+      ctx.font = `500 11px -apple-system,sans-serif`;
+      ctx.fillStyle = isSettled ? (dark?'#9fe1cb':'#0f6e56') : (dark?'#888780':'#5f5e5a');
+      ctx.fillText('d=' + dv, p.x, p.y + 36);
+    }
+  });
+}
+
+function buildSteps(src, dst) {
+  const steps = [];
+  const adj = buildAdj();
+
+  // Phase 0: Hello
+  steps.push({ type:'phase', phase:0,
+    status:'Fase 1 — os roteadores enviam Hello packets para descobrir vizinhos.',
+    log:'[Fase 1] Descoberta de vizinhos iniciada.' });
+
+  NODES.forEach(n => {
+    const viz = adj[n.id].map(e => `R-${e.to}(${e.w})`).join(', ');
+    steps.push({ type:'hello', node:n.id,
+      log:`R-${n.id} → Hello enviado | vizinhos responderam: ${viz}` });
+  });
+
+  // Phase 1: LSDB
+  steps.push({ type:'phase', phase:1,
+    status:'Fase 2 — cada roteador inunda a rede com seu LSA (Link State Advertisement).',
+    log:'[Fase 2] Sincronização da base de dados (LSDB).' });
+
+  NODES.forEach(n => {
+    steps.push({ type:'lsa', node:n.id,
+      log:`LSA de R-${n.id} propagado → todos os roteadores atualizam o grafo.` });
+  });
+
+  // Phase 2: Dijkstra
+  steps.push({ type:'phase', phase:2,
+    status:`Fase 3 — R-${src} executa Dijkstra para calcular o menor custo a cada destino.`,
+    log:`[Fase 3] Dijkstra iniciado em R-${src}.` });
+
+  const d = {}, p = {}, visited = new Set();
+  NODES.forEach(n => { d[n.id] = Infinity; p[n.id] = null; });
+  d[src] = 0;
+
+  steps.push({ type:'init', dist:{...d}, prev:{...p}, settled:new Set(), current:null,
+    status:`Inicialização: dist[${src}] = 0, todos os demais = ∞`,
+    log:`Inicializar tabela de distâncias. Origem R-${src} = 0.` });
+
+  for (let i = 0; i < NODES.length; i++) {
+    let u = null;
+    NODES.forEach(n => { if (!visited.has(n.id) && (u===null || d[n.id]<d[u])) u=n.id; });
+    if (u===null || d[u]===Infinity) break;
+    visited.add(u);
+
+    steps.push({ type:'pick', dist:{...d}, prev:{...p}, settled:new Set(visited), current:u, visiting:null,
+      status:`Selecionar R-${u} como o nó de menor distância não visitada (dist = ${d[u]}).`,
+      log:`▶ R-${u} selecionado — dist=${d[u]}. Marcado como definitivo.` });
+
+    adj[u].forEach(edge => {
+      const alt = d[u] + edge.w;
+      const better = alt < d[edge.to];
+      steps.push({ type:'check', dist:{...d}, prev:{...p}, settled:new Set(visited), current:u, visiting:edge.to,
+        status:`Relaxar R-${u}→R-${edge.to}: ${d[u]} + ${edge.w} = ${alt} ${better ? '< ' + (d[edge.to]===Infinity?'∞':d[edge.to]) + ' ✓ atualiza' : '>= ' + (d[edge.to]===Infinity?'∞':d[edge.to]) + ' — ignora'}`,
+        log:`  Testar R-${u}→R-${edge.to} (peso ${edge.w}): via ${u} = ${alt}${better?' → atualizado':''}` });
+      if (better) { d[edge.to] = alt; p[edge.to] = u; }
+    });
+  }
+
+  // Phase 3: Route table
+  const path = [];
+  let cur = dst;
+  while (cur !== null) { path.unshift(cur); cur = p[cur]; }
+  const cost = d[dst];
+
+  steps.push({ type:'phase', phase:3,
+    status:`Fase 4 — Tabela de rotas instalada em R-${src}.`,
+    log:`[Fase 4] Dijkstra concluído. Custo R-${src}→R-${dst} = ${cost}.` });
+
+  steps.push({ type:'done', dist:d, prev:p, settled:new Set(visited), path, src, dst, cost,
+    status:`Rota ótima: ${path.map(x=>'R-'+x).join(' → ')} | Custo total: ${cost}`,
+    log:`✓ Caminho mínimo: ${path.map(x=>'R-'+x).join(' → ')} (custo = ${cost})` });
+
+  return steps;
+}
+
+function applyStep(s) {
+  if (s.type === 'phase') {
+    phase = s.phase;
+    discovering.clear();
+    updatePhaseStrip();
+    setStatus(s.status);
+    addLog(s.log, 'phase');
+  } else if (s.type === 'hello') {
+    discovering.add(s.node);
+    addLog(s.log);
+  } else if (s.type === 'lsa') {
+    addLog(s.log);
+  } else if (['init','pick','check'].includes(s.type)) {
+    dist = s.dist; prev = s.prev; settled = s.settled;
+    currentNode = s.current; visitingNode = s.visiting || null;
+    updateDistTable(s.dist, s.prev, s.settled, s.current, []);
+    addLog(s.log, s.type==='pick' ? 'active' : '');
+    setStatus(s.status);
+  } else if (s.type === 'done') {
+    dist = s.dist; prev = s.prev; settled = s.settled;
+    shortestPath = s.path; currentNode = null; visitingNode = null;
+    updateDistTable(s.dist, s.prev, s.settled, null, s.path);
+    addLog(s.log, 'done');
+    setStatus(s.status);
+    showRouteResult(s.path, s.cost, s.src, s.dst);
+    updatePhaseStrip(3);
+    phase = 3;
+  }
+  draw();
+}
+
+function updatePhaseStrip(force) {
+  const p = force !== undefined ? force : phase;
+  document.querySelectorAll('.phase-chip').forEach(chip => {
+    const cp = parseInt(chip.dataset.phase);
+    chip.classList.toggle('done', cp < p);
+    chip.classList.toggle('active', cp === p);
+  });
+}
+
+function setStatus(msg) {
+  document.getElementById('statusBar').textContent = msg;
+}
+
+function addLog(msg, cls='') {
+  const log = document.getElementById('stepLog');
+  const div = document.createElement('div');
+  div.className = 'log-entry ' + cls;
+  div.textContent = msg;
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+}
+
+function updateDistTable(d, p, s, cur, path) {
+  const tbody = document.getElementById('distBody');
+  tbody.innerHTML = '';
+  NODES.forEach(n => {
+    const tr = document.createElement('tr');
+    if (path && path.includes(n.id) && phase >= 3) tr.className = 'on-path';
+    else if (n.id === cur) tr.className = 'highlight';
+    else if (s && s.has(n.id)) tr.className = 'settled';
+    const dv = d[n.id] === Infinity ? '∞' : d[n.id];
+    const pv = p[n.id] ? 'R-' + p[n.id] : '—';
+    const est = (path && path.includes(n.id) && phase >= 3) ? '★ caminho' :
+                s && s.has(n.id) ? '✓ fixo' : n.id === cur ? '▶ atual' : '?';
+    tr.innerHTML = `<td>R-${n.id}</td><td>${dv}</td><td>${pv}</td><td>${est}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function showRouteResult(path, cost, src, dst) {
+  const el = document.getElementById('routeResult');
+  el.style.display = 'block';
+  el.innerHTML = `<strong>Rota ótima encontrada:</strong> ${path.map(x=>'R-'+x).join(' → ')}<br>
+    Custo total: <strong>${cost}</strong> &nbsp;|&nbsp; Saltos: ${path.length - 1}`;
+}
+
+function getDelay() {
+  const v = parseInt(document.getElementById('speedSlider').value);
+  return SPEEDS[v - 1];
+}
+
+function resetSim() {
+  simState = null; stepIndex = 0; steps = [];
+  settled = new Set(); dist = {}; prev = {};
+  currentNode = null; visitingNode = null;
+  shortestPath = []; phase = -1; discovering.clear();
+  document.getElementById('stepLog').innerHTML = '';
+  document.getElementById('distBody').innerHTML = '';
+  document.getElementById('routeResult').style.display = 'none';
+  setStatus('Selecione origem e destino para começar a simulação.');
+  document.querySelectorAll('.phase-chip').forEach(c => c.classList.remove('active','done'));
+  draw();
+}
+
+let autoRunning = false;
+function runAll() {
+  if (autoRunning) return;
+  const src = document.getElementById('srcSelect').value;
+  const dst = document.getElementById('dstSelect').value;
+  if (src === dst) { alert('Origem e destino devem ser diferentes!'); return; }
+  resetSim();
+  simState = { src, dst };
+  steps = buildSteps(src, dst);
+  stepIndex = 0;
+  autoRunning = true;
+
+  function next() {
+    if (stepIndex >= steps.length) { autoRunning = false; return; }
+    applyStep(steps[stepIndex++]);
+    const delay = steps[stepIndex-1].type === 'hello' || steps[stepIndex-1].type === 'lsa'
+      ? getDelay() * 0.6 : getDelay();
+    setTimeout(next, delay);
+  }
+  next();
+}
+
+function stepOnce() {
+  if (autoRunning) return;
+  if (!simState) {
+    const src = document.getElementById('srcSelect').value;
+    const dst = document.getElementById('dstSelect').value;
+    if (src === dst) { alert('Origem e destino devem ser diferentes!'); return; }
+    resetSim();
+    simState = { src, dst };
+    steps = buildSteps(src, dst);
+    stepIndex = 0;
+  }
+  if (stepIndex < steps.length) applyStep(steps[stepIndex++]);
+}
+
+// Speed slider
+document.getElementById('speedSlider').addEventListener('input', function() {
+  document.getElementById('speedLabel').textContent = SPEED_LABELS[this.value - 1];
+});
+
+// Populate selects
+const srcSel = document.getElementById('srcSelect');
+const dstSel = document.getElementById('dstSelect');
+NODES.forEach(n => {
+  const o1 = document.createElement('option'); o1.value = n.id; o1.textContent = 'R-' + n.id;
+  const o2 = document.createElement('option'); o2.value = n.id; o2.textContent = 'R-' + n.id;
+  srcSel.appendChild(o1); dstSel.appendChild(o2);
+});
+dstSel.value = 'F';
+
+// Tooltip
+const tooltip = document.getElementById('tooltip');
+canvas.addEventListener('mousemove', e => {
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  let found = null;
+  NODES.forEach(n => { const p = npos(n); if (Math.hypot(mx-p.x, my-p.y) < 26) found = n; });
+  if (found) {
+    const adj = buildAdj();
+    const viz = adj[found.id].map(v => `R-${v.to} (peso ${v.w})`).join(', ');
+    const dv = dist[found.id] !== undefined ? (dist[found.id]===Infinity?'∞':dist[found.id]) : '—';
+    tooltip.style.display = 'block';
+    tooltip.style.left = (e.clientX + 14) + 'px';
+    tooltip.style.top = (e.clientY - 10) + 'px';
+    tooltip.innerHTML = `<strong>${found.label}</strong>Vizinhos: ${viz}<br>Distância atual: ${dv}`;
+  } else { tooltip.style.display = 'none'; }
+});
+canvas.addEventListener('mouseleave', () => { tooltip.style.display = 'none'; });
+
+// Init
+window.addEventListener('load', () => { resize(); });
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { draw(); });
+</script>
+<footer class="bb-foot">Simulador · versão 1.0.0 · © 2026 Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> (uso livre com crédito ao autor, sem fins comerciais e sem modificações) · <a href="../../">Bits&amp;Bytes · B&amp;BLab</a></footer>
+</body>
+</html>

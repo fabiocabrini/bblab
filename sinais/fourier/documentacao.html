@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Documentação · Simulador de Série de Fourier — Onda Quadrada</title>
+<meta name="author" content="Fábio Henrique Cabrini">
+<meta name="version" content="1.0.0">
+<meta name="license" content="CC BY-NC-ND 4.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: sumário fixo à esquerda em telas largas; texto em coluna de ~70 caracteres; cada experimento é um bloco com código e passos. */
+:root {
+  --bg: #f4f6f8; --paper: #ffffff; --ink: #17202b; --muted: #5a6573; --line: #d6dce3;
+  --hi: #1f6fe0; --act: #c9840c; --act-bg: #fff3d6; --code-bg: #f1f4f7; --ok: #18794e; --warn-bg: #fdecea; --warn: #b42318;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0e1318; --paper: #151c24; --ink: #e5eaf0; --muted: #96a2b0; --line: #2a3541;
+    --hi: #5aa2ff; --act: #f0b03a; --act-bg: #3a2b0e; --code-bg: #10161d; --ok: #4cc38a; --warn-bg: #3b1a17; --warn: #ff8a7f; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #0e1318; --paper: #151c24; --ink: #e5eaf0; --muted: #96a2b0; --line: #2a3541;
+  --hi: #5aa2ff; --act: #f0b03a; --act-bg: #3a2b0e; --code-bg: #10161d; --ok: #4cc38a; --warn-bg: #3b1a17; --warn: #ff8a7f; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.62 var(--f-body); }
+a { color: var(--hi); }
+.wrap { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 32px; max-width: 1180px; margin: 0 auto;
+  padding-block: 28px 60px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+nav.toc { position: sticky; top: 20px; align-self: start; font-size: 14px; max-height: calc(100vh - 40px); overflow: auto; }
+nav.toc b { font: 600 11px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: block; margin: 0 0 8px; }
+nav.toc ol { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 3px; }
+nav.toc a { color: var(--ink); text-decoration: none; display: block; padding: 2px 8px; border-radius: 4px; }
+nav.toc a:hover { background: var(--paper); color: var(--hi); }
+nav.toc .n { font-family: var(--f-mono); color: var(--muted); font-size: 12px; margin-right: 6px; }
+main { min-width: 0; }
+@media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr); } nav.toc { position: static; max-height: none; } }
+article { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 34px clamp(18px, 5vw, 56px) 44px; }
+.cover { border-bottom: 1px solid var(--line); padding-bottom: 26px; margin-bottom: 8px; }
+.eyebrow { font: 600 12px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--act); }
+h1 { font: 700 clamp(30px, 5vw, 46px)/1.08 var(--f-display); letter-spacing: -0.02em; margin: 10px 0 14px; text-wrap: balance; }
+.lead { font-size: 18.5px; color: var(--muted); max-width: 62ch; margin: 0; }
+.cover .meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; font: 13px var(--f-mono); color: var(--muted); }
+.cover .go { display: inline-block; margin-top: 20px; background: var(--ink); color: var(--paper); text-decoration: none; padding: 10px 16px; border-radius: 6px; font-weight: 600; }
+h2 { font: 700 27px/1.2 var(--f-display); margin: 52px 0 12px; letter-spacing: -0.01em; text-wrap: balance; scroll-margin-top: 16px; }
+h2 .num { font: 600 14px var(--f-mono); color: var(--act); display: block; letter-spacing: .06em; margin-bottom: 4px; }
+h3 { font: 600 18px/1.3 var(--f-display); margin: 26px 0 8px; }
+p, li { max-width: 70ch; }
+.mono, code { font-family: var(--f-mono); font-size: .9em; }
+p code, li code, td code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; font: 13.5px/1.55 var(--f-mono); margin: 12px 0; }
+pre code { background: none; padding: 0; font-size: inherit; }
+pre .cm { color: var(--muted); }
+pre .lb { color: var(--act); font-weight: 600; }
+pre .mn { color: var(--hi); font-weight: 600; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; margin: 12px 0; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 600 11.5px var(--f-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.tbl { overflow-x: auto; }
+td.c, th.c { text-align: center; }
+.mono-col td:nth-child(-n+3) { font-family: var(--f-mono); white-space: nowrap; }
+.note { border-left: 4px solid var(--act); background: var(--act-bg); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0; }
+.note.warn { border-color: var(--warn); background: var(--warn-bg); }
+.note p { margin: 4px 0; }
+.exp { border-top: 1px solid var(--line); margin-top: 52px; }
+.exp-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.exp-head h2 { margin-top: 32px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 12px; }
+.chip { font: 600 12px var(--f-mono); border: 1px solid var(--line); border-radius: 99px; padding: 2px 9px; color: var(--muted); }
+.chip.new { color: var(--hi); border-color: var(--hi); }
+.open { display: inline-flex; gap: 6px; align-items: center; font: 600 14px var(--f-body); text-decoration: none; border: 1px solid var(--hi); color: var(--hi); padding: 6px 12px; border-radius: 6px; white-space: nowrap; }
+.open:hover { background: var(--hi); color: var(--paper); }
+.goal { font-size: 17px; }
+.goal b { color: var(--act); font-family: var(--f-mono); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; margin-right: 6px; }
+ol.steps { padding-left: 22px; }
+ol.steps li { margin: 5px 0; }
+details { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; margin: 10px 0; }
+details summary { cursor: pointer; font-weight: 600; }
+details[open] summary { margin-bottom: 6px; }
+.q li { margin: 8px 0; }
+.challenge { border: 1px dashed var(--act); border-radius: 8px; padding: 12px 16px; margin: 14px 0; }
+.challenge b { font: 600 12px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--act); }
+.phases { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin: 14px 0; }
+.phases div { border: 1px solid var(--line); border-radius: 6px; padding: 8px 4px; text-align: center; font-size: 12px; line-height: 1.3; }
+.phases b { display: block; font: 700 16px var(--f-display); }
+.phases .a { background: var(--code-bg); } .phases .m { background: var(--act-bg); } .phases .x { background: var(--paper); }
+@media (max-width: 640px) { .phases { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.addr { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; font: 600 13px var(--f-mono); text-align: center; margin: 12px 0; max-width: 520px; }
+.addr span { padding: 6px 0; border-radius: 4px; }
+.addr .c { background: var(--act-bg); } .addr .r { background: var(--code-bg); border: 1px solid var(--line); } .addr .k { background: transparent; border: 1px solid var(--hi); color: var(--hi); }
+.addr small { grid-column: span 2; font: 11px var(--f-body); color: var(--muted); }
+.addr small.k4 { grid-column: span 4; }
+figure.tempo { margin: 18px 0; }
+.nw code { white-space: nowrap; }
+figure.tempo .sc { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; padding: 8px 6px 4px; background: var(--paper); }
+figure.tempo svg { display: block; width: 100%; min-width: 640px; height: auto; }
+figure.tempo figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.t-lbl { fill: var(--muted); font: 11px var(--f-mono); } .t-st { fill: var(--ink); font: 600 11px var(--f-mono); }
+.t-ins { fill: var(--hi); font: 600 11px var(--f-mono); } .t-hex { fill: var(--muted); font: 10px var(--f-mono); }
+.t-cap { fill: var(--ink); font: 10.5px var(--f-body); } .t-br { fill: none; stroke: var(--muted); stroke-width: 1; }
+.t-grid { stroke: var(--line); stroke-width: 1; } .t-a { fill: var(--code-bg); } .t-m { fill: var(--act-bg); }
+.t-hi { stroke: var(--hi); stroke-width: 2.4; } .t-lo { stroke: var(--muted); stroke-width: 1.5; opacity: .75; }
+.t-z { stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 4 3; } .t-edge { stroke: var(--muted); stroke-width: 1; }
+.t-b1 { stroke: var(--ink); stroke-width: 1.2; } .t-b2 { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; }
+.sw { display: inline-block; width: 22px; height: 0; vertical-align: middle; margin-right: 4px; border-top: 3px solid var(--hi); }
+.sw.lo { border-top: 2px solid var(--muted); } .sw.z { border-top: 2px dashed var(--warn); }
+@media print { figure.tempo { break-inside: avoid; } figure.tempo svg { min-width: 0; } }
+figure.blocos { margin: 18px 0; }
+figure.blocos .sc { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+figure.blocos svg { display: block; width: 100%; min-width: 680px; height: auto; }
+figure.blocos figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.bl-escuro { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bl-claro { display: none; } :root:not([data-theme="light"]) .bl-escuro { display: inline; } }
+:root[data-theme="dark"] .bl-claro { display: none; } :root[data-theme="dark"] .bl-escuro { display: inline; }
+.mk circle { fill: var(--act); stroke: var(--paper); stroke-width: 2.5; } .mk text { fill: #fff; font: 700 12px var(--f-body); }
+.nb { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 99px; background: var(--act); color: #fff; font: 700 12px var(--f-body); padding: 0 4px; }
+td .nb { margin-top: 1px; }
+.pins td:first-child { font-family: var(--f-mono); white-space: nowrap; }
+@media print { figure.blocos { break-inside: avoid; } figure.blocos svg { min-width: 0; } }
+footer { color: var(--muted); font-size: 13px; margin-top: 40px; border-top: 1px solid var(--line); padding-top: 16px; }
+@media print { nav.toc, .open, .cover .go { display: none; } .wrap { display: block; padding: 0; } article { border: 0; padding: 0; } details { break-inside: avoid; } .exp { break-before: page; } }
+
+/* acréscimos para documentação gerada de README */
+h4 { font: 600 16px/1.3 var(--f-display); margin: 20px 0 6px; }
+figure.capa { margin: 22px 0 6px; }
+figure.capa img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+.capa-leg { font-size: 14px; color: var(--muted); margin: 6px 0 0; }
+pre code { font: inherit; background: none; padding: 0; }
+a.pl { text-decoration: none; } a.pl code { color: var(--hi); border: 1px solid var(--hi); }
+a.pl:hover code { background: var(--hi); color: var(--paper); }
+.part-sub { list-style: none; padding: 0 0 0 14px; margin: 2px 0 6px; display: grid; gap: 1px; font-size: 13px; }
+.part-sub a { color: var(--muted); padding: 1px 8px; }
+.exp-body > p:first-child { margin-top: 4px; }
+.note > :first-child { margin-top: 0; } .note > :last-child { margin-bottom: 0; }
+li > ul, li > ol { margin: 4px 0; }
+</style>
+<style id="bb-css">
+.bb-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px max(16px,env(safe-area-inset-left,0px));background:#0f141b;color:#e6ebf1;
+  font:500 13px/1.3 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;position:relative;z-index:1000}
+.bb-bar a{color:inherit;text-decoration:none}.bb-home{font-weight:700;letter-spacing:.01em}.bb-home b{color:#f0b03a}
+.bb-sep,.bb-cat,.bb-ver{color:#9aa6b4}.bb-grow{flex:1}.bb-ver{font:12px ui-monospace,Menlo,Consolas,monospace}
+.bb-btn{border:1px solid #f0b03a;color:#f0b03a!important;padding:4px 11px;border-radius:6px;font-weight:600}
+.bb-btn:hover{background:#f0b03a;color:#0f141b!important}
+.bb-foot{text-align:center;font:12px/1.6 "IBM Plex Sans",system-ui,sans-serif;color:#7d8896;padding:18px 16px 30px}
+.bb-foot a{color:inherit}
+</style>
+</head>
+<body>
+<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores">Bits&amp;Bytes · B&amp;B<b>Lab</b></a><span class="bb-sep">/</span><span class="bb-cat">Sinais e Sistemas</span><span class="bb-grow"></span><span class="bb-ver">v1.0.0</span><a class="bb-btn" href="simulador_fourier.html">Abrir o simulador</a></nav>
+<div class="wrap">
+<nav class="toc" aria-label="Sumário">
+<b>Sumário</b><ol><li><a href="#1-teoria--série-de-fourier-da-onda-quadrada">Teoria</a><ol class="part-sub"><li><a href="#11-a-ideia-de-fourier">A ideia de Fourier</a></li><li><a href="#12-a-série-da-onda-quadrada">A série da onda quadrada</a></li><li><a href="#13-por-que-só-senos-e-só-harmônicos-ímpares">Por que só senos e só harmônicos ímpares</a></li><li><a href="#14-erro-e-energia-parseval">Erro e energia (Parseval)</a></li><li><a href="#15-o-fenômeno-de-gibbs">O fenômeno de Gibbs</a></li><li><a href="#16-largura-de-banda">Largura de banda</a></li></ol></li><li><a href="#2-guia-do-simulador">Guia do Simulador</a><ol class="part-sub"><li><a href="#21-controles">Controles</a></li><li><a href="#22-métricas">Métricas</a></li><li><a href="#23-curvas">Curvas</a></li></ol></li></ol><b>Experimentos</b><ol><li><a href="#experimento-1--uma-senoide-não-é-um-quadrado"><span class="n">01</span>Uma senoide não é um quadrado</a></li><li><a href="#experimento-2--os-primeiros-harmônicos"><span class="n">02</span>Os primeiros harmônicos</a></li><li><a href="#experimento-3--a-curva-do-erro"><span class="n">03</span>A curva do erro</a></li><li><a href="#experimento-4--gibbs-não-desaparece"><span class="n">04</span>Gibbs não desaparece</a></li><li><a href="#experimento-5--canal-com-banda-limitada"><span class="n">05</span>Canal com banda limitada</a></li></ol><b>Consulta</b><ol><li><a href="#4-referências">Referências</a></li></ol>
+</nav>
+<main>
+<article>
+<header class="cover">
+  <div class="eyebrow">Documentação · Sinais e Sistemas</div>
+  <h1>Simulador de Série de Fourier — Onda Quadrada</h1>
+  <p class="lead">Documento de referência teórica e guia de uso do simulador interativo.</p>
+  <div class="meta"><span>Versão 1.0.0</span><span>Fábio Henrique Cabrini</span><span>Licença CC BY-NC-ND 4.0</span></div>
+  <a class="go" href="simulador_fourier.html">Abrir o simulador ▶</a>
+  <figure class="capa"><img src="simulador_fourier.png" alt="Simulador de Fourier com 10 harmônicos: a soma em roxo já tem forma quadrada, com picos de Gibbs junto às transições, sobre a onda ideal tracejada em vermelho"></figure><p class="capa-leg"><i>Soma dos <b>10</b> primeiros harmônicos ímpares (até a 19ª ordem). A forma quadrada já aparece, e os picos junto às bordas são o <b>fenômeno de Gibbs</b>. Ver o <a href="#experimento-4--gibbs-não-desaparece">Experimento 4</a>.</i></p>
+</header>
+
+<section id="1-teoria--série-de-fourier-da-onda-quadrada">
+<h2><span class="num">PARTE 1</span>Teoria — série de Fourier da onda quadrada</h2>
+<h3 id="11-a-ideia-de-fourier">1.1 A ideia de Fourier</h3>
+<p>Em 1822, <b>Jean-Baptiste Joseph Fourier</b> mostrou que uma função periódica pode ser escrita como uma <b>soma de senos e cossenos</b> cujas frequências são múltiplos inteiros de uma frequência fundamental f₀ = 1/T:</p>
+<pre><code>f(t) = a₀/2 + Σ [ aₙ·cos(nωt) + bₙ·sin(nωt) ]      ω = 2π·f₀</code></pre>
+<p>Os coeficientes aₙ e bₙ dizem quanto de cada frequência existe no sinal. O conjunto dessas amplitudes é o <b>espectro</b>. Essa ideia está por trás da análise de circuitos, das telecomunicações, dos filtros e da compressão de áudio e imagem.</p>
+<h3 id="12-a-série-da-onda-quadrada">1.2 A série da onda quadrada</h3>
+<p>Para uma onda quadrada que alterna entre +1 e −1:</p>
+<pre><code>f(t) = (4/π) · [ sin(ωt)/1 + sin(3ωt)/3 + sin(5ωt)/5 + sin(7ωt)/7 + ... ]
+
+     = (4/π) · Σ  sin((2k−1)·ωt) / (2k−1)        k = 1, 2, 3, ...</code></pre>
+<p>Cada termo é um <b>harmônico</b>. O simulador soma os <b>N primeiros</b>: com N termos, o harmônico mais alto é o de ordem <b>2N − 1</b>.</p>
+<div class="tbl"><table><tr><th>Harmônico</th><th>Frequência</th><th>Amplitude (× 4/π)</th></tr><tr><td>1ª (fundamental)</td><td>f₀</td><td>1,000</td></tr><tr><td>3ª</td><td>3f₀</td><td>0,333</td></tr><tr><td>5ª</td><td>5f₀</td><td>0,200</td></tr><tr><td>7ª</td><td>7f₀</td><td>0,143</td></tr><tr><td>9ª</td><td>9f₀</td><td>0,111</td></tr><tr><td>(2k−1)ª</td><td>(2k−1)·f₀</td><td>1/(2k−1)</td></tr></table></div>
+<p>A amplitude cai como <b>1/f</b>, um decaimento lento, típico de sinais com <b>saltos</b> (descontinuidades).</p>
+<h3 id="13-por-que-só-senos-e-só-harmônicos-ímpares">1.3 Por que só senos e só harmônicos ímpares</h3>
+<ul><li>A onda quadrada é uma <b>função ímpar</b> (f(−t) = −f(t)): todos os aₙ (cossenos) são zero.</li><li>Ela tem <b>simetria de meia onda</b> (a segunda metade do período é o negativo da primeira): todos os harmônicos <b>pares</b> são zero.</li></ul>
+<p>Sobram só f₀, 3f₀, 5f₀, 7f₀...</p>
+<h3 id="14-erro-e-energia-parseval">1.4 Erro e energia (Parseval)</h3>
+<p>O simulador mostra o <b>erro RMS</b> entre a soma de N termos e a onda ideal. Pelo teorema de Parseval, a energia do sinal se reparte entre os harmônicos. Para a onda quadrada:</p>
+<pre><code>fração da energia nos N primeiros termos = (8/π²) · Σ 1/(2k−1)²
+erro RMS = √(1 − essa fração)</code></pre>
+<div class="tbl"><table><tr><th>N</th><th>Harmônico mais alto</th><th>Energia capturada</th><th>Erro RMS (teórico)</th></tr><tr><td>1</td><td>1ª</td><td>81,1%</td><td>0,435</td></tr><tr><td>3</td><td>5ª</td><td>93,3%</td><td>0,259</td></tr><tr><td>5</td><td>9ª</td><td>96,0%</td><td>0,201</td></tr><tr><td>10</td><td>19ª</td><td>98,0%</td><td>0,142</td></tr><tr><td>20</td><td>39ª</td><td>99,0%</td><td>0,101</td></tr><tr><td>50</td><td>99ª</td><td>99,6%</td><td>0,064</td></tr></table></div>
+<p>A <b>fundamental sozinha</b> já carrega 81% da energia. Os outros 19% estão nos harmônicos altos, responsáveis pelas bordas verticais.</p>
+<h3 id="15-o-fenômeno-de-gibbs">1.5 O fenômeno de Gibbs</h3>
+<p>Perto de cada salto, a soma <b>ultrapassa</b> o nível da onda. O pico chega a cerca de <b>1,18</b> quando o nível é 1. A ultrapassagem vale uns <b>9% do salto total</b>, que vai de −1 a +1. Esse é o <b>fenômeno de Gibbs</b>, descrito por Wilbraham (1848) e por Gibbs (1899).</p>
+<ul><li>O pico <b>não diminui</b> com mais harmônicos: ele fica mais <b>estreito</b> e mais perto do salto. O primeiro máximo cai em t ≈ T/(4N).</li><li>A <b>área</b> do pico tende a zero, por isso o erro RMS continua caindo.</li><li>A série converge em <b>energia</b> (norma L²), mas não <b>uniformemente</b> perto dos saltos. No ponto exato do salto, ela converge para a média dos dois lados (0).</li></ul>
+<p>Consequência prática: cortar o espectro de forma abrupta (filtro passa-baixa ideal) produz oscilações no tempo, os artefatos de <i>ringing</i> em áudio e imagem.</p>
+<h3 id="16-largura-de-banda">1.6 Largura de banda</h3>
+<p>Um canal que só deixa passar frequências até B corta os harmônicos acima de B. Uma onda quadrada (um bit "1010..." num fio) que passa por esse canal chega com bordas arredondadas. Quanto mais harmônicos passam, mais nítidas as transições. Essa é a ligação entre <b>largura de banda</b> e <b>taxa de transmissão</b>.</p>
+</section><section id="2-guia-do-simulador">
+<h2><span class="num">PARTE 2</span>Guia do Simulador</h2>
+<h3 id="21-controles">2.1 Controles</h3>
+<div class="tbl"><table><tr><th>Controle</th><th>Função</th></tr><tr><td>Controle deslizante <b>número de harmônicos (N)</b></td><td>de 1 a 50 termos ímpares somados</td></tr><tr><td>Controle deslizante <b>velocidade da animação</b></td><td>de 0 a 3×; 0 congela o gráfico</td></tr><tr><td>Botões de atalho</td><td>saltam para N = 1, 3, 5, 10, 20 e 50</td></tr></table></div>
+<h3 id="22-métricas">2.2 Métricas</h3>
+<div class="tbl"><table><tr><th>Métrica</th><th>Significado</th></tr><tr><td><b>Harmônico mais alto</b></td><td>ordem do último termo somado (2N − 1)</td></tr><tr><td><b>Frequência máxima</b></td><td>o mesmo valor em múltiplos de f₀</td></tr><tr><td><b>Erro RMS</b></td><td>erro calculado por amostragem com 400 pontos num período; fica um pouco acima do teórico quando N é grande, porque poucas amostras caem nos picos estreitos de Gibbs (em N = 50: 0,0758 contra 0,064)</td></tr></table></div>
+<h3 id="23-curvas">2.3 Curvas</h3>
+<div class="tbl"><table><tr><th>Curva</th><th>O que é</th></tr><tr><td><b>Vermelho tracejado</b></td><td>onda quadrada ideal</td></tr><tr><td><b>Roxo</b></td><td>soma dos N harmônicos</td></tr><tr><td><b>Verde, semitransparente</b></td><td>cada harmônico separado (só aparece com N ≤ 12)</td></tr></table></div>
+<p>O eixo horizontal mostra um período T, com marcas em T/4, T/2 e 3T/4. A barra de texto abaixo do gráfico comenta o valor de N mais próximo dos atalhos.</p>
+</section><section id="3-experimentos-sugeridos">
+<h2><span class="num">PARTE 3</span>Experimentos sugeridos</h2>
+<section class="exp" id="experimento-1--uma-senoide-não-é-um-quadrado"><div class="exp-head"><h2><span class="num">EXPERIMENTO 01</span>Uma senoide não é um quadrado</h2><a class="open" href="simulador_fourier.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> N = <b>1</b>.</p>
+<ol><li>A curva roxa é só a fundamental: (4/π)·sin(ωt), com pico em <b>1,27</b> (= 4/π), acima do nível 1 da onda quadrada.</li><li>Anote o erro RMS: <b>0,4353</b>.</li></ol>
+<p><b>Para discutir:</b> essa senoide parece não ter nada a ver com a onda quadrada, mas já carrega 81% da energia dela. Por que a amplitude da fundamental é 4/π e não 1?</p>
+</div></section>
+<section class="exp" id="experimento-2--os-primeiros-harmônicos"><div class="exp-head"><h2><span class="num">EXPERIMENTO 02</span>Os primeiros harmônicos</h2><a class="open" href="simulador_fourier.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> N = <b>3</b>, depois N = <b>5</b>, com a velocidade em <b>0</b> para congelar.</p>
+<ol><li>Com N = 3 aparecem em verde a 1ª, a 3ª e a 5ª harmônicas. Note que cada uma é menor e mais rápida que a anterior.</li><li>Veja onde elas se somam (o topo achata) e onde se cancelam.</li><li>Erro RMS: <b>0,2589</b> com N = 3 e <b>0,2014</b> com N = 5.</li></ol>
+<p><b>Para discutir:</b> por que a 3ª harmônica "puxa para baixo" o centro do topo e "empurra para cima" as laterais?</p>
+</div></section>
+<section class="exp" id="experimento-3--a-curva-do-erro"><div class="exp-head"><h2><span class="num">EXPERIMENTO 03</span>A curva do erro</h2><a class="open" href="simulador_fourier.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> percorra N = 1, 3, 5, 10, 20, 50 pelos atalhos e anote o erro RMS.</p>
+<div class="tbl"><table><tr><th>N</th><th>Erro RMS no simulador</th></tr><tr><td>1</td><td>0,4353</td></tr><tr><td>3</td><td>0,2589</td></tr><tr><td>5</td><td>0,2014</td></tr><tr><td>10</td><td>0,1435</td></tr><tr><td>20</td><td>0,1039</td></tr><tr><td>50</td><td>0,0758</td></tr></table></div>
+<ol><li>Compare com a tabela teórica da seção 1.4.</li><li>Repare que dobrar N de 10 para 20 não divide o erro por 2.</li></ol>
+<p><b>Para discutir:</b> o erro cai mais ou menos como 1/√N. Quantos harmônicos seriam necessários para chegar a um erro de 0,01?</p>
+</div></section>
+<section class="exp" id="experimento-4--gibbs-não-desaparece"><div class="exp-head"><h2><span class="num">EXPERIMENTO 04</span>Gibbs não desaparece</h2><a class="open" href="simulador_fourier.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> N = <b>10</b>, depois <b>20</b>, depois <b>50</b>, com a velocidade em <b>0</b>.</p>
+<ol><li>Em cada caso, observe o pico logo depois da subida da onda. A altura é quase a mesma: <b>≈ 1,18</b>.</li><li>O que muda é a <b>largura</b>: o pico fica cada vez mais fino e mais perto do salto (em T/40 com N = 10, T/80 com N = 20, T/200 com N = 50).</li><li>Ao mesmo tempo, o erro RMS cai de 0,14 para 0,08.</li></ol>
+<p><b>Para discutir:</b> como o erro pode diminuir se o pico continua do mesmo tamanho? (Pense na área, não na altura.)</p>
+</div></section>
+<section class="exp" id="experimento-5--canal-com-banda-limitada"><div class="exp-head"><h2><span class="num">EXPERIMENTO 05</span>Canal com banda limitada</h2><a class="open" href="simulador_fourier.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> imagine que a onda quadrada é um sinal digital de 1 kHz (f₀) passando por canais com banda diferente.</p>
+<div class="tbl"><table><tr><th>Banda do canal</th><th>Harmônicos que passam</th><th>N equivalente</th></tr><tr><td>1,5 kHz</td><td>só a 1ª</td><td>1</td></tr><tr><td>5 kHz</td><td>1ª, 3ª e 5ª</td><td>3</td></tr><tr><td>10 kHz</td><td>até a 9ª</td><td>5</td></tr><tr><td>20 kHz</td><td>até a 19ª</td><td>10</td></tr></table></div>
+<ol><li>Ajuste o N de cada linha e observe a forma que chegaria ao receptor.</li><li>Decida, para cada caso, se um receptor ainda distinguiria "1" e "0".</li></ol>
+<p><b>Para discutir:</b> por que um cabo de baixa qualidade limita a taxa de bits, mesmo que o sinal não "suma"?</p>
+</div></section>
+</section><section id="4-referências">
+<h2><span class="num">PARTE 4</span>Referências</h2>
+<ul><li>FOURIER, J. <b>Théorie analytique de la chaleur</b>. Paris: Firmin Didot, 1822.</li><li>GIBBS, J. W. Fourier's series. <b>Nature</b>, v. 59, p. 606, 1899.</li><li>OPPENHEIM, A. V.; WILLSKY, A. S. <b>Sinais e sistemas</b>. 2. ed. São Paulo: Pearson, 2010.</li><li>HAYKIN, S.; VAN VEEN, B. <b>Sinais e sistemas</b>. Porto Alegre: Bookman, 2001.</li><li>PROAKIS, J. G.; MANOLAKIS, D. G. <b>Digital signal processing</b>. 4. ed. Pearson, 2006.</li><li>LATHI, B. P. <b>Sinais e sistemas lineares</b>. 2. ed. Porto Alegre: Bookman, 2007.</li></ul>
+</section>
+<footer>Documentação do simulador "Série de Fourier · Onda quadrada" · versão 1.0.0 · © 2026 Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> · parte do <a href="../../">Bits&amp;Bytes · B&amp;BLab</a>.</footer>
+</article>
+</main>
+</div>
+</body>
+</html>

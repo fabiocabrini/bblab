@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Documentação · Simulador Bitwise — Operadores bit a bit em C (ENADE 2023, Questão 16)</title>
+<meta name="author" content="Fábio Henrique Cabrini">
+<meta name="version" content="1.0.0">
+<meta name="license" content="CC BY-NC-ND 4.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: sumário fixo à esquerda em telas largas; texto em coluna de ~70 caracteres; cada experimento é um bloco com código e passos. */
+:root {
+  --bg: #f4f6f8; --paper: #ffffff; --ink: #17202b; --muted: #5a6573; --line: #d6dce3;
+  --hi: #1f6fe0; --act: #c9840c; --act-bg: #fff3d6; --code-bg: #f1f4f7; --ok: #18794e; --warn-bg: #fdecea; --warn: #b42318;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0e1318; --paper: #151c24; --ink: #e5eaf0; --muted: #96a2b0; --line: #2a3541;
+    --hi: #5aa2ff; --act: #f0b03a; --act-bg: #3a2b0e; --code-bg: #10161d; --ok: #4cc38a; --warn-bg: #3b1a17; --warn: #ff8a7f; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #0e1318; --paper: #151c24; --ink: #e5eaf0; --muted: #96a2b0; --line: #2a3541;
+  --hi: #5aa2ff; --act: #f0b03a; --act-bg: #3a2b0e; --code-bg: #10161d; --ok: #4cc38a; --warn-bg: #3b1a17; --warn: #ff8a7f; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.62 var(--f-body); }
+a { color: var(--hi); }
+.wrap { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 32px; max-width: 1180px; margin: 0 auto;
+  padding-block: 28px 60px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+nav.toc { position: sticky; top: 20px; align-self: start; font-size: 14px; max-height: calc(100vh - 40px); overflow: auto; }
+nav.toc b { font: 600 11px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: block; margin: 0 0 8px; }
+nav.toc ol { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 3px; }
+nav.toc a { color: var(--ink); text-decoration: none; display: block; padding: 2px 8px; border-radius: 4px; }
+nav.toc a:hover { background: var(--paper); color: var(--hi); }
+nav.toc .n { font-family: var(--f-mono); color: var(--muted); font-size: 12px; margin-right: 6px; }
+main { min-width: 0; }
+@media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr); } nav.toc { position: static; max-height: none; } }
+article { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 34px clamp(18px, 5vw, 56px) 44px; }
+.cover { border-bottom: 1px solid var(--line); padding-bottom: 26px; margin-bottom: 8px; }
+.eyebrow { font: 600 12px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--act); }
+h1 { font: 700 clamp(30px, 5vw, 46px)/1.08 var(--f-display); letter-spacing: -0.02em; margin: 10px 0 14px; text-wrap: balance; }
+.lead { font-size: 18.5px; color: var(--muted); max-width: 62ch; margin: 0; }
+.cover .meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; font: 13px var(--f-mono); color: var(--muted); }
+.cover .go { display: inline-block; margin-top: 20px; background: var(--ink); color: var(--paper); text-decoration: none; padding: 10px 16px; border-radius: 6px; font-weight: 600; }
+h2 { font: 700 27px/1.2 var(--f-display); margin: 52px 0 12px; letter-spacing: -0.01em; text-wrap: balance; scroll-margin-top: 16px; }
+h2 .num { font: 600 14px var(--f-mono); color: var(--act); display: block; letter-spacing: .06em; margin-bottom: 4px; }
+h3 { font: 600 18px/1.3 var(--f-display); margin: 26px 0 8px; }
+p, li { max-width: 70ch; }
+.mono, code { font-family: var(--f-mono); font-size: .9em; }
+p code, li code, td code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; font: 13.5px/1.55 var(--f-mono); margin: 12px 0; }
+pre code { background: none; padding: 0; font-size: inherit; }
+pre .cm { color: var(--muted); }
+pre .lb { color: var(--act); font-weight: 600; }
+pre .mn { color: var(--hi); font-weight: 600; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; margin: 12px 0; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 600 11.5px var(--f-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.tbl { overflow-x: auto; }
+td.c, th.c { text-align: center; }
+.mono-col td:nth-child(-n+3) { font-family: var(--f-mono); white-space: nowrap; }
+.note { border-left: 4px solid var(--act); background: var(--act-bg); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0; }
+.note.warn { border-color: var(--warn); background: var(--warn-bg); }
+.note p { margin: 4px 0; }
+.exp { border-top: 1px solid var(--line); margin-top: 52px; }
+.exp-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.exp-head h2 { margin-top: 32px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 12px; }
+.chip { font: 600 12px var(--f-mono); border: 1px solid var(--line); border-radius: 99px; padding: 2px 9px; color: var(--muted); }
+.chip.new { color: var(--hi); border-color: var(--hi); }
+.open { display: inline-flex; gap: 6px; align-items: center; font: 600 14px var(--f-body); text-decoration: none; border: 1px solid var(--hi); color: var(--hi); padding: 6px 12px; border-radius: 6px; white-space: nowrap; }
+.open:hover { background: var(--hi); color: var(--paper); }
+.goal { font-size: 17px; }
+.goal b { color: var(--act); font-family: var(--f-mono); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; margin-right: 6px; }
+ol.steps { padding-left: 22px; }
+ol.steps li { margin: 5px 0; }
+details { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; margin: 10px 0; }
+details summary { cursor: pointer; font-weight: 600; }
+details[open] summary { margin-bottom: 6px; }
+.q li { margin: 8px 0; }
+.challenge { border: 1px dashed var(--act); border-radius: 8px; padding: 12px 16px; margin: 14px 0; }
+.challenge b { font: 600 12px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--act); }
+.phases { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin: 14px 0; }
+.phases div { border: 1px solid var(--line); border-radius: 6px; padding: 8px 4px; text-align: center; font-size: 12px; line-height: 1.3; }
+.phases b { display: block; font: 700 16px var(--f-display); }
+.phases .a { background: var(--code-bg); } .phases .m { background: var(--act-bg); } .phases .x { background: var(--paper); }
+@media (max-width: 640px) { .phases { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.addr { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; font: 600 13px var(--f-mono); text-align: center; margin: 12px 0; max-width: 520px; }
+.addr span { padding: 6px 0; border-radius: 4px; }
+.addr .c { background: var(--act-bg); } .addr .r { background: var(--code-bg); border: 1px solid var(--line); } .addr .k { background: transparent; border: 1px solid var(--hi); color: var(--hi); }
+.addr small { grid-column: span 2; font: 11px var(--f-body); color: var(--muted); }
+.addr small.k4 { grid-column: span 4; }
+figure.tempo { margin: 18px 0; }
+.nw code { white-space: nowrap; }
+figure.tempo .sc { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; padding: 8px 6px 4px; background: var(--paper); }
+figure.tempo svg { display: block; width: 100%; min-width: 640px; height: auto; }
+figure.tempo figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.t-lbl { fill: var(--muted); font: 11px var(--f-mono); } .t-st { fill: var(--ink); font: 600 11px var(--f-mono); }
+.t-ins { fill: var(--hi); font: 600 11px var(--f-mono); } .t-hex { fill: var(--muted); font: 10px var(--f-mono); }
+.t-cap { fill: var(--ink); font: 10.5px var(--f-body); } .t-br { fill: none; stroke: var(--muted); stroke-width: 1; }
+.t-grid { stroke: var(--line); stroke-width: 1; } .t-a { fill: var(--code-bg); } .t-m { fill: var(--act-bg); }
+.t-hi { stroke: var(--hi); stroke-width: 2.4; } .t-lo { stroke: var(--muted); stroke-width: 1.5; opacity: .75; }
+.t-z { stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 4 3; } .t-edge { stroke: var(--muted); stroke-width: 1; }
+.t-b1 { stroke: var(--ink); stroke-width: 1.2; } .t-b2 { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; }
+.sw { display: inline-block; width: 22px; height: 0; vertical-align: middle; margin-right: 4px; border-top: 3px solid var(--hi); }
+.sw.lo { border-top: 2px solid var(--muted); } .sw.z { border-top: 2px dashed var(--warn); }
+@media print { figure.tempo { break-inside: avoid; } figure.tempo svg { min-width: 0; } }
+figure.blocos { margin: 18px 0; }
+figure.blocos .sc { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+figure.blocos svg { display: block; width: 100%; min-width: 680px; height: auto; }
+figure.blocos figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.bl-escuro { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bl-claro { display: none; } :root:not([data-theme="light"]) .bl-escuro { display: inline; } }
+:root[data-theme="dark"] .bl-claro { display: none; } :root[data-theme="dark"] .bl-escuro { display: inline; }
+.mk circle { fill: var(--act); stroke: var(--paper); stroke-width: 2.5; } .mk text { fill: #fff; font: 700 12px var(--f-body); }
+.nb { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 99px; background: var(--act); color: #fff; font: 700 12px var(--f-body); padding: 0 4px; }
+td .nb { margin-top: 1px; }
+.pins td:first-child { font-family: var(--f-mono); white-space: nowrap; }
+@media print { figure.blocos { break-inside: avoid; } figure.blocos svg { min-width: 0; } }
+footer { color: var(--muted); font-size: 13px; margin-top: 40px; border-top: 1px solid var(--line); padding-top: 16px; }
+@media print { nav.toc, .open, .cover .go { display: none; } .wrap { display: block; padding: 0; } article { border: 0; padding: 0; } details { break-inside: avoid; } .exp { break-before: page; } }
+
+/* acréscimos para documentação gerada de README */
+h4 { font: 600 16px/1.3 var(--f-display); margin: 20px 0 6px; }
+figure.capa { margin: 22px 0 6px; }
+figure.capa img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+.capa-leg { font-size: 14px; color: var(--muted); margin: 6px 0 0; }
+pre code { font: inherit; background: none; padding: 0; }
+a.pl { text-decoration: none; } a.pl code { color: var(--hi); border: 1px solid var(--hi); }
+a.pl:hover code { background: var(--hi); color: var(--paper); }
+.part-sub { list-style: none; padding: 0 0 0 14px; margin: 2px 0 6px; display: grid; gap: 1px; font-size: 13px; }
+.part-sub a { color: var(--muted); padding: 1px 8px; }
+.exp-body > p:first-child { margin-top: 4px; }
+.note > :first-child { margin-top: 0; } .note > :last-child { margin-bottom: 0; }
+li > ul, li > ol { margin: 4px 0; }
+</style>
+<style id="bb-css">
+.bb-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px max(16px,env(safe-area-inset-left,0px));background:#0f141b;color:#e6ebf1;
+  font:500 13px/1.3 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;position:relative;z-index:1000}
+.bb-bar a{color:inherit;text-decoration:none}.bb-home{font-weight:700;letter-spacing:.01em}.bb-home b{color:#f0b03a}
+.bb-sep,.bb-cat,.bb-ver{color:#9aa6b4}.bb-grow{flex:1}.bb-ver{font:12px ui-monospace,Menlo,Consolas,monospace}
+.bb-btn{border:1px solid #f0b03a;color:#f0b03a!important;padding:4px 11px;border-radius:6px;font-weight:600}
+.bb-btn:hover{background:#f0b03a;color:#0f141b!important}
+.bb-foot{text-align:center;font:12px/1.6 "IBM Plex Sans",system-ui,sans-serif;color:#7d8896;padding:18px 16px 30px}
+.bb-foot a{color:inherit}
+</style>
+</head>
+<body>
+<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores">Bits&amp;Bytes · B&amp;B<b>Lab</b></a><span class="bb-sep">/</span><span class="bb-cat">Sistemas Embarcados</span><span class="bb-grow"></span><span class="bb-ver">v1.0.0</span><a class="bb-btn" href="simulador_bitwise.html">Abrir o simulador</a></nav>
+<div class="wrap">
+<nav class="toc" aria-label="Sumário">
+<b>Sumário</b><ol><li><a href="#1-teoria--operadores-bit-a-bit">Teoria</a><ol class="part-sub"><li><a href="#11-por-que-isso-importa-em-sistemas-embarcados">Por que isso importa em sistemas embarcados</a></li><li><a href="#12-a-questão">A questão</a></li><li><a href="#13-os-cinco-operadores">Os cinco operadores</a></li><li><a href="#14-while-a-e-quantas-voltas-o-laço-dá">while (a) e quantas voltas o laço dá</a></li><li><a href="#15-resolução-em-uma-tabela">Resolução em uma tabela</a></li></ol></li><li><a href="#2-guia-do-simulador">Guia do Simulador</a><ol class="part-sub"><li><a href="#21-controles">Controles</a></li><li><a href="#22-painéis">Painéis</a></li></ol></li></ol><b>Experimentos</b><ol><li><a href="#experimento-1--a-questão-do-enade-passo-a-passo"><span class="n">01</span>A questão do ENADE passo a passo</a></li><li><a href="#experimento-2--de-onde-vêm-as-alternativas-erradas"><span class="n">02</span>De onde vêm as alternativas erradas</a></li><li><a href="#experimento-3--quantas-voltas"><span class="n">03</span>Quantas voltas?</a></li><li><a href="#experimento-4--o-que-x-acumula"><span class="n">04</span>O que x acumula</a></li><li><a href="#experimento-5--y-decodifica-código-gray"><span class="n">05</span>y decodifica código Gray</a></li><li><a href="#experimento-6--z-nem-sempre-zera"><span class="n">06</span>z nem sempre zera</a></li></ol><b>Consulta</b><ol><li><a href="#4-referências">Referências</a></li></ol>
+</nav>
+<main>
+<article>
+<header class="cover">
+  <div class="eyebrow">Documentação · Sistemas Embarcados</div>
+  <h1>Simulador Bitwise — Operadores bit a bit em C (ENADE 2023, Questão 16)</h1>
+  <p class="lead">Documento de referência teórica e guia de uso do simulador interativo.</p>
+  <div class="meta"><span>Versão 1.0.0</span><span>Fábio Henrique Cabrini</span><span>Licença CC BY-NC-ND 4.0</span></div>
+  <a class="go" href="simulador_bitwise.html">Abrir o simulador ▶</a>
+  <figure class="capa"><img src="simulador_bitwise.png" alt="Simulador bitwise ao final da execução com a = 10 e b = 1: código C destacado, mensagem &quot;while(a=0) é FALSO — printf → 15 13 0&quot; e cartões das variáveis com a = 0, b = 16, x = 15, y = 13 e z = 0"></figure><p class="capa-leg"><i>Execução completa com as entradas da prova (<b>a = 10</b>, <b>b = 1</b>): 4 voltas do laço e a saída <b>15 13 0</b>, alternativa <b>E</b>. Ver o <a href="#experimento-1--a-questão-do-enade-passo-a-passo">Experimento 1</a>.</i></p>
+</header>
+
+<section id="1-teoria--operadores-bit-a-bit">
+<h2><span class="num">PARTE 1</span>Teoria — operadores bit a bit</h2>
+<h3 id="11-por-que-isso-importa-em-sistemas-embarcados">1.1 Por que isso importa em sistemas embarcados</h3>
+<p>Em microcontroladores, muitas posições de memória são <b>registradores</b>: cada bit liga um periférico, indica um estado ou escolhe um modo. Para mexer num bit sem estragar os vizinhos, o programa usa os operadores bit a bit do C. A Questão 16 do ENADE 2023 (Engenharia de Computação) cobra exatamente isso.</p>
+<h3 id="12-a-questão">1.2 A questão</h3>
+<div class="note"><p>Após a chamada desse programa, caso o usuário entre com os valores <b>10 e 1</b>, nessa ordem, qual será, exatamente, o valor da saída do programa?</p></div>
+<pre><code>#include &lt;stdio.h&gt;
+int main()
+{
+    int a, b;
+    int x, y, z;
+    scanf(&quot;%d %d&quot;, &amp;a, &amp;b);
+    x = a; y = b; z = a + b;
+    while (a) {
+        x = x | b;
+        y = y ^ a;
+        z = z &amp; (a+b);
+        a = a &gt;&gt; 1;
+        b = b &lt;&lt; 1;
+    }
+    printf (&quot;%d %d %d\n&quot;, x, y, z);
+    return 0;
+}</code></pre>
+<div class="tbl"><table><tr><th>Alternativa</th><th>Saída</th></tr><tr><td>A</td><td>10 1 0</td></tr><tr><td>B</td><td>10 1 11</td></tr><tr><td>C</td><td>11 11 11</td></tr><tr><td>D</td><td>15 12 2</td></tr><tr><td><b>E</b></td><td><b>15 13 0</b> (gabarito oficial)</td></tr></table></div>
+<h3 id="13-os-cinco-operadores">1.3 Os cinco operadores</h3>
+<div class="tbl"><table><tr><th>Operador</th><th>Nome</th><th>Regra para cada bit</th><th>Exemplo (4 bits)</th></tr><tr><td><code>\|</code></td><td>OR</td><td>1 se <b>pelo menos um</b> bit for 1</td><td><code>1010 \| 0001 = 1011</code></td></tr><tr><td><code>^</code></td><td>XOR</td><td>1 <b>só se os bits forem diferentes</b></td><td><code>1010 ^ 0001 = 1011</code></td></tr><tr><td><code>&amp;</code></td><td>AND</td><td>1 <b>só se os dois</b> bits forem 1</td><td><code>1010 &amp; 0011 = 0010</code></td></tr><tr><td><code>&gt;&gt;</code></td><td>deslocamento à direita</td><td>descarta o bit da direita (divide por 2)</td><td><code>1010 &gt;&gt; 1 = 0101</code></td></tr><tr><td><code>&lt;&lt;</code></td><td>deslocamento à esquerda</td><td>entra um 0 pela direita (multiplica por 2)</td><td><code>0001 &lt;&lt; 1 = 0010</code></td></tr></table></div>
+<p>Usos típicos num registrador <code>REG</code>: <code>REG |= (1 &lt;&lt; n)</code> liga o bit n; <code>REG &amp;= ~(1 &lt;&lt; n)</code> desliga; <code>REG ^= (1 &lt;&lt; n)</code> inverte; <code>(REG &gt;&gt; n) &amp; 1</code> lê.</p>
+<h3 id="14-while-a-e-quantas-voltas-o-laço-dá">1.4 <code>while (a)</code> e quantas voltas o laço dá</h3>
+<p>Em C, <b>zero é falso</b> e <b>qualquer outro valor é verdadeiro</b>. <code>while (a)</code> é o mesmo que <code>while (a != 0)</code>.</p>
+<p>Dentro do laço, <code>a = a &gt;&gt; 1</code> joga fora um bit por volta. O laço termina quando sobra 0, então o número de voltas é o <b>número de bits de <code>a</code></b> até o 1 mais à esquerda:</p>
+<pre><code>a = 1010 (10) → 0101 (5) → 0010 (2) → 0001 (1) → 0000 (0)   ⇒ 4 voltas</code></pre>
+<p>O valor de <code>b</code> não interfere na contagem.</p>
+<h3 id="15-resolução-em-uma-tabela">1.5 Resolução em uma tabela</h3>
+<p>Valores <b>depois</b> de cada volta, em binário:</p>
+<div class="tbl"><table><tr><th>Volta</th><th>a</th><th>b</th><th>x = x \| b</th><th>y = y ^ a</th><th>z = z &amp; (a+b)</th></tr><tr><td>início</td><td>1010</td><td>0001</td><td>1010</td><td>0001</td><td>1011</td></tr><tr><td>1</td><td>0101</td><td>0010</td><td>1011</td><td>1011</td><td>1011</td></tr><tr><td>2</td><td>0010</td><td>0100</td><td>1011</td><td>1110</td><td>0011</td></tr><tr><td>3</td><td>0001</td><td>1000</td><td>1111</td><td>1100</td><td>0010</td></tr><tr><td>4</td><td>0000</td><td>10000</td><td><b>1111</b></td><td><b>1101</b></td><td><b>0000</b></td></tr></table></div>
+<p>Atenção: <code>y</code> e <code>z</code> usam os valores de <code>a</code> e <code>b</code> <b>do começo da volta</b> (os deslocamentos vêm por último). Na volta 2, por exemplo, <code>a + b = 0101 + 0010 = 0111</code> e <code>z = 1011 &amp; 0111 = 0011</code>.</p>
+<p>Saída: <code>x = 1111 = 15</code>, <code>y = 1101 = 13</code>, <code>z = 0000 = 0</code> → <b>alternativa E</b>.</p>
+</section><section id="2-guia-do-simulador">
+<h2><span class="num">PARTE 2</span>Guia do Simulador</h2>
+<h3 id="21-controles">2.1 Controles</h3>
+<div class="tbl"><table><tr><th>Controle</th><th>Função</th></tr><tr><td><b>a (entrada)</b></td><td>valor inicial de <code>a</code> (o enunciado usa 10)</td></tr><tr><td><b>b (entrada)</b></td><td>valor inicial de <code>b</code> (o enunciado usa 1; aceita 0)</td></tr><tr><td><b>▶ próximo passo</b></td><td>1º clique: inicializa <code>x</code>, <code>y</code>, <code>z</code>; depois, uma volta completa do laço por clique; no fim, testa <code>while(a)</code> e mostra a saída do <code>printf</code></td></tr><tr><td><b>↺ reiniciar</b></td><td>limpa tudo; troque <code>a</code> e <code>b</code> antes de começar de novo</td></tr></table></div>
+<h3 id="22-painéis">2.2 Painéis</h3>
+<div class="tbl"><table><tr><th>Painel</th><th>O que mostra</th></tr><tr><td><b>Variáveis</b></td><td>valor decimal e binário de <code>a</code>, <code>b</code>, <code>x</code>, <code>y</code>, <code>z</code>; o cartão muda de cor quando a variável muda</td></tr><tr><td><b>Operações</b></td><td>as cinco linhas da volta atual, com operandos e resultado em binário</td></tr><tr><td><b>Histórico</b></td><td>uma linha por volta, com o resultado do teste <code>while(a)</code> (VERDADEIRO/FALSO)</td></tr><tr><td><b>Resultado</b></td><td>a saída final do <code>printf</code></td></tr></table></div>
+</section><section id="3-experimentos-sugeridos">
+<h2><span class="num">PARTE 3</span>Experimentos sugeridos</h2>
+<section class="exp" id="experimento-1--a-questão-do-enade-passo-a-passo"><div class="exp-head"><h2><span class="num">EXPERIMENTO 01</span>A questão do ENADE passo a passo</h2><a class="open" href="simulador_bitwise.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> <code>a = 10</code>, <code>b = 1</code>.</p>
+<ol><li>Clique em <b>▶ próximo passo</b> uma vez: o simulador inicializa <code>x = 10</code>, <code>y = 1</code>, <code>z = 11</code>.</li><li>Antes de cada clique, <b>calcule à mão</b> a próxima linha da tabela da seção 1.5 e só então confira.</li><li>Depois da 4ª volta, <code>a</code> vale 0. O próximo clique testa <code>while(a)</code> (FALSO) e mostra <b>15 13 0</b>.</li></ol>
+<p><b>Para discutir:</b> quantos cliques foram necessários? (1 de inicialização + 4 voltas + 1 de saída = 6.)</p>
+</div></section>
+<section class="exp" id="experimento-2--de-onde-vêm-as-alternativas-erradas"><div class="exp-head"><h2><span class="num">EXPERIMENTO 02</span>De onde vêm as alternativas erradas</h2><a class="open" href="simulador_bitwise.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> compare a tabela do Histórico com as alternativas da seção 1.2.</p>
+<ol><li>Com <code>a = 10</code>, <code>b = 1</code>, a linha <b>início</b> é <code>10 1 11</code>: alternativa <b>B</b>, de quem acha que o laço nunca executa.</li><li>A linha da <b>volta 3</b> é <code>x = 15</code>, <code>y = 12</code>, <code>z = 2</code>: alternativa <b>D</b>, de quem para uma volta antes (erro de contagem).</li><li>Reinicie com <b><code>a = 1</code>, <code>b = 10</code></b> (ordem trocada): uma única volta e saída <b>11 11 11</b>, alternativa <b>C</b>.</li><li>A alternativa <b>A</b> (<code>10 1 0</code>) mistura <code>x</code> e <code>y</code> iniciais com o <code>z</code> final.</li></ol>
+<p><b>Para discutir:</b> cada distrator corresponde a um erro previsível. Qual deles é o mais fácil de cometer numa prova sem simulador?</p>
+</div></section>
+<section class="exp" id="experimento-3--quantas-voltas"><div class="exp-head"><h2><span class="num">EXPERIMENTO 03</span>Quantas voltas?</h2><a class="open" href="simulador_bitwise.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> <code>b = 1</code> e diferentes valores de <code>a</code>.</p>
+<div class="tbl"><table><tr><th>a</th><th>binário</th><th>voltas</th></tr><tr><td>7</td><td>111</td><td>3</td></tr><tr><td>8</td><td>1000</td><td>4</td></tr><tr><td>10</td><td>1010</td><td>4</td></tr><tr><td>16</td><td>10000</td><td>5</td></tr><tr><td>255</td><td>11111111</td><td>8</td></tr></table></div>
+<ol><li>Rode cada caso e conte as linhas do Histórico com VERDADEIRO.</li><li>Repita algum caso com outro <code>b</code>: o número de voltas não muda.</li></ol>
+<p><b>Para discutir:</b> o laço dá ⌊log₂ a⌋ + 1 voltas. Por que 8 e 10 dão o mesmo número de voltas, mas 7 dá uma a menos?</p>
+</div></section>
+<section class="exp" id="experimento-4--o-que-x-acumula"><div class="exp-head"><h2><span class="num">EXPERIMENTO 04</span>O que <code>x</code> acumula</h2><a class="open" href="simulador_bitwise.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> <code>b = 1</code> e <code>a = 8</code>, depois <code>a = 16</code>, depois <code>a = 12</code> com <code>b = 3</code>.</p>
+<ol><li>Com <code>b = 1</code>, o laço faz OR de <code>x</code> com 1, 2, 4, 8... (um bit novo por volta). Com <code>a = 8</code> (4 voltas), <code>x = 1000 | 1111 = 1111 = 15</code>.</li><li>Com <code>a = 16</code> (5 voltas), <code>x = 31 = 11111</code>.</li><li>Com <code>a = 12</code>, <code>b = 3</code>: os valores de <code>b</code> são 3, 6, 12, 24 e o OR deles é <code>11111</code>, então <code>x = 12 | 31 = 31</code>.</li></ol>
+<p><b>Para discutir:</b> com <code>b = 1</code> e <code>k</code> voltas, <code>x</code> vale <code>a | (2ᵏ − 1)</code>: o laço "pinta de 1" todos os bits até o tamanho de <code>a</code>. Que uso isso teria para montar uma máscara?</p>
+</div></section>
+<section class="exp" id="experimento-5--y-decodifica-código-gray"><div class="exp-head"><h2><span class="num">EXPERIMENTO 05</span><code>y</code> decodifica código Gray</h2><a class="open" href="simulador_bitwise.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> <code>b = 0</code> e <code>a</code> igual a 10, 5, 6 e 13.</p>
+<ol><li>Com <code>b = 0</code>, <code>y</code> acaba valendo <code>a ^ (a&gt;&gt;1) ^ (a&gt;&gt;2) ^ ...</code>, que é a conversão de <b>código Gray para binário</b>:</li></ol>
+<div class="tbl"><table><tr><th>a (Gray)</th><th>y (binário)</th></tr><tr><td>1010 (10)</td><td>1100 (12)</td></tr><tr><td>0101 (5)</td><td>0110 (6)</td></tr><tr><td>0110 (6)</td><td>0100 (4)</td></tr><tr><td>1101 (13)</td><td>1001 (9)</td></tr></table></div>
+<ol start="2"><li>Volte para <code>a = 10</code>, <code>b = 1</code>: <code>y = 12 ^ 1 = 13</code>, o valor da questão.</li></ol>
+<p><b>Para discutir:</b> no código Gray, números vizinhos diferem em um só bit (usado em encoders rotativos). Por que o XOR acumulado desfaz essa codificação?</p>
+</div></section>
+<section class="exp" id="experimento-6--z-nem-sempre-zera"><div class="exp-head"><h2><span class="num">EXPERIMENTO 06</span><code>z</code> nem sempre zera</h2><a class="open" href="simulador_bitwise.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> <code>a = 10</code>, <code>b = 1</code> e depois <code>a = 12</code>, <code>b = 3</code>.</p>
+<ol><li>No caso da prova, <code>z</code> cai para 0 na última volta: <code>0010 &amp; 1001 = 0000</code>.</li><li>Com <code>a = 12</code>, <code>b = 3</code>, a saída é <b>31 11 8</b>: <code>z</code> passa por 15, 15, 12, 12 e termina em <b>8</b>.</li></ol>
+<p><b>Para discutir:</b> o AND só <b>apaga</b> bits, nunca liga. Por que o <code>z</code> final costuma ser 0, e o que precisa acontecer com <code>a + b</code> em todas as voltas para algum bit sobreviver?</p>
+</div></section>
+</section><section id="4-referências">
+<h2><span class="num">PARTE 4</span>Referências</h2>
+<ul><li>INEP. <b>ENADE 2023 — Engenharia de Computação</b>. Prova e gabarito, Questão 16. Brasília: INEP, 2023.</li><li>ALMEIDA, R. M.; MORAES, C. H. V.; SERAPHIM, T. F. P. <b>Programação de sistemas embarcados</b>: desenvolvendo software para microcontroladores em linguagem C. Rio de Janeiro: Elsevier, 2016.</li><li>KERNIGHAN, B. W.; RITCHIE, D. M. <b>C: a linguagem de programação padrão ANSI</b>. Rio de Janeiro: Campus, 1989. Seção 2.9 (operadores bit a bit).</li></ul>
+</section>
+<footer>Documentação do simulador "C · Operadores bit a bit (ENADE 2023)" · versão 1.0.0 · © 2026 Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> · parte do <a href="../../">Bits&amp;Bytes · B&amp;BLab</a>.</footer>
+</article>
+</main>
+</div>
+</body>
+</html>

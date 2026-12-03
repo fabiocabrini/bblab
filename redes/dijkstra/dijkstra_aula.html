@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta name="author" content="Fábio Henrique Cabrini">
+<meta name="version" content="1.0.0">
+<meta name="license" content="CC BY-NC-ND 4.0">
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Algoritmo de Dijkstra — Aula Interativa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,700;1,9..144,300&family=DM+Mono:wght@400;500&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ── Reset & Base ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --ink:       #1a1814;
+  --ink2:      #4a4740;
+  --ink3:      #8a8780;
+  --paper:     #f9f7f2;
+  --paper2:    #f2efe8;
+  --paper3:    #e8e4da;
+  --accent:    #c8430a;
+  --accent2:   #e8620a;
+  --blue:      #1a5fa8;
+  --blue-bg:   #e8f0fb;
+  --green:     #1a7a50;
+  --green-bg:  #e2f5ec;
+  --amber:     #b86a0a;
+  --amber-bg:  #fef0d8;
+  --teal:      #0f6e6e;
+  --teal-bg:   #e0f5f5;
+  --serif:     'Fraunces', Georgia, serif;
+  --mono:      'DM Mono', monospace;
+  --sans:      'Outfit', sans-serif;
+  --r:         10px;
+  --r-sm:      6px;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--sans);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.7;
+  overflow-x: hidden;
+}
+
+/* ── Header ── */
+header {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 3.5rem 2rem 3rem;
+  position: relative;
+  overflow: hidden;
+}
+header::before {
+  content: '';
+  position: absolute;
+  top: -60px; right: -60px;
+  width: 320px; height: 320px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.06);
+}
+header::after {
+  content: '';
+  position: absolute;
+  bottom: -80px; left: 40%;
+  width: 200px; height: 200px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.04);
+}
+.header-inner { max-width: 820px; margin: 0 auto; position: relative; z-index: 1; }
+.header-tag {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--accent2);
+  margin-bottom: 1.2rem;
+  border: 1px solid rgba(200,67,10,.4);
+  padding: 4px 10px;
+  border-radius: 20px;
+}
+header h1 {
+  font-family: var(--serif);
+  font-size: clamp(2.2rem, 5vw, 3.8rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -.02em;
+  margin-bottom: 1rem;
+}
+header h1 em {
+  font-style: italic;
+  color: rgba(255,255,255,.55);
+}
+header p {
+  font-size: 1rem;
+  color: rgba(255,255,255,.55);
+  max-width: 520px;
+  line-height: 1.65;
+}
+.header-meta {
+  display: flex;
+  gap: 2rem;
+  margin-top: 2rem;
+  padding-top: 2rem;
+  border-top: 1px solid rgba(255,255,255,.1);
+  flex-wrap: wrap;
+}
+.meta-item { font-size: 13px; color: rgba(255,255,255,.4); }
+.meta-item strong { display: block; color: rgba(255,255,255,.8); font-size: 14px; margin-bottom: 2px; }
+
+/* ── Nav ── */
+nav {
+  background: var(--paper);
+  border-bottom: 1px solid var(--paper3);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.nav-inner {
+  max-width: 820px;
+  margin: 0 auto;
+  display: flex;
+  gap: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.nav-inner::-webkit-scrollbar { display: none; }
+nav a {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink3);
+  text-decoration: none;
+  padding: 14px 18px;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  transition: color .2s, border-color .2s;
+}
+nav a:hover { color: var(--ink); border-color: var(--paper3); }
+nav a.active { color: var(--accent); border-color: var(--accent); }
+
+/* ── Main Layout ── */
+main { max-width: 820px; margin: 0 auto; padding: 0 2rem 4rem; }
+section { padding: 3.5rem 0; border-bottom: 1px solid var(--paper3); }
+section:last-child { border-bottom: none; }
+
+/* ── Typography ── */
+h2 {
+  font-family: var(--serif);
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  font-weight: 700;
+  line-height: 1.2;
+  margin-bottom: 1.2rem;
+  color: var(--ink);
+}
+h2 .section-num {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--accent);
+  display: block;
+  margin-bottom: .4rem;
+  letter-spacing: .08em;
+}
+h3 {
+  font-family: var(--serif);
+  font-size: 1.2rem;
+  font-weight: 700;
+  margin-bottom: .7rem;
+  color: var(--ink);
+}
+p { margin-bottom: 1rem; color: var(--ink2); }
+p:last-child { margin-bottom: 0; }
+strong { color: var(--ink); font-weight: 600; }
+
+/* ── Callout Boxes ── */
+.callout {
+  border-radius: var(--r);
+  padding: 1.1rem 1.3rem;
+  margin: 1.5rem 0;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.callout-amber { background: var(--amber-bg); border-left: 3px solid var(--amber); }
+.callout-blue  { background: var(--blue-bg);  border-left: 3px solid var(--blue); }
+.callout-green { background: var(--green-bg); border-left: 3px solid var(--green); }
+.callout-teal  { background: var(--teal-bg);  border-left: 3px solid var(--teal); }
+.callout strong { display: block; margin-bottom: .3rem; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; }
+.callout-amber strong { color: var(--amber); }
+.callout-blue  strong { color: var(--blue); }
+.callout-green strong { color: var(--green); }
+.callout-teal  strong { color: var(--teal); }
+
+/* ── Code inline ── */
+code {
+  font-family: var(--mono);
+  font-size: .85em;
+  background: var(--paper2);
+  border: 1px solid var(--paper3);
+  padding: 1px 6px;
+  border-radius: 4px;
+  color: var(--accent);
+}
+
+/* ── Analogy Block ── */
+.analogy-block {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--paper3);
+  border-radius: var(--r);
+  overflow: hidden;
+  margin: 2rem 0;
+}
+@media (max-width: 580px) { .analogy-block { grid-template-columns: 1fr; } }
+.analogy-panel {
+  background: var(--paper);
+  padding: 1.5rem;
+}
+.analogy-panel h4 {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ink3);
+  margin-bottom: .8rem;
+}
+.analogy-panel p { font-size: 14px; margin-bottom: 0; }
+.analogy-panel.highlight { background: var(--ink); }
+.analogy-panel.highlight h4 { color: rgba(255,255,255,.4); }
+.analogy-panel.highlight p { color: rgba(255,255,255,.8); }
+
+/* ── Three Rules ── */
+.rules-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin: 2rem 0;
+}
+@media (max-width: 580px) { .rules-grid { grid-template-columns: 1fr; } }
+.rule-card {
+  background: var(--paper2);
+  border: 1px solid var(--paper3);
+  border-radius: var(--r);
+  padding: 1.3rem;
+  position: relative;
+}
+.rule-num {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .08em;
+  color: var(--accent);
+  margin-bottom: .6rem;
+}
+.rule-card h4 { font-family: var(--serif); font-size: 1rem; font-weight: 700; margin-bottom: .5rem; }
+.rule-card p { font-size: 13px; color: var(--ink2); margin-bottom: 0; }
+
+/* ── City Map SVG container ── */
+.map-container {
+  background: var(--paper2);
+  border: 1px solid var(--paper3);
+  border-radius: var(--r);
+  padding: 1.5rem;
+  margin: 2rem 0;
+}
+.map-container svg { display: block; width: 100%; }
+
+/* ── Stepper ── */
+.stepper-wrap {
+  background: var(--paper);
+  border: 1px solid var(--paper3);
+  border-radius: var(--r);
+  overflow: hidden;
+  margin: 2rem 0;
+  box-shadow: 0 4px 24px rgba(0,0,0,.06);
+}
+
+.stepper-progress {
+  height: 3px;
+  background: var(--paper3);
+  position: relative;
+}
+.stepper-progress-bar {
+  height: 100%;
+  background: var(--accent);
+  transition: width .4s ease;
+}
+
+.stepper-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.4rem;
+  border-bottom: 1px solid var(--paper3);
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.stepper-pills { display: flex; gap: 5px; flex-wrap: wrap; }
+.pill {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  background: var(--paper2);
+  border: 1.5px solid var(--paper3);
+  font-family: var(--mono);
+  font-size: 11px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  transition: all .2s;
+  color: var(--ink3);
+  font-weight: 500;
+}
+.pill:hover { border-color: var(--ink3); color: var(--ink); }
+.pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.pill.done   { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+
+.stepper-nav { display: flex; gap: 8px; align-items: center; }
+.btn-nav {
+  font-size: 13px; font-weight: 500;
+  padding: 7px 18px;
+  border-radius: 20px;
+  border: 1.5px solid var(--paper3);
+  background: var(--paper2);
+  color: var(--ink2);
+  cursor: pointer;
+  transition: all .2s;
+  font-family: var(--sans);
+}
+.btn-nav:hover:not(:disabled) { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.btn-nav:disabled { opacity: .3; cursor: default; }
+.btn-nav.primary {
+  background: var(--accent); color: #fff; border-color: var(--accent);
+}
+.btn-nav.primary:hover:not(:disabled) { background: var(--accent2); border-color: var(--accent2); }
+.step-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink3);
+  letter-spacing: .05em;
+}
+
+.stepper-body { display: grid; grid-template-columns: 1fr 1fr; min-height: 420px; }
+@media (max-width: 600px) { .stepper-body { grid-template-columns: 1fr; } }
+
+.stepper-left {
+  padding: 1.5rem;
+  border-right: 1px solid var(--paper3);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+@media (max-width: 600px) { .stepper-left { border-right: none; border-bottom: 1px solid var(--paper3); } }
+
+.step-phase {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: -.4rem;
+}
+.step-title {
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+.analogy-tag {
+  background: var(--amber-bg);
+  border: 1px solid rgba(184,106,10,.2);
+  border-radius: var(--r-sm);
+  padding: .7rem .9rem;
+  font-size: 13px;
+  color: var(--ink2);
+  line-height: 1.55;
+}
+.analogy-tag::before {
+  content: 'Analogia ';
+  font-family: var(--mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--amber);
+  font-weight: 500;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.action-tag {
+  background: var(--paper2);
+  border: 1px solid var(--paper3);
+  border-radius: var(--r-sm);
+  padding: .7rem .9rem;
+  font-size: 13px;
+  color: var(--ink2);
+  line-height: 1.6;
+}
+.action-tag::before {
+  content: 'O que acontece';
+  font-family: var(--mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--ink3);
+  font-weight: 500;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.insight-tag {
+  background: var(--blue-bg);
+  border: 1px solid rgba(26,95,168,.15);
+  border-radius: var(--r-sm);
+  padding: .7rem .9rem;
+  font-size: 13px;
+  color: var(--ink2);
+  line-height: 1.55;
+  margin-top: auto;
+}
+.insight-tag::before {
+  content: 'Insight chave';
+  font-family: var(--mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--blue);
+  font-weight: 500;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.stepper-right {
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* Graph SVG inside stepper */
+#step-graph { width: 100%; display: block; }
+
+/* Distance table inside stepper */
+.dist-table-wrap { flex: 1; overflow: hidden; }
+table.dist-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+table.dist-tbl th {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--ink3);
+  padding: 6px 8px;
+  text-align: left;
+  border-bottom: 1.5px solid var(--paper3);
+}
+table.dist-tbl td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--paper2);
+  transition: background .3s, color .3s;
+  font-size: 13px;
+}
+tr.tr-settled td { background: var(--green-bg); color: var(--green); }
+tr.tr-current td { background: var(--amber-bg); color: var(--amber); font-weight: 600; }
+tr.tr-updated td { background: var(--blue-bg); color: var(--blue); }
+tr.tr-path    td { background: var(--teal-bg); color: var(--teal); font-weight: 600; }
+.td-state { font-family: var(--mono); font-size: 11px; }
+
+/* ── Algorithm pseudocode ── */
+.code-block {
+  background: var(--ink);
+  color: #e8e4da;
+  border-radius: var(--r);
+  padding: 1.5rem;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.8;
+  overflow-x: auto;
+  margin: 1.5rem 0;
+}
+.code-block .kw  { color: #e8620a; }
+.code-block .fn  { color: #7dd3c0; }
+.code-block .cm  { color: #6a6760; font-style: italic; }
+.code-block .nm  { color: #a8d8a0; }
+.code-block .op  { color: #c8a8d8; }
+
+/* ── Complexity table ── */
+.tbl-wrap { overflow-x: auto; margin: 1.5rem 0; }
+table.info-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+table.info-tbl th {
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  padding: 10px 14px;
+  text-align: left;
+}
+table.info-tbl td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--paper3);
+  color: var(--ink2);
+}
+table.info-tbl tr:nth-child(even) td { background: var(--paper2); }
+table.info-tbl td:first-child { font-family: var(--mono); font-size: 13px; color: var(--accent); }
+
+/* ── Quiz ── */
+.quiz-card {
+  background: var(--paper2);
+  border: 1px solid var(--paper3);
+  border-radius: var(--r);
+  padding: 1.4rem;
+  margin: 1rem 0;
+}
+.quiz-q {
+  font-weight: 600;
+  font-size: 15px;
+  margin-bottom: 1rem;
+  color: var(--ink);
+}
+.quiz-opts { display: flex; flex-direction: column; gap: 8px; }
+.quiz-opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--r-sm);
+  border: 1.5px solid var(--paper3);
+  background: var(--paper);
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--ink2);
+  transition: all .2s;
+  text-align: left;
+  font-family: var(--sans);
+  line-height: 1.5;
+  width: 100%;
+}
+.quiz-opt:hover { border-color: var(--ink3); color: var(--ink); }
+.quiz-opt.correct { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+.quiz-opt.wrong   { background: #fef0f0; border-color: #e05050; color: #a03030; }
+.quiz-opt.reveal  { opacity: .5; pointer-events: none; }
+.quiz-letter {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  min-width: 20px;
+  color: var(--ink3);
+}
+.quiz-opt.correct .quiz-letter { color: var(--green); }
+.quiz-opt.wrong   .quiz-letter { color: #a03030; }
+.quiz-feedback {
+  margin-top: .8rem;
+  font-size: 13px;
+  padding: .6rem .9rem;
+  border-radius: var(--r-sm);
+  display: none;
+  line-height: 1.55;
+}
+.quiz-feedback.show { display: block; }
+.quiz-feedback.ok  { background: var(--green-bg); color: var(--green); }
+.quiz-feedback.err { background: #fef0f0; color: #a03030; }
+
+/* ── OSPF connection section ── */
+.ospf-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+@media (max-width: 540px) { .ospf-grid { grid-template-columns: 1fr; } }
+.ospf-card {
+  border-radius: var(--r);
+  padding: 1.2rem;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.ospf-card h4 { font-family: var(--serif); font-size: 1rem; font-weight: 700; margin-bottom: .5rem; }
+.ospf-card.wrong { background: #fef0f0; border: 1px solid rgba(200,50,50,.2); }
+.ospf-card.wrong h4 { color: #a03030; }
+.ospf-card.right { background: var(--green-bg); border: 1px solid rgba(26,122,80,.2); }
+.ospf-card.right h4 { color: var(--green); }
+.ospf-card.right p, .ospf-card.wrong p { color: var(--ink2); margin-bottom: 0; }
+
+/* ── Footer ── */
+footer {
+  background: var(--ink);
+  color: rgba(255,255,255,.4);
+  text-align: center;
+  padding: 2rem;
+  font-size: 13px;
+}
+footer strong { color: rgba(255,255,255,.7); }
+
+/* ── Transitions ── */
+.fade-in { animation: fadeIn .35s ease forwards; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ── Print ── */
+@media print {
+  nav, .stepper-nav, .btn-nav, .quiz-opts button { display: none !important; }
+  section { break-inside: avoid; }
+}
+</style>
+<style id="bb-css">
+.bb-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px max(16px,env(safe-area-inset-left,0px));background:#0f141b;color:#e6ebf1;
+  font:500 13px/1.3 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;position:relative;z-index:1000}
+.bb-bar a{color:inherit;text-decoration:none}.bb-home{font-weight:700;letter-spacing:.01em}.bb-home b{color:#f0b03a}
+.bb-sep,.bb-cat,.bb-ver{color:#9aa6b4}.bb-grow{flex:1}.bb-ver{font:12px ui-monospace,Menlo,Consolas,monospace}
+.bb-btn{border:1px solid #f0b03a;color:#f0b03a!important;padding:4px 11px;border-radius:6px;font-weight:600}
+.bb-btn:hover{background:#f0b03a;color:#0f141b!important}
+.bb-foot{text-align:center;font:12px/1.6 "IBM Plex Sans",system-ui,sans-serif;color:#7d8896;padding:18px 16px 30px}
+.bb-foot a{color:inherit}
+</style>
+</head>
+<body>
+<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores">Bits&amp;Bytes · B&amp;B<b>Lab</b></a><span class="bb-sep">/</span><span class="bb-cat">Redes de Computadores</span><span class="bb-grow"></span><span class="bb-ver">v1.0.0</span><a class="bb-btn" href="../ospf/ospf_simulator.html">Simulador OSPF</a></nav>
+
+<!-- ── HEADER ── -->
+<header>
+  <div class="header-inner">
+    <div class="header-tag">Redes de Computadores · OSPF</div>
+    <h1>Algoritmo de<br><em>Dijkstra</em></h1>
+    <p>Do menor caminho numa cidade até o coração do protocolo OSPF — um guia interativo passo a passo.</p>
+    <div class="header-meta">
+      <div class="meta-item"><strong>Nível</strong>Graduação</div>
+      <div class="meta-item"><strong>Pré-requisito</strong>Grafos básicos</div>
+      <div class="meta-item"><strong>Seções</strong>5 tópicos</div>
+      <div class="meta-item"><strong>Interativo</strong>Stepper + Quiz</div>
+    </div>
+  </div>
+</header>
+
+<!-- ── NAV ── -->
+<nav>
+  <div class="nav-inner">
+    <a href="#intuicao" class="active">Intuição</a>
+    <a href="#topologia">Topologia</a>
+    <a href="#stepper">Passo a Passo</a>
+    <a href="#algoritmo">Algoritmo</a>
+    <a href="#ospf">OSPF</a>
+    <a href="#quiz">Quiz</a>
+  </div>
+</nav>
+
+<main>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 1 — INTUIÇÃO
+═══════════════════════════════════════════ -->
+<section id="intuicao">
+  <h2><span class="section-num">01 / Intuição</span>O que o algoritmo resolve?</h2>
+
+  <p>Imagine que você está numa cidade desconhecida e quer chegar do <strong>ponto A</strong> ao <strong>ponto E</strong> da forma mais rápida possível. Há várias estradas com diferentes comprimentos. Você não quer necessariamente pegar o caminho com menos cruzamentos — quer o caminho com <strong>menor distância total</strong>.</p>
+
+  <div class="analogy-block">
+    <div class="analogy-panel">
+      <h4>O que você faria intuitivamente</h4>
+      <p>Você olha o mapa, vê quais cidades pode alcançar diretamente a partir de onde está, anota as distâncias e vai para a mais próxima primeiro. De lá, repete o processo — sempre escolhendo a opção mais barata que ainda não explorou.</p>
+    </div>
+    <div class="analogy-panel highlight">
+      <h4>O que o Dijkstra faz</h4>
+      <p>Exatamente isso — mas de forma sistemática e sem erros. Mantém uma tabela de "melhor distância conhecida" para cada destino e a atualiza conforme explora. Garante matematicamente que encontrará o caminho ótimo.</p>
+    </div>
+  </div>
+
+  <div class="rules-grid">
+    <div class="rule-card">
+      <div class="rule-num">Regra 01</div>
+      <h4>Escolha gananciosa</h4>
+      <p>Sempre processe o nó não visitado com a menor distância conhecida. Isso garante que, ao processar, o custo é definitivo.</p>
+    </div>
+    <div class="rule-card">
+      <div class="rule-num">Regra 02</div>
+      <h4>Relaxamento</h4>
+      <p>Para cada vizinho <code>v</code> do nó atual <code>u</code>: se <code>dist[u] + peso(u,v) &lt; dist[v]</code>, então atualiza <code>dist[v]</code>.</p>
+    </div>
+    <div class="rule-card">
+      <div class="rule-num">Regra 03</div>
+      <h4>Fixação definitiva</h4>
+      <p>Um nó processado nunca é revisitado. Pesos negativos quebrariam essa garantia — Dijkstra só funciona com pesos ≥ 0.</p>
+    </div>
+  </div>
+
+  <div class="callout callout-amber">
+    <strong>Atenção — menor caminho ≠ menos saltos</strong>
+    O Dijkstra minimiza a soma dos pesos, não o número de arestas. No OSPF, o "peso" representa o atraso ou custo do enlace. A rota com menos roteadores no meio pode ser mais lenta que uma com mais saltos e links melhores.
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 2 — TOPOLOGIA
+═══════════════════════════════════════════ -->
+<section id="topologia">
+  <h2><span class="section-num">02 / Topologia</span>O mapa que vamos usar</h2>
+
+  <p>Trabalharemos com uma rede de <strong>5 cidades</strong> (A–E) ligadas por estradas com distâncias em km. Nosso objetivo é encontrar o caminho mais curto de <strong>A</strong> (origem) até <strong>E</strong> (destino).</p>
+
+  <div class="map-container">
+    <svg viewBox="0 0 680 320" id="topo-svg">
+      <defs>
+        <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+      </defs>
+
+      <!-- Edges -->
+      <line x1="170" y1="110" x2="360" y2="70"  stroke="#c8c4ba" stroke-width="1.5"/>
+      <line x1="170" y1="110" x2="200" y2="230" stroke="#c8c4ba" stroke-width="1.5"/>
+      <line x1="360" y1="70"  x2="530" y2="110" stroke="#c8c4ba" stroke-width="1.5"/>
+      <line x1="360" y1="70"  x2="200" y2="230" stroke="#c8c4ba" stroke-width="1.5"/>
+      <line x1="360" y1="70"  x2="500" y2="250" stroke="#c8c4ba" stroke-width="1.5"/>
+      <line x1="530" y1="110" x2="500" y2="250" stroke="#c8c4ba" stroke-width="1.5"/>
+      <line x1="200" y1="230" x2="500" y2="250" stroke="#c8c4ba" stroke-width="1.5"/>
+
+      <!-- Edge labels -->
+      <rect x="244" y="72" width="44" height="20" rx="4" fill="#f2efe8"/>
+      <text x="266" y="82" text-anchor="middle" font-size="12" font-family="'DM Mono',monospace" fill="#8a8780" dominant-baseline="central">4 km</text>
+
+      <rect x="160" y="160" width="44" height="20" rx="4" fill="#f2efe8"/>
+      <text x="182" y="170" text-anchor="middle" font-size="12" font-family="'DM Mono',monospace" fill="#8a8780" dominant-baseline="central">2 km</text>
+
+      <rect x="424" y="72" width="44" height="20" rx="4" fill="#f2efe8"/>
+      <text x="446" y="82" text-anchor="middle" font-size="12" font-family="'DM Mono',monospace" fill="#8a8780" dominant-baseline="central">3 km</text>
+
+      <rect x="256" y="148" width="44" height="20" rx="4" fill="#f2efe8"/>
+      <text x="278" y="158" text-anchor="middle" font-size="12" font-family="'DM Mono',monospace" fill="#8a8780" dominant-baseline="central">5 km</text>
+
+      <rect x="416" y="148" width="44" height="20" rx="4" fill="#f2efe8"/>
+      <text x="438" y="158" text-anchor="middle" font-size="12" font-family="'DM Mono',monospace" fill="#8a8780" dominant-baseline="central">6 km</text>
+
+      <rect x="536" y="172" width="44" height="20" rx="4" fill="#f2efe8"/>
+      <text x="558" y="182" text-anchor="middle" font-size="12" font-family="'DM Mono',monospace" fill="#8a8780" dominant-baseline="central">4 km</text>
+
+      <rect x="318" y="248" width="52" height="20" rx="4" fill="#f2efe8"/>
+      <text x="344" y="258" text-anchor="middle" font-size="12" font-family="'DM Mono',monospace" fill="#8a8780" dominant-baseline="central">10 km</text>
+
+      <!-- Node A - origem -->
+      <circle cx="170" cy="110" r="34" fill="#1a1814" stroke="#1a1814" stroke-width="1"/>
+      <text x="170" y="104" text-anchor="middle" font-size="15" font-weight="700" font-family="'Fraunces',serif" fill="#f9f7f2" dominant-baseline="central">A</text>
+      <text x="170" y="122" text-anchor="middle" font-size="10" font-family="'DM Mono',monospace" fill="rgba(255,255,255,.5)" dominant-baseline="central">origem</text>
+
+      <!-- Node B -->
+      <circle cx="360" cy="70" r="30" fill="#f2efe8" stroke="#c8c4ba" stroke-width="1.5"/>
+      <text x="360" y="70" text-anchor="middle" font-size="15" font-weight="700" font-family="'Fraunces',serif" fill="#1a1814" dominant-baseline="central">B</text>
+
+      <!-- Node C -->
+      <circle cx="530" cy="110" r="30" fill="#f2efe8" stroke="#c8c4ba" stroke-width="1.5"/>
+      <text x="530" y="110" text-anchor="middle" font-size="15" font-weight="700" font-family="'Fraunces',serif" fill="#1a1814" dominant-baseline="central">C</text>
+
+      <!-- Node D -->
+      <circle cx="200" cy="230" r="30" fill="#f2efe8" stroke="#c8c4ba" stroke-width="1.5"/>
+      <text x="200" y="230" text-anchor="middle" font-size="15" font-weight="700" font-family="'Fraunces',serif" fill="#1a1814" dominant-baseline="central">D</text>
+
+      <!-- Node E - destino -->
+      <circle cx="500" cy="250" r="34" fill="#c8430a" stroke="#c8430a" stroke-width="1"/>
+      <text x="500" y="244" text-anchor="middle" font-size="15" font-weight="700" font-family="'Fraunces',serif" fill="#fff" dominant-baseline="central">E</text>
+      <text x="500" y="262" text-anchor="middle" font-size="10" font-family="'DM Mono',monospace" fill="rgba(255,255,255,.6)" dominant-baseline="central">destino</text>
+    </svg>
+  </div>
+
+  <p>A tabela abaixo resume todas as conexões disponíveis:</p>
+
+  <div class="tbl-wrap">
+    <table class="info-tbl">
+      <thead>
+        <tr><th>Conexão</th><th>Custo (km)</th><th>Conexão</th><th>Custo (km)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>A — B</td><td>4</td><td>B — E</td><td>6</td></tr>
+        <tr><td>A — D</td><td>2</td><td>C — E</td><td>4</td></tr>
+        <tr><td>B — C</td><td>3</td><td>D — E</td><td>10</td></tr>
+        <tr><td>B — D</td><td>5</td><td>—</td><td>—</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout callout-blue">
+    <strong>Pergunta para refletir antes de continuar</strong>
+    Antes de ver a resposta: qual você acha que é o caminho mais curto de A até E? Anote sua intuição. O resultado pode surpreender.
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 3 — STEPPER
+═══════════════════════════════════════════ -->
+<section id="stepper">
+  <h2><span class="section-num">03 / Passo a Passo</span>Dijkstra em ação</h2>
+
+  <p>Clique em <strong>Próximo</strong> para avançar cada iteração do algoritmo. Observe como a tabela de distâncias se atualiza e o grafo se ilumina conforme o algoritmo explora a rede.</p>
+
+  <div class="stepper-wrap">
+    <div class="stepper-progress">
+      <div class="stepper-progress-bar" id="prog-bar" style="width:14.3%"></div>
+    </div>
+
+    <div class="stepper-header">
+      <div class="stepper-pills" id="pills"></div>
+      <div class="stepper-nav">
+        <span class="step-label" id="step-counter">Passo 1 / 7</span>
+        <button class="btn-nav" id="btn-prev" onclick="stepGo(-1)" disabled>‹</button>
+        <button class="btn-nav primary" id="btn-next" onclick="stepGo(1)">Próximo ›</button>
+      </div>
+    </div>
+
+    <div class="stepper-body">
+      <div class="stepper-left">
+        <div>
+          <div class="step-phase" id="s-phase"></div>
+          <div class="step-title" id="s-title"></div>
+        </div>
+        <div class="analogy-tag" id="s-analogy"></div>
+        <div class="action-tag"  id="s-action"></div>
+        <div class="insight-tag" id="s-insight"></div>
+      </div>
+
+      <div class="stepper-right">
+        <svg viewBox="0 0 300 240" id="step-graph" style="border-radius:8px;border:1px solid #e8e4da;background:#f9f7f2">
+          <defs>
+            <marker id="arr-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+              <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </marker>
+          </defs>
+          <line id="ge-AB" x1="80"  y1="70"  x2="180" y2="45"  stroke-width="1.5"/>
+          <line id="ge-AD" x1="80"  y1="70"  x2="90"  y2="175" stroke-width="1.5"/>
+          <line id="ge-BC" x1="180" y1="45"  x2="260" y2="70"  stroke-width="1.5"/>
+          <line id="ge-BD" x1="180" y1="45"  x2="90"  y2="175" stroke-width="1.5"/>
+          <line id="ge-BE" x1="180" y1="45"  x2="245" y2="185" stroke-width="1.5"/>
+          <line id="ge-CE" x1="260" y1="70"  x2="245" y2="185" stroke-width="1.5"/>
+          <line id="ge-DE" x1="90"  y1="175" x2="245" y2="185" stroke-width="1.5"/>
+
+          <text id="gl-AB" x="132" y="46"  text-anchor="middle" font-size="10" font-family="'DM Mono',monospace">4</text>
+          <text id="gl-AD" x="68"  y="125" text-anchor="middle" font-size="10" font-family="'DM Mono',monospace">2</text>
+          <text id="gl-BC" x="222" y="47"  text-anchor="middle" font-size="10" font-family="'DM Mono',monospace">3</text>
+          <text id="gl-BD" x="128" y="118" text-anchor="middle" font-size="10" font-family="'DM Mono',monospace">5</text>
+          <text id="gl-BE" x="216" y="112" text-anchor="middle" font-size="10" font-family="'DM Mono',monospace">6</text>
+          <text id="gl-CE" x="263" y="130" text-anchor="middle" font-size="10" font-family="'DM Mono',monospace">4</text>
+          <text id="gl-DE" x="170" y="192" text-anchor="middle" font-size="10" font-family="'DM Mono',monospace">10</text>
+
+          <g id="gn-A"><circle cx="80"  cy="70"  r="22" stroke-width="1.5"/><text x="80"  y="64"  text-anchor="middle" font-size="12" font-weight="700" font-family="'Fraunces',serif" dominant-baseline="central">A</text><text id="gd-A" x="80"  y="79"  text-anchor="middle" font-size="9"  font-family="'DM Mono',monospace" dominant-baseline="central">0</text></g>
+          <g id="gn-B"><circle cx="180" cy="45"  r="22" stroke-width="1.5"/><text x="180" y="39"  text-anchor="middle" font-size="12" font-weight="700" font-family="'Fraunces',serif" dominant-baseline="central">B</text><text id="gd-B" x="180" y="54"  text-anchor="middle" font-size="9"  font-family="'DM Mono',monospace" dominant-baseline="central">∞</text></g>
+          <g id="gn-C"><circle cx="260" cy="70"  r="22" stroke-width="1.5"/><text x="260" y="64"  text-anchor="middle" font-size="12" font-weight="700" font-family="'Fraunces',serif" dominant-baseline="central">C</text><text id="gd-C" x="260" y="79"  text-anchor="middle" font-size="9"  font-family="'DM Mono',monospace" dominant-baseline="central">∞</text></g>
+          <g id="gn-D"><circle cx="90"  cy="175" r="22" stroke-width="1.5"/><text x="90"  y="169" text-anchor="middle" font-size="12" font-weight="700" font-family="'Fraunces',serif" dominant-baseline="central">D</text><text id="gd-D" x="90"  y="184" text-anchor="middle" font-size="9"  font-family="'DM Mono',monospace" dominant-baseline="central">∞</text></g>
+          <g id="gn-E"><circle cx="245" cy="185" r="22" stroke-width="1.5"/><text x="245" y="179" text-anchor="middle" font-size="12" font-weight="700" font-family="'Fraunces',serif" dominant-baseline="central">E</text><text id="gd-E" x="245" y="194" text-anchor="middle" font-size="9"  font-family="'DM Mono',monospace" dominant-baseline="central">∞</text></g>
+        </svg>
+
+        <div class="dist-table-wrap">
+          <table class="dist-tbl">
+            <thead><tr><th>Cidade</th><th>Dist.</th><th>Via</th><th>Estado</th></tr></thead>
+            <tbody id="dist-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout callout-green">
+    <strong>Resultado do exemplo</strong>
+    O caminho mínimo de A até E é <strong>A → B → E</strong> com custo total de <strong>10 km</strong>. Outros caminhos: A→D→E = 12 km, A→B→C→E = 11 km, A→B→D→... todos piores. Parece contra-intuitivo ir por B sendo que D é mais perto de A, mas D não tem boa rota para E.
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 4 — ALGORITMO FORMAL
+═══════════════════════════════════════════ -->
+<section id="algoritmo">
+  <h2><span class="section-num">04 / Algoritmo</span>Pseudocódigo e complexidade</h2>
+
+  <p>Agora que a intuição está clara, veja a versão formal do algoritmo. O pseudocódigo abaixo é a base para qualquer implementação real:</p>
+
+  <div class="code-block">
+<span class="kw">função</span> <span class="fn">Dijkstra</span>(Grafo G, vértice origem s):
+  <span class="cm">// Inicialização</span>
+  <span class="kw">para cada</span> vértice v <span class="kw">em</span> G:
+      dist[v] ← ∞
+      prev[v] ← <span class="nm">nulo</span>
+      visitado[v] ← <span class="nm">falso</span>
+
+  dist[s] ← <span class="nm">0</span>
+  fila_prioridade Q ← <span class="op">{todos os vértices}</span>
+
+  <span class="cm">// Loop principal</span>
+  <span class="kw">enquanto</span> Q <span class="kw">não for vazia</span>:
+      u ← vértice em Q com menor dist[u]   <span class="cm">// O(log V) com heap</span>
+      <span class="kw">remover</span> u <span class="kw">de</span> Q
+      visitado[u] ← <span class="nm">verdadeiro</span>
+
+      <span class="kw">para cada</span> vizinho v <span class="kw">de</span> u:
+          <span class="kw">se</span> <span class="kw">não</span> visitado[v]:
+              alt ← dist[u] + peso(u, v)
+              <span class="kw">se</span> alt &lt; dist[v]:             <span class="cm">// relaxamento</span>
+                  dist[v] ← alt
+                  prev[v] ← u
+                  <span class="fn">atualizar_prioridade</span>(Q, v, alt)
+
+  <span class="kw">retornar</span> dist[], prev[]
+
+<span class="cm">// Reconstruir caminho até destino t:</span>
+<span class="kw">função</span> <span class="fn">ReconstruirCaminho</span>(prev[], t):
+  caminho ← []
+  u ← t
+  <span class="kw">enquanto</span> u ≠ <span class="nm">nulo</span>:
+      caminho.<span class="fn">inserir_início</span>(u)
+      u ← prev[u]
+  <span class="kw">retornar</span> caminho
+  </div>
+
+  <h3>Complexidade de tempo</h3>
+
+  <div class="tbl-wrap">
+    <table class="info-tbl">
+      <thead>
+        <tr><th>Estrutura de dados</th><th>Complexidade</th><th>Quando usar</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Array simples</td><td>O(V²)</td><td>Grafos densos, V pequeno</td></tr>
+        <tr><td>Min-heap binário</td><td>O((V + E) log V)</td><td>Grafos esparsos — mais comum</td></tr>
+        <tr><td>Heap de Fibonacci</td><td>O(E + V log V)</td><td>Grafos grandes, implementação complexa</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>Em redes de computadores, os grafos são tipicamente <strong>esparsos</strong> — cada roteador tem poucos vizinhos em comparação ao total. Por isso, o OSPF usa a variante com heap binário: <code>O((V + E) log V)</code>.</p>
+
+  <h3 style="margin-top:1.5rem">Limitações importantes</h3>
+
+  <div class="callout callout-teal">
+    <strong>Dijkstra só funciona com pesos não-negativos</strong>
+    Se houver arestas com peso negativo, a garantia de fixação definitiva se quebra — um caminho descoberto depois pode ser mais curto. Para grafos com pesos negativos, use o algoritmo de Bellman-Ford. No OSPF, os custos de enlace são sempre positivos, portanto Dijkstra é a escolha correta.
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 5 — CONEXÃO COM OSPF
+═══════════════════════════════════════════ -->
+<section id="ospf">
+  <h2><span class="section-num">05 / OSPF</span>Do algoritmo ao protocolo</h2>
+
+  <p>O OSPF usa uma versão <strong>distribuída</strong> do Dijkstra. Cada roteador executa o algoritmo localmente a partir de si mesmo, usando o grafo completo da rede (a LSDB). Vejamos como os conceitos se conectam:</p>
+
+  <div class="tbl-wrap">
+    <table class="info-tbl">
+      <thead>
+        <tr><th>Dijkstra (abstrato)</th><th>OSPF (protocolo real)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Grafo G</td><td>LSDB — Link State Database (grafo da rede)</td></tr>
+        <tr><td>Vértice</td><td>Roteador</td></tr>
+        <tr><td>Aresta</td><td>Enlace (conexão física entre roteadores)</td></tr>
+        <tr><td>Peso da aresta</td><td>Custo do enlace (atraso, largura de banda invertida)</td></tr>
+        <tr><td>dist[v]</td><td>Custo acumulado até o roteador v</td></tr>
+        <tr><td>prev[v]</td><td>Próximo salto (next hop) na tabela de roteamento</td></tr>
+        <tr><td>Origem s</td><td>O próprio roteador que executa o cálculo</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 style="margin-top:2rem">Verdadeiro ou falso? (ENADE 2023)</h3>
+
+  <div class="ospf-grid">
+    <div class="ospf-card wrong">
+      <h4>Afirmação I — Falsa</h4>
+      <p>"A rota selecionada é a que apresenta o menor número de conexões." — O critério é a <strong>soma dos custos</strong> (pesos), não a contagem de saltos. Dijkstra minimiza distância total, não número de arestas.</p>
+    </div>
+    <div class="ospf-card right">
+      <h4>Afirmação II — Verdadeira</h4>
+      <p>Cada roteador possui sua própria instância da LSDB. A inundação de LSAs garante que todos tenham o grafo completo — e cada um executa o Dijkstra localmente.</p>
+    </div>
+    <div class="ospf-card wrong">
+      <h4>Afirmação III — Falsa</h4>
+      <p>"Dijkstra é executado por um único roteador central." — O OSPF usa uma versão <strong>distribuída</strong>. Cada roteador executa o seu próprio Dijkstra. Não há centralização.</p>
+    </div>
+    <div class="ospf-card right">
+      <h4>Afirmação IV — Verdadeira</h4>
+      <p>Para construir o grafo completo, é necessário trafegar informações de atrasos e conexões entre todos os roteadores. Isso acontece na fase de inundação de LSAs (Fase 2 do OSPF).</p>
+    </div>
+  </div>
+
+  <div class="callout callout-amber">
+    <strong>Gabarito ENADE 2023 — Questão 11</strong>
+    Corretas: II e IV. Resposta: alternativa C. Use o simulador OSPF (<code>ospf_simulator.html</code>) para visualizar cada fase que justifica essas afirmações.
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 6 — QUIZ
+═══════════════════════════════════════════ -->
+<section id="quiz">
+  <h2><span class="section-num">06 / Quiz</span>Teste seu entendimento</h2>
+  <p>Responda as questões abaixo. Clique numa opção para ver o resultado e a explicação.</p>
+
+  <!-- Q1 -->
+  <div class="quiz-card">
+    <div class="quiz-q">1. No exemplo da aula (grafo com 5 cidades), qual é o caminho mínimo de A até E?</div>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(this,1,false)"><span class="quiz-letter">A</span> A → D → E (custo 12)</button>
+      <button class="quiz-opt" onclick="answer(this,1,true)"><span class="quiz-letter">B</span> A → B → E (custo 10)</button>
+      <button class="quiz-opt" onclick="answer(this,1,false)"><span class="quiz-letter">C</span> A → B → C → E (custo 11)</button>
+      <button class="quiz-opt" onclick="answer(this,1,false)"><span class="quiz-letter">D</span> A → D → E via B (custo 9)</button>
+    </div>
+    <div class="quiz-feedback" id="qf1"></div>
+  </div>
+
+  <!-- Q2 -->
+  <div class="quiz-card">
+    <div class="quiz-q">2. Por que o Dijkstra não funciona com pesos negativos?</div>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(this,2,false)"><span class="quiz-letter">A</span> Porque o algoritmo usaria mais memória do que o disponível.</button>
+      <button class="quiz-opt" onclick="answer(this,2,false)"><span class="quiz-letter">B</span> Porque pesos negativos são matematicamente impossíveis em grafos.</button>
+      <button class="quiz-opt" onclick="answer(this,2,true)"><span class="quiz-letter">C</span> Porque a garantia de fixação definitiva se quebra — um caminho futuro poderia ser mais curto que um já fixado.</button>
+      <button class="quiz-opt" onclick="answer(this,2,false)"><span class="quiz-letter">D</span> Porque a fila de prioridade não aceita valores negativos.</button>
+    </div>
+    <div class="quiz-feedback" id="qf2"></div>
+  </div>
+
+  <!-- Q3 -->
+  <div class="quiz-card">
+    <div class="quiz-q">3. No OSPF, quando um roteador executa o Dijkstra, qual é o "grafo G" que ele utiliza?</div>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(this,3,false)"><span class="quiz-letter">A</span> Apenas seus vizinhos diretos, obtidos pelos Hello packets.</button>
+      <button class="quiz-opt" onclick="answer(this,3,true)"><span class="quiz-letter">B</span> A LSDB — uma cópia completa do grafo de toda a rede, sincronizada via inundação de LSAs.</button>
+      <button class="quiz-opt" onclick="answer(this,3,false)"><span class="quiz-letter">C</span> A tabela de roteamento do roteador central do SA.</button>
+      <button class="quiz-opt" onclick="answer(this,3,false)"><span class="quiz-letter">D</span> Um subgrafo com no máximo 15 saltos de distância.</button>
+    </div>
+    <div class="quiz-feedback" id="qf3"></div>
+  </div>
+
+  <!-- Q4 -->
+  <div class="quiz-card">
+    <div class="quiz-q">4. No passo 3 do nosso exemplo (processando B), a distância estimada de E é atualizada de 12 para 10. Qual operação do algoritmo causa essa mudança?</div>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(this,4,false)"><span class="quiz-letter">A</span> Inicialização — a distância foi definida como 10 no começo.</button>
+      <button class="quiz-opt" onclick="answer(this,4,false)"><span class="quiz-letter">B</span> Fixação — E foi marcado como visitado com custo 10.</button>
+      <button class="quiz-opt" onclick="answer(this,4,true)"><span class="quiz-letter">C</span> Relaxamento — dist[B] + peso(B,E) = 4 + 6 = 10 &lt; 12, então dist[E] é atualizado.</button>
+      <button class="quiz-opt" onclick="answer(this,4,false)"><span class="quiz-letter">D</span> Escolha gananciosa — E foi selecionado como o próximo nó a processar.</button>
+    </div>
+    <div class="quiz-feedback" id="qf4"></div>
+  </div>
+
+  <!-- Q5 -->
+  <div class="quiz-card">
+    <div class="quiz-q">5. Uma rede OSPF tem 50 roteadores. Quantas execuções do algoritmo de Dijkstra ocorrem para que todos os roteadores tenham suas tabelas de rotas completas?</div>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(this,5,false)"><span class="quiz-letter">A</span> 1 — um roteador central calcula e distribui para todos.</button>
+      <button class="quiz-opt" onclick="answer(this,5,false)"><span class="quiz-letter">B</span> 2 — origem e destino calculam independentemente.</button>
+      <button class="quiz-opt" onclick="answer(this,5,false)"><span class="quiz-letter">C</span> 50 × 49 = 2450 — um para cada par origem-destino.</button>
+      <button class="quiz-opt" onclick="answer(this,5,true)"><span class="quiz-letter">D</span> 50 — cada roteador executa uma vez, a partir de si mesmo como origem.</button>
+    </div>
+    <div class="quiz-feedback" id="qf5"></div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <p>Material didático — <strong>Algoritmo de Dijkstra e Protocolo OSPF</strong><br>
+  Redes de Computadores · Engenharia de Computação</p>
+</footer>
+
+<!-- ══════ STEPPER SCRIPT ══════ -->
+<script>
+const STEPS = [
+  {
+    phase: 'Inicialização',
+    title: 'Definir distâncias iniciais',
+    analogy: 'Você está em A com um mapa em branco. Não sabe quanto custará chegar a nenhuma cidade ainda. Anota "desconhecido" (∞) para todas — exceto A, que já é você, então custa 0.',
+    action: 'dist[A]=0, dist[B]=dist[C]=dist[D]=dist[E]=∞. Ninguém foi visitado. Todos os nós entram na fila de prioridade.',
+    insight: 'Infinito representa "ainda não sei como chegar lá". Conforme o algoritmo explora, os ∞ vão sendo substituídos por custos reais — sempre para valores menores.',
+    dist:    {A:0,   B:'∞', C:'∞', D:'∞', E:'∞'},
+    via:     {A:'—', B:'—', C:'—', D:'—', E:'—'},
+    settled: [],
+    updated: [],
+    current: 'A',
+    pathEdges: [],
+    nodeStyle: {A:'src', B:'none', C:'none', D:'none', E:'dst'},
+    edgeStyle: {},
+  },
+  {
+    phase: 'Iteração 1',
+    title: 'Processar A (dist = 0)',
+    analogy: 'Você sai de A e olha as estradas ao redor. Vê dois caminhos: para B (4 km) e para D (2 km). Anota os dois na agenda.',
+    action: 'A→B: 0+4=4 → atualiza dist[B]. A→D: 0+2=2 → atualiza dist[D]. A é marcado como fixado (nunca mais revisitado).',
+    insight: 'O relaxamento acontece: qualquer rota direta já é melhor que ∞. Os predecessores de B e D passam a ser A — isso será usado para reconstruir o caminho ao final.',
+    dist:    {A:0,   B:4,   C:'∞', D:2,   E:'∞'},
+    via:     {A:'—', B:'A', C:'—', D:'A', E:'—'},
+    settled: ['A'],
+    updated: ['B','D'],
+    current: null,
+    pathEdges: [],
+    nodeStyle: {A:'settled', B:'updated', C:'none', D:'updated', E:'dst'},
+    edgeStyle: {AB:'updated', AD:'updated'},
+  },
+  {
+    phase: 'Iteração 2',
+    title: 'Processar D (dist = 2)',
+    analogy: 'Sua agenda diz: B está a 4 km, D está a 2 km. Você vai para D — é a mais próxima. De D, a única saída nova é para E, mas custa 10 km a mais (total 12).',
+    action: 'D→E: 2+10=12 → atualiza dist[E] (melhor que ∞). D→B: 2+5=7 > 4 → ignora (B já tem rota melhor via A). D é fixado.',
+    insight: 'Mesmo escolhendo D primeiro por ser mais próxima de A, ela não nos leva bem a E. O caminho A→D→E=12 pode ser batido depois — e será.',
+    dist:    {A:0,   B:4,   C:'∞', D:2,   E:12},
+    via:     {A:'—', B:'A', C:'—', D:'A', E:'D'},
+    settled: ['A','D'],
+    updated: ['E'],
+    current: null,
+    pathEdges: [],
+    nodeStyle: {A:'settled', B:'candidate', C:'none', D:'settled', E:'updated'},
+    edgeStyle: {DE:'updated'},
+  },
+  {
+    phase: 'Iteração 3',
+    title: 'Processar B (dist = 4)',
+    analogy: 'Agenda: B=4, C=∞, E=12. Vai para B. De B você vê três estradas: C (custo total 7), D (custo total 9, ignora), e E (custo total 10). Espera — 10 < 12! Você atualiza E na agenda!',
+    action: 'B→C: 4+3=7 → atualiza (∞→7). B→D: 4+5=9 > 2 → ignora. B→E: 4+6=10 < 12 → atualiza! prev[E] muda de D para B. B é fixado.',
+    insight: 'Esta é a iteração mais importante: o caminho via B bate o caminho via D para chegar em E. O algoritmo corrige a estimativa. Essa capacidade de atualizar é o relaxamento em ação.',
+    dist:    {A:0,   B:4,   C:7,   D:2,   E:10},
+    via:     {A:'—', B:'A', C:'B', D:'A', E:'B'},
+    settled: ['A','D','B'],
+    updated: ['C','E'],
+    current: null,
+    pathEdges: [],
+    nodeStyle: {A:'settled', B:'settled', C:'updated', D:'settled', E:'updated'},
+    edgeStyle: {BC:'updated', BE:'updated'},
+  },
+  {
+    phase: 'Iteração 4',
+    title: 'Processar C (dist = 7)',
+    analogy: 'Agenda: C=7, E=10. Vai para C. De C há uma estrada para E (7+4=11). Mas 11 > 10 — a rota que você já tem para E (via B) é melhor. Ignora.',
+    action: 'C→E: 7+4=11 > 10 → ignora. Nenhuma atualização. C é fixado.',
+    insight: 'Nem toda aresta gera atualização. O algoritmo descarta rotas piores sem custo extra. A estimativa de E só melhora — nunca piora. Isso garante a convergência para o ótimo.',
+    dist:    {A:0,   B:4,   C:7,   D:2,   E:10},
+    via:     {A:'—', B:'A', C:'B', D:'A', E:'B'},
+    settled: ['A','D','B','C'],
+    updated: [],
+    current: null,
+    pathEdges: [],
+    nodeStyle: {A:'settled', B:'settled', C:'settled', D:'settled', E:'candidate'},
+    edgeStyle: {CE:'rejected'},
+  },
+  {
+    phase: 'Iteração 5',
+    title: 'Fixar E (dist = 10) — fim',
+    analogy: 'Só sobra E na fila. Distância definitiva: 10 km. O algoritmo encerra — todos os nós foram processados.',
+    action: 'E é fixado com dist=10. Algoritmo termina. A tabela dist[] contém o menor custo de A para cada cidade. O array prev[] guarda os predecessores.',
+    insight: 'Quando fixamos o destino (ou esgotamos a fila), o algoritmo para. dist[E]=10 é garantidamente ótimo — não existe caminho de A até E com custo menor que 10.',
+    dist:    {A:0,   B:4,   C:7,   D:2,   E:10},
+    via:     {A:'—', B:'A', C:'B', D:'A', E:'B'},
+    settled: ['A','D','B','C','E'],
+    updated: [],
+    current: null,
+    pathEdges: [],
+    nodeStyle: {A:'settled', B:'settled', C:'settled', D:'settled', E:'settled'},
+    edgeStyle: {},
+  },
+  {
+    phase: 'Reconstrução',
+    title: 'Reconstruir o caminho mínimo',
+    analogy: 'Você chegou em E e quer saber qual rota seguiu. Olha o predecessor de E: é B. Predecessor de B: é A. Predecessor de A: nulo. Caminho: A → B → E.',
+    action: 'Seguir prev[]: E←B←A. Rota final: A → B → E, custo = 4 + 6 = 10 km. Caminho completo reconstituído a partir dos predecessores.',
+    insight: 'O algoritmo calcula distâncias; a reconstrução usa o array prev[] para montar a rota. Sem prev[], saberíamos o custo mínimo mas não saberíamos qual caminho seguir — ambos são necessários.',
+    dist:    {A:0,   B:4,   C:7,   D:2,   E:10},
+    via:     {A:'—', B:'A', C:'B', D:'A', E:'B'},
+    settled: ['A','D','B','C','E'],
+    updated: [],
+    current: null,
+    pathEdges: ['AB','BE'],
+    nodeStyle: {A:'path', B:'path', C:'settled', D:'settled', E:'path'},
+    edgeStyle: {AB:'path', BE:'path'},
+  },
+];
+
+const NODE_STYLE = {
+  src:       {fill:'#1a1814', stroke:'#1a1814', text:'#f9f7f2', dist:'rgba(255,255,255,.6)'},
+  dst:       {fill:'#c8430a', stroke:'#c8430a', text:'#fff',    dist:'rgba(255,255,255,.6)'},
+  none:      {fill:'#f2efe8', stroke:'#c8c4ba', text:'#1a1814', dist:'#8a8780'},
+  settled:   {fill:'#e2f5ec', stroke:'#1a7a50', text:'#1a7a50', dist:'#1a7a50'},
+  candidate: {fill:'#e8f0fb', stroke:'#1a5fa8', text:'#1a5fa8', dist:'#1a5fa8'},
+  updated:   {fill:'#fef0d8', stroke:'#b86a0a', text:'#b86a0a', dist:'#b86a0a'},
+  path:      {fill:'#0f6e6e', stroke:'#0f6e6e', text:'#fff',    dist:'rgba(255,255,255,.75)'},
+};
+const EDGE_STYLE = {
+  default:  '#c8c4ba',
+  updated:  '#b86a0a',
+  rejected: '#e8c4ba',
+  path:     '#0f6e6e',
+};
+const LABEL_STYLE = {
+  default:  '#8a8780',
+  updated:  '#b86a0a',
+  rejected: '#c8c4ba',
+  path:     '#0f6e6e',
+};
+
+const NODES = ['A','B','C','D','E'];
+const EDGES = ['AB','AD','BC','BD','BE','CE','DE'];
+
+let cur = 0;
+
+function renderStep() {
+  const s = STEPS[cur];
+  const total = STEPS.length;
+
+  document.getElementById('prog-bar').style.width = ((cur+1)/total*100) + '%';
+  document.getElementById('step-counter').textContent = `Passo ${cur+1} / ${total}`;
+  document.getElementById('btn-prev').disabled = cur === 0;
+  document.getElementById('btn-next').disabled = cur === total - 1;
+
+  document.getElementById('s-phase').textContent = s.phase;
+  document.getElementById('s-title').textContent = s.title;
+  document.getElementById('s-analogy').textContent = s.analogy;
+  document.getElementById('s-action').textContent = s.action;
+  document.getElementById('s-insight').textContent = s.insight;
+
+  const pills = document.getElementById('pills');
+  pills.innerHTML = '';
+  STEPS.forEach((_,i) => {
+    const p = document.createElement('div');
+    p.className = 'pill' + (i===cur?' active':i<cur?' done':'');
+    p.textContent = i+1;
+    p.onclick = () => { cur = i; renderStep(); };
+    pills.appendChild(p);
+  });
+
+  NODES.forEach(id => {
+    const g  = document.getElementById('gn-'+id);
+    const dl = document.getElementById('gd-'+id);
+    const st = NODE_STYLE[s.nodeStyle[id]] || NODE_STYLE.none;
+    const circ = g.querySelector('circle');
+    const txt  = g.querySelector('text');
+    circ.setAttribute('fill',   st.fill);
+    circ.setAttribute('stroke', st.stroke);
+    circ.setAttribute('stroke-width', s.pathEdges.length && s.nodeStyle[id]==='path' ? '2.5' : '1.5');
+    txt.setAttribute('fill', st.text);
+    if (dl) {
+      dl.textContent = s.dist[id];
+      dl.setAttribute('fill', st.dist);
+    }
+  });
+
+  EDGES.forEach(eid => {
+    const el = document.getElementById('ge-'+eid);
+    const ll = document.getElementById('gl-'+eid);
+    let key = 'default';
+    if (s.pathEdges.includes(eid)) key = 'path';
+    else if (s.edgeStyle[eid]) key = s.edgeStyle[eid];
+    el.setAttribute('stroke', EDGE_STYLE[key]);
+    el.setAttribute('stroke-width', key==='path' ? 3 : key==='default' ? 1.5 : 2);
+    if (ll) ll.setAttribute('fill', LABEL_STYLE[key]);
+  });
+
+  const tbody = document.getElementById('dist-tbody');
+  tbody.innerHTML = '';
+  NODES.forEach(id => {
+    const tr = document.createElement('tr');
+    const isPath = s.pathEdges.length && ['A','B','E'].includes(id) && cur === STEPS.length-1;
+    if (isPath) tr.className = 'tr-path';
+    else if (s.settled.includes(id)) tr.className = 'tr-settled';
+    else if (s.updated.includes(id)) tr.className = 'tr-updated';
+    else if (s.current === id) tr.className = 'tr-current';
+    const state = isPath ? '★ rota' :
+                  s.settled.includes(id) ? '✓ fixo' :
+                  s.updated.includes(id) ? '+ atualizado' :
+                  s.current === id ? '▶ atual' : '?';
+    tr.innerHTML = `<td>${id}</td><td>${s.dist[id]}</td><td>${s.via[id]}</td><td class="td-state">${state}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function stepGo(dir) {
+  cur = Math.max(0, Math.min(STEPS.length-1, cur+dir));
+  renderStep();
+}
+
+renderStep();
+
+// ── Quiz logic ──
+const FEEDBACK = {
+  1: { ok: 'Correto! A→B→E = 4+6 = 10 km. O caminho via D parece promissor no início (A→D = 2 km), mas D→E custa 10 km, totalizando 12.', err: 'Não é bem isso. Reveja o stepper — na iteração 3, o caminho via B (custo 10) supera o via D (custo 12) e via C (custo 11).' },
+  2: { ok: 'Exato! A fixação definitiva pressupõe que nenhum caminho futuro pode ser mais barato. Um peso negativo poderia criar um "atalho" descoberto depois de fixar o nó — quebrando a garantia.', err: 'Reveja a Regra 3 (fixação definitiva). O problema é específico sobre a garantia que o Dijkstra oferece e como pesos negativos a violam.' },
+  3: { ok: 'Correto! Antes de executar o Dijkstra, cada roteador sincroniza a LSDB via inundação de LSAs (Fase 2 do OSPF). Só então executa o algoritmo localmente sobre esse grafo completo.', err: 'No OSPF, o Dijkstra opera sobre a LSDB — que é o grafo completo da rede, não apenas vizinhos diretos. Reveja a seção OSPF.' },
+  4: { ok: 'Perfeito! O relaxamento é a operação central: dist[B]+peso(B,E) = 4+6 = 10 < 12 = dist[E] atual, então atualizamos. prev[E] também muda de D para B.', err: 'A operação que atualiza distâncias é o relaxamento. Releia a Regra 2 e observe o stepper na iteração 3.' },
+  5: { ok: 'Exato! O OSPF é distribuído: cada roteador executa uma instância do Dijkstra a partir de si mesmo. Com 50 roteadores, são 50 execuções paralelas — cada uma gera a tabela de rotas do próprio roteador.', err: 'Lembre-se: o OSPF é distribuído, não centralizado. A Afirmação III do ENADE estava errada justamente por supor uma execução central.' },
+};
+
+const answered = {};
+function answer(btn, q, correct) {
+  if (answered[q]) return;
+  answered[q] = true;
+  const opts = btn.closest('.quiz-opts').querySelectorAll('.quiz-opt');
+  opts.forEach(o => {
+    o.classList.add('reveal');
+    o.disabled = true;
+  });
+  btn.classList.remove('reveal');
+  btn.classList.add(correct ? 'correct' : 'wrong');
+  if (!correct) {
+    opts.forEach(o => {
+      if (o.onclick.toString().includes('true')) o.classList.add('correct');
+    });
+  }
+  const fb = document.getElementById('qf'+q);
+  fb.textContent = correct ? FEEDBACK[q].ok : FEEDBACK[q].err;
+  fb.className = 'quiz-feedback show ' + (correct ? 'ok' : 'err');
+}
+
+// ── Active nav on scroll ──
+const sections = document.querySelectorAll('section[id]');
+const navLinks = document.querySelectorAll('nav a');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(a => a.classList.remove('active'));
+      const lnk = document.querySelector(`nav a[href="#${e.target.id}"]`);
+      if (lnk) lnk.classList.add('active');
+    }
+  });
+}, { rootMargin: '-40% 0px -55%' });
+sections.forEach(s => observer.observe(s));
+</script>
+<footer class="bb-foot">Simulador · versão 1.0.0 · © 2026 Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> (uso livre com crédito ao autor, sem fins comerciais e sem modificações) · <a href="../../">Bits&amp;Bytes · B&amp;BLab</a></footer>
+</body>
+</html>

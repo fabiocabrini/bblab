@@ -3,6 +3,26 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 O portal tem a sua própria versão e cada simulador também (mostrada na barra do topo e no rodapé dele).
 
+## [1.1.0] — 2026-12-03
+
+Simuladores anteriores trazidos para o portal, com documentação no formato da série.
+
+### Portal
+- Nova categoria **Sinais e Sistemas**.
+- Redes de Computadores agora em ordem de camada: enlace, rede, transporte e nuvem.
+- Cartões para aulas interativas (sem documentação separada, porque a própria página já explica).
+
+### Redes de Computadores
+- IP · Fragmentação e PMTUD — 1.6.0 (7 experimentos)
+- OSPF · Estado de enlace e Dijkstra — 1.0.0 (6 experimentos)
+- Dijkstra · Aula interativa — 1.0.0
+
+### Sistemas Embarcados
+- C · Operadores bit a bit (ENADE 2023) — 1.0.0 (6 experimentos). Corrigido: digitar `b = 0` fazia o simulador usar `b = 1`.
+
+### Sinais e Sistemas
+- Série de Fourier · Onda quadrada — 1.0.0 (5 experimentos)
+
 ## [1.0.0] — 2026-12-03
 
 Primeira versão pública do **Bits&Bytes · B&BLab**.

@@ -1,6 +1,6 @@
 # Bits&Bytes · B&BLab
 
-Simuladores didáticos de redes de computadores e sistemas embarcados, para usar direto no navegador.
+Simuladores didáticos de redes de computadores, sistemas embarcados e sinais, para usar direto no navegador.
 
 **Acesse:** https://fabiocabrini.github.io/bblab/
 
@@ -10,9 +10,12 @@ Cada simulador é um arquivo HTML único, sem instalação, e vem com documenta�
 
 | Simulador | Versão | Abrir | Documentação |
 |---|---|---|---|
+| Switch Ethernet · Tabela CAM | 1.0.0 | [abrir](https://fabiocabrini.github.io/bblab/redes/switch-cam/switch-cam-simulator.html) | [documentação](https://fabiocabrini.github.io/bblab/redes/switch-cam/documentacao.html) |
+| IP · Fragmentação e PMTUD | 1.6.0 | [abrir](https://fabiocabrini.github.io/bblab/redes/fragmentacao/fragmentacao-pmtud-simulator.html) | [documentação](https://fabiocabrini.github.io/bblab/redes/fragmentacao/documentacao.html) |
+| OSPF · Estado de enlace e Dijkstra | 1.0.0 | [abrir](https://fabiocabrini.github.io/bblab/redes/ospf/ospf_simulator.html) | [documentação](https://fabiocabrini.github.io/bblab/redes/ospf/documentacao.html) |
+| Dijkstra · Aula interativa | 1.0.0 | [abrir](https://fabiocabrini.github.io/bblab/redes/dijkstra/dijkstra_aula.html) | [documentação](https://fabiocabrini.github.io/bblab/redes/dijkstra/None) |
 | TCP · Janela deslizante e controle de fluxo | 1.0.0 | [abrir](https://fabiocabrini.github.io/bblab/redes/janela-deslizante/sliding-window-simulator.html) | [documentação](https://fabiocabrini.github.io/bblab/redes/janela-deslizante/documentacao.html) |
 | TCP · Controle de congestionamento | 1.0.0 | [abrir](https://fabiocabrini.github.io/bblab/redes/tcp-congestionamento/tcp-congestion-simulator.html) | [documentação](https://fabiocabrini.github.io/bblab/redes/tcp-congestionamento/documentacao.html) |
-| Switch Ethernet · Tabela CAM | 1.0.0 | [abrir](https://fabiocabrini.github.io/bblab/redes/switch-cam/switch-cam-simulator.html) | [documentação](https://fabiocabrini.github.io/bblab/redes/switch-cam/documentacao.html) |
 | Daemon × Container na nuvem | 1.0.0 | [abrir](https://fabiocabrini.github.io/bblab/redes/daemon-docker/daemon-vs-docker-simulator.html) | [documentação](https://fabiocabrini.github.io/bblab/redes/daemon-docker/documentacao.html) |
 
 ### Sistemas Embarcados
@@ -20,6 +23,13 @@ Cada simulador é um arquivo HTML único, sem instalação, e vem com documenta�
 | Simulador | Versão | Abrir | Documentação |
 |---|---|---|---|
 | Intel 4004 · O primeiro microprocessador | 1.0.0 | [abrir](https://fabiocabrini.github.io/bblab/embarcados/intel-4004/simulador-4004.html) | [documentação](https://fabiocabrini.github.io/bblab/embarcados/intel-4004/manual-4004.html) |
+| C · Operadores bit a bit (ENADE 2023) | 1.0.0 | [abrir](https://fabiocabrini.github.io/bblab/embarcados/bitwise/simulador_bitwise.html) | [documentação](https://fabiocabrini.github.io/bblab/embarcados/bitwise/documentacao.html) |
+
+### Sinais e Sistemas
+
+| Simulador | Versão | Abrir | Documentação |
+|---|---|---|---|
+| Série de Fourier · Onda quadrada | 1.0.0 | [abrir](https://fabiocabrini.github.io/bblab/sinais/fourier/simulador_fourier.html) | [documentação](https://fabiocabrini.github.io/bblab/sinais/fourier/documentacao.html) |
 
 ## Licença
 

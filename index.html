@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bits&amp;Bytes · B&amp;BLab — simuladores didáticos de Fábio Henrique Cabrini</title>
-<meta name="description" content="Simuladores didáticos de redes de computadores e sistemas embarcados, para usar direto no navegador, com documentação e experimentos.">
+<meta name="description" content="Simuladores didáticos de redes de computadores, sistemas embarcados e sinais, para usar direto no navegador, com documentação e experimentos.">
 <meta name="author" content="Fábio Henrique Cabrini">
-<meta name="version" content="1.0.0">
+<meta name="version" content="1.1.0">
 <meta name="license" content="CC BY-NC-ND 4.0">
 <meta property="og:title" content="Bits&amp;Bytes · B&amp;BLab">
 <meta property="og:description" content="Simuladores didáticos para usar direto no navegador, com documentação e experimentos.">
@@ -77,15 +77,51 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
 <body>
 <header class="top"><div class="in">
   <h1 class="logo"><small>Simuladores didáticos</small>Bits&amp;Bytes · B&amp;B<b>Lab</b></h1>
-  <p class="tag">Redes, sistemas embarcados e computação em câmera lenta. Cada simulador roda direto no navegador, sem instalar nada, e vem com documentação, teoria e experimentos para sala de aula.</p>
-  <div class="by"><span>por Fábio Henrique Cabrini</span><span>5 simuladores</span><span>versão 1.0.0</span><a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a></div>
-  <nav class="catnav" aria-label="Categorias"><a href="#redes">Redes de Computadores</a><a href="#embarcados">Sistemas Embarcados</a></nav>
+  <p class="tag">Redes, sistemas embarcados, sinais e computação em câmera lenta. Cada simulador roda direto no navegador, sem instalar nada, e vem com documentação, teoria e experimentos para sala de aula.</p>
+  <div class="by"><span>por Fábio Henrique Cabrini</span><span>10 simuladores</span><span>versão 1.1.0</span><a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a></div>
+  <nav class="catnav" aria-label="Categorias"><a href="#redes">Redes de Computadores</a><a href="#embarcados">Sistemas Embarcados</a><a href="#sinais">Sinais e Sistemas</a></nav>
 </div></header>
 <main>
 <section class="cat" id="redes">
-<div class="cathead"><h2>Redes de Computadores</h2><span class="count">4 simuladores</span></div>
-<p class="catdesc">Protocolos e equipamentos em câmera lenta: do quadro Ethernet ao controle de congestionamento do TCP.</p>
+<div class="cathead"><h2>Redes de Computadores</h2><span class="count">7 simuladores</span></div>
+<p class="catdesc">Protocolos e equipamentos em câmera lenta: do quadro Ethernet à fragmentação IP, ao roteamento OSPF e ao controle de congestionamento do TCP.</p>
 <div class="grid"><article class="card">
+  <a class="thumb" href="redes/switch-cam/switch-cam-simulator.html"><img src="redes/switch-cam/switch_cam_learning.png" alt="Captura do simulador Switch Ethernet · Tabela CAM" loading="lazy"></a>
+  <div class="cbody">
+    <div class="tags"><span>Ethernet</span><span>camada de enlace</span></div>
+    <h3><a href="redes/switch-cam/switch-cam-simulator.html">Switch Ethernet · Tabela CAM</a></h3>
+    <p>Aprendizado de endereços MAC, inundação, envelhecimento e capacidade da tabela CAM numa topologia com dois switches.</p>
+    <div class="cfoot"><span class="ver">v1.0.0 · 8 experimentos</span>
+      <span class="acts"><a class="b doc" href="redes/switch-cam/documentacao.html">Documentação</a><a class="b go" href="redes/switch-cam/switch-cam-simulator.html">Abrir ▶</a></span></div>
+  </div>
+</article><article class="card">
+  <a class="thumb" href="redes/fragmentacao/fragmentacao-pmtud-simulator.html"><img src="redes/fragmentacao/fragmentacao_pmtud.png" alt="Captura do simulador IP · Fragmentação e PMTUD" loading="lazy"></a>
+  <div class="cbody">
+    <div class="tags"><span>IPv4</span><span>IPv6</span><span>camada de rede</span></div>
+    <h3><a href="redes/fragmentacao/fragmentacao-pmtud-simulator.html">IP · Fragmentação e PMTUD</a></h3>
+    <p>Fragmentação e refragmentação no IPv4, PMTUD iterativo com ICMPv6 Packet Too Big, DF=1 e black hole em quatro rotas (PPPoE, túnel GRE, ATM).</p>
+    <div class="cfoot"><span class="ver">v1.6.0 · 7 experimentos</span>
+      <span class="acts"><a class="b doc" href="redes/fragmentacao/documentacao.html">Documentação</a><a class="b go" href="redes/fragmentacao/fragmentacao-pmtud-simulator.html">Abrir ▶</a></span></div>
+  </div>
+</article><article class="card">
+  <a class="thumb" href="redes/ospf/ospf_simulator.html"><img src="redes/ospf/ospf_simulator.png" alt="Captura do simulador OSPF · Estado de enlace e Dijkstra" loading="lazy"></a>
+  <div class="cbody">
+    <div class="tags"><span>OSPF</span><span>roteamento</span></div>
+    <h3><a href="redes/ospf/ospf_simulator.html">OSPF · Estado de enlace e Dijkstra</a></h3>
+    <p>Hello, sincronização da LSDB, Dijkstra rodada a rodada e tabela de rotas numa rede de 6 roteadores; inclui a questão de OSPF do ENADE 2023.</p>
+    <div class="cfoot"><span class="ver">v1.0.0 · 6 experimentos</span>
+      <span class="acts"><a class="b doc" href="redes/ospf/documentacao.html">Documentação</a><a class="b go" href="redes/ospf/ospf_simulator.html">Abrir ▶</a></span></div>
+  </div>
+</article><article class="card">
+  <a class="thumb" href="redes/dijkstra/dijkstra_aula.html"><img src="redes/dijkstra/dijkstra_aula.png" alt="Captura do simulador Dijkstra · Aula interativa" loading="lazy"></a>
+  <div class="cbody">
+    <div class="tags"><span>grafos</span><span>roteamento</span></div>
+    <h3><a href="redes/dijkstra/dijkstra_aula.html">Dijkstra · Aula interativa</a></h3>
+    <p>Intuição, execução passo a passo com a tabela de distâncias, pseudocódigo, ligação com o OSPF e quiz, numa rede de 5 cidades.</p>
+    <div class="cfoot"><span class="ver">v1.0.0 · aula interativa</span>
+      <span class="acts"><a class="b go" href="redes/dijkstra/dijkstra_aula.html">Abrir ▶</a></span></div>
+  </div>
+</article><article class="card">
   <a class="thumb" href="redes/janela-deslizante/sliding-window-simulator.html"><img src="redes/janela-deslizante/sliding_window_stack.png" alt="Captura do simulador TCP · Janela deslizante e controle de fluxo" loading="lazy"></a>
   <div class="cbody">
     <div class="tags"><span>TCP</span><span>camada de transporte</span></div>
@@ -104,15 +140,6 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
       <span class="acts"><a class="b doc" href="redes/tcp-congestionamento/documentacao.html">Documentação</a><a class="b go" href="redes/tcp-congestionamento/tcp-congestion-simulator.html">Abrir ▶</a></span></div>
   </div>
 </article><article class="card">
-  <a class="thumb" href="redes/switch-cam/switch-cam-simulator.html"><img src="redes/switch-cam/switch_cam_learning.png" alt="Captura do simulador Switch Ethernet · Tabela CAM" loading="lazy"></a>
-  <div class="cbody">
-    <div class="tags"><span>Ethernet</span><span>camada de enlace</span></div>
-    <h3><a href="redes/switch-cam/switch-cam-simulator.html">Switch Ethernet · Tabela CAM</a></h3>
-    <p>Aprendizado de endereços MAC, inundação, envelhecimento e capacidade da tabela CAM numa topologia com dois switches.</p>
-    <div class="cfoot"><span class="ver">v1.0.0 · 8 experimentos</span>
-      <span class="acts"><a class="b doc" href="redes/switch-cam/documentacao.html">Documentação</a><a class="b go" href="redes/switch-cam/switch-cam-simulator.html">Abrir ▶</a></span></div>
-  </div>
-</article><article class="card">
   <a class="thumb" href="redes/daemon-docker/daemon-vs-docker-simulator.html"><img src="redes/daemon-docker/daemon_vs_docker_divergencia.png" alt="Captura do simulador Daemon × Container na nuvem" loading="lazy"></a>
   <div class="cbody">
     <div class="tags"><span>Docker</span><span>Linux</span><span>nuvem</span></div>
@@ -123,7 +150,7 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
   </div>
 </article></div>
 </section><section class="cat" id="embarcados">
-<div class="cathead"><h2>Sistemas Embarcados</h2><span class="count">1 simulador</span></div>
+<div class="cathead"><h2>Sistemas Embarcados</h2><span class="count">2 simuladores</span></div>
 <p class="catdesc">Microprocessadores e microcontroladores por dentro, programados em assembly e executados fase a fase.</p>
 <div class="grid"><article class="card">
   <a class="thumb" href="embarcados/intel-4004/simulador-4004.html"><img src="embarcados/intel-4004/simulador-4004.png" alt="Captura do simulador Intel 4004 · O primeiro microprocessador" loading="lazy"></a>
@@ -134,6 +161,28 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
     <div class="cfoot"><span class="ver">v1.0.0 · 13 experimentos</span>
       <span class="acts"><a class="b doc" href="embarcados/intel-4004/manual-4004.html">Documentação</a><a class="b go" href="embarcados/intel-4004/simulador-4004.html">Abrir ▶</a></span></div>
   </div>
+</article><article class="card">
+  <a class="thumb" href="embarcados/bitwise/simulador_bitwise.html"><img src="embarcados/bitwise/simulador_bitwise.png" alt="Captura do simulador C · Operadores bit a bit (ENADE 2023)" loading="lazy"></a>
+  <div class="cbody">
+    <div class="tags"><span>linguagem C</span><span>ENADE</span></div>
+    <h3><a href="embarcados/bitwise/simulador_bitwise.html">C · Operadores bit a bit (ENADE 2023)</a></h3>
+    <p>O laço com |, ^, &amp;, &gt;&gt; e &lt;&lt; da Questão 16 do ENADE 2023 executado volta a volta, em binário, e de onde vem cada alternativa errada.</p>
+    <div class="cfoot"><span class="ver">v1.0.0 · 6 experimentos</span>
+      <span class="acts"><a class="b doc" href="embarcados/bitwise/documentacao.html">Documentação</a><a class="b go" href="embarcados/bitwise/simulador_bitwise.html">Abrir ▶</a></span></div>
+  </div>
+</article></div>
+</section><section class="cat" id="sinais">
+<div class="cathead"><h2>Sinais e Sistemas</h2><span class="count">1 simulador</span></div>
+<p class="catdesc">Sinais no tempo e na frequência: como harmônicos se somam, quanto de banda um sinal precisa e de onde vêm os artefatos.</p>
+<div class="grid"><article class="card">
+  <a class="thumb" href="sinais/fourier/simulador_fourier.html"><img src="sinais/fourier/simulador_fourier.png" alt="Captura do simulador Série de Fourier · Onda quadrada" loading="lazy"></a>
+  <div class="cbody">
+    <div class="tags"><span>Fourier</span><span>espectro</span></div>
+    <h3><a href="sinais/fourier/simulador_fourier.html">Série de Fourier · Onda quadrada</a></h3>
+    <p>Some harmônicos ímpares um a um e veja a onda quadrada surgir: espectro 1/k, erro RMS, energia de Parseval e fenômeno de Gibbs.</p>
+    <div class="cfoot"><span class="ver">v1.0.0 · 5 experimentos</span>
+      <span class="acts"><a class="b doc" href="sinais/fourier/documentacao.html">Documentação</a><a class="b go" href="sinais/fourier/simulador_fourier.html">Abrir ▶</a></span></div>
+  </div>
 </article></div>
 </section>
 <section class="sobre" id="sobre">
@@ -142,6 +191,6 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
   <div><h2>Como citar</h2><p>Por exemplo, para o simulador do 4004:</p><code>CABRINI, Fábio Henrique. Intel 4004 · O primeiro microprocessador (simulador), versão 1.0.0. Bits&amp;Bytes · B&amp;BLab, 2026. Disponível em: https://fabiocabrini.github.io/bblab/</code></div>
 </section>
 </main>
-<footer>© 2026 Fábio Henrique Cabrini · Bits&amp;Bytes · B&amp;BLab v1.0.0 · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> · <a href="https://github.com/fabiocabrini/bblab">código no GitHub</a></footer>
+<footer>© 2026 Fábio Henrique Cabrini · Bits&amp;Bytes · B&amp;BLab v1.1.0 · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> · <a href="https://github.com/fabiocabrini/bblab">código no GitHub</a></footer>
 </body>
 </html>

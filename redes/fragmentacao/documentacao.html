@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Documentação · Simulador de Fragmentação IPv4 / IPv6 e PMTUD</title>
+<meta name="author" content="Fábio Henrique Cabrini">
+<meta name="version" content="1.6.0">
+<meta name="license" content="CC BY-NC-ND 4.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: sumário fixo à esquerda em telas largas; texto em coluna de ~70 caracteres; cada experimento é um bloco com código e passos. */
+:root {
+  --bg: #f4f6f8; --paper: #ffffff; --ink: #17202b; --muted: #5a6573; --line: #d6dce3;
+  --hi: #1f6fe0; --act: #c9840c; --act-bg: #fff3d6; --code-bg: #f1f4f7; --ok: #18794e; --warn-bg: #fdecea; --warn: #b42318;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0e1318; --paper: #151c24; --ink: #e5eaf0; --muted: #96a2b0; --line: #2a3541;
+    --hi: #5aa2ff; --act: #f0b03a; --act-bg: #3a2b0e; --code-bg: #10161d; --ok: #4cc38a; --warn-bg: #3b1a17; --warn: #ff8a7f; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #0e1318; --paper: #151c24; --ink: #e5eaf0; --muted: #96a2b0; --line: #2a3541;
+  --hi: #5aa2ff; --act: #f0b03a; --act-bg: #3a2b0e; --code-bg: #10161d; --ok: #4cc38a; --warn-bg: #3b1a17; --warn: #ff8a7f; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.62 var(--f-body); }
+a { color: var(--hi); }
+.wrap { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 32px; max-width: 1180px; margin: 0 auto;
+  padding-block: 28px 60px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+nav.toc { position: sticky; top: 20px; align-self: start; font-size: 14px; max-height: calc(100vh - 40px); overflow: auto; }
+nav.toc b { font: 600 11px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: block; margin: 0 0 8px; }
+nav.toc ol { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 3px; }
+nav.toc a { color: var(--ink); text-decoration: none; display: block; padding: 2px 8px; border-radius: 4px; }
+nav.toc a:hover { background: var(--paper); color: var(--hi); }
+nav.toc .n { font-family: var(--f-mono); color: var(--muted); font-size: 12px; margin-right: 6px; }
+main { min-width: 0; }
+@media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr); } nav.toc { position: static; max-height: none; } }
+article { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 34px clamp(18px, 5vw, 56px) 44px; }
+.cover { border-bottom: 1px solid var(--line); padding-bottom: 26px; margin-bottom: 8px; }
+.eyebrow { font: 600 12px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--act); }
+h1 { font: 700 clamp(30px, 5vw, 46px)/1.08 var(--f-display); letter-spacing: -0.02em; margin: 10px 0 14px; text-wrap: balance; }
+.lead { font-size: 18.5px; color: var(--muted); max-width: 62ch; margin: 0; }
+.cover .meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; font: 13px var(--f-mono); color: var(--muted); }
+.cover .go { display: inline-block; margin-top: 20px; background: var(--ink); color: var(--paper); text-decoration: none; padding: 10px 16px; border-radius: 6px; font-weight: 600; }
+h2 { font: 700 27px/1.2 var(--f-display); margin: 52px 0 12px; letter-spacing: -0.01em; text-wrap: balance; scroll-margin-top: 16px; }
+h2 .num { font: 600 14px var(--f-mono); color: var(--act); display: block; letter-spacing: .06em; margin-bottom: 4px; }
+h3 { font: 600 18px/1.3 var(--f-display); margin: 26px 0 8px; }
+p, li { max-width: 70ch; }
+.mono, code { font-family: var(--f-mono); font-size: .9em; }
+p code, li code, td code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; font: 13.5px/1.55 var(--f-mono); margin: 12px 0; }
+pre code { background: none; padding: 0; font-size: inherit; }
+pre .cm { color: var(--muted); }
+pre .lb { color: var(--act); font-weight: 600; }
+pre .mn { color: var(--hi); font-weight: 600; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; margin: 12px 0; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 600 11.5px var(--f-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.tbl { overflow-x: auto; }
+td.c, th.c { text-align: center; }
+.mono-col td:nth-child(-n+3) { font-family: var(--f-mono); white-space: nowrap; }
+.note { border-left: 4px solid var(--act); background: var(--act-bg); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0; }
+.note.warn { border-color: var(--warn); background: var(--warn-bg); }
+.note p { margin: 4px 0; }
+.exp { border-top: 1px solid var(--line); margin-top: 52px; }
+.exp-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.exp-head h2 { margin-top: 32px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 12px; }
+.chip { font: 600 12px var(--f-mono); border: 1px solid var(--line); border-radius: 99px; padding: 2px 9px; color: var(--muted); }
+.chip.new { color: var(--hi); border-color: var(--hi); }
+.open { display: inline-flex; gap: 6px; align-items: center; font: 600 14px var(--f-body); text-decoration: none; border: 1px solid var(--hi); color: var(--hi); padding: 6px 12px; border-radius: 6px; white-space: nowrap; }
+.open:hover { background: var(--hi); color: var(--paper); }
+.goal { font-size: 17px; }
+.goal b { color: var(--act); font-family: var(--f-mono); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; margin-right: 6px; }
+ol.steps { padding-left: 22px; }
+ol.steps li { margin: 5px 0; }
+details { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; margin: 10px 0; }
+details summary { cursor: pointer; font-weight: 600; }
+details[open] summary { margin-bottom: 6px; }
+.q li { margin: 8px 0; }
+.challenge { border: 1px dashed var(--act); border-radius: 8px; padding: 12px 16px; margin: 14px 0; }
+.challenge b { font: 600 12px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--act); }
+.phases { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin: 14px 0; }
+.phases div { border: 1px solid var(--line); border-radius: 6px; padding: 8px 4px; text-align: center; font-size: 12px; line-height: 1.3; }
+.phases b { display: block; font: 700 16px var(--f-display); }
+.phases .a { background: var(--code-bg); } .phases .m { background: var(--act-bg); } .phases .x { background: var(--paper); }
+@media (max-width: 640px) { .phases { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.addr { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; font: 600 13px var(--f-mono); text-align: center; margin: 12px 0; max-width: 520px; }
+.addr span { padding: 6px 0; border-radius: 4px; }
+.addr .c { background: var(--act-bg); } .addr .r { background: var(--code-bg); border: 1px solid var(--line); } .addr .k { background: transparent; border: 1px solid var(--hi); color: var(--hi); }
+.addr small { grid-column: span 2; font: 11px var(--f-body); color: var(--muted); }
+.addr small.k4 { grid-column: span 4; }
+figure.tempo { margin: 18px 0; }
+.nw code { white-space: nowrap; }
+figure.tempo .sc { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; padding: 8px 6px 4px; background: var(--paper); }
+figure.tempo svg { display: block; width: 100%; min-width: 640px; height: auto; }
+figure.tempo figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.t-lbl { fill: var(--muted); font: 11px var(--f-mono); } .t-st { fill: var(--ink); font: 600 11px var(--f-mono); }
+.t-ins { fill: var(--hi); font: 600 11px var(--f-mono); } .t-hex { fill: var(--muted); font: 10px var(--f-mono); }
+.t-cap { fill: var(--ink); font: 10.5px var(--f-body); } .t-br { fill: none; stroke: var(--muted); stroke-width: 1; }
+.t-grid { stroke: var(--line); stroke-width: 1; } .t-a { fill: var(--code-bg); } .t-m { fill: var(--act-bg); }
+.t-hi { stroke: var(--hi); stroke-width: 2.4; } .t-lo { stroke: var(--muted); stroke-width: 1.5; opacity: .75; }
+.t-z { stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 4 3; } .t-edge { stroke: var(--muted); stroke-width: 1; }
+.t-b1 { stroke: var(--ink); stroke-width: 1.2; } .t-b2 { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; }
+.sw { display: inline-block; width: 22px; height: 0; vertical-align: middle; margin-right: 4px; border-top: 3px solid var(--hi); }
+.sw.lo { border-top: 2px solid var(--muted); } .sw.z { border-top: 2px dashed var(--warn); }
+@media print { figure.tempo { break-inside: avoid; } figure.tempo svg { min-width: 0; } }
+figure.blocos { margin: 18px 0; }
+figure.blocos .sc { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+figure.blocos svg { display: block; width: 100%; min-width: 680px; height: auto; }
+figure.blocos figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.bl-escuro { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bl-claro { display: none; } :root:not([data-theme="light"]) .bl-escuro { display: inline; } }
+:root[data-theme="dark"] .bl-claro { display: none; } :root[data-theme="dark"] .bl-escuro { display: inline; }
+.mk circle { fill: var(--act); stroke: var(--paper); stroke-width: 2.5; } .mk text { fill: #fff; font: 700 12px var(--f-body); }
+.nb { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 99px; background: var(--act); color: #fff; font: 700 12px var(--f-body); padding: 0 4px; }
+td .nb { margin-top: 1px; }
+.pins td:first-child { font-family: var(--f-mono); white-space: nowrap; }
+@media print { figure.blocos { break-inside: avoid; } figure.blocos svg { min-width: 0; } }
+footer { color: var(--muted); font-size: 13px; margin-top: 40px; border-top: 1px solid var(--line); padding-top: 16px; }
+@media print { nav.toc, .open, .cover .go { display: none; } .wrap { display: block; padding: 0; } article { border: 0; padding: 0; } details { break-inside: avoid; } .exp { break-before: page; } }
+
+/* acréscimos para documentação gerada de README */
+h4 { font: 600 16px/1.3 var(--f-display); margin: 20px 0 6px; }
+figure.capa { margin: 22px 0 6px; }
+figure.capa img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+.capa-leg { font-size: 14px; color: var(--muted); margin: 6px 0 0; }
+pre code { font: inherit; background: none; padding: 0; }
+a.pl { text-decoration: none; } a.pl code { color: var(--hi); border: 1px solid var(--hi); }
+a.pl:hover code { background: var(--hi); color: var(--paper); }
+.part-sub { list-style: none; padding: 0 0 0 14px; margin: 2px 0 6px; display: grid; gap: 1px; font-size: 13px; }
+.part-sub a { color: var(--muted); padding: 1px 8px; }
+.exp-body > p:first-child { margin-top: 4px; }
+.note > :first-child { margin-top: 0; } .note > :last-child { margin-bottom: 0; }
+li > ul, li > ol { margin: 4px 0; }
+</style>
+<style id="bb-css">
+.bb-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px max(16px,env(safe-area-inset-left,0px));background:#0f141b;color:#e6ebf1;
+  font:500 13px/1.3 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;position:relative;z-index:1000}
+.bb-bar a{color:inherit;text-decoration:none}.bb-home{font-weight:700;letter-spacing:.01em}.bb-home b{color:#f0b03a}
+.bb-sep,.bb-cat,.bb-ver{color:#9aa6b4}.bb-grow{flex:1}.bb-ver{font:12px ui-monospace,Menlo,Consolas,monospace}
+.bb-btn{border:1px solid #f0b03a;color:#f0b03a!important;padding:4px 11px;border-radius:6px;font-weight:600}
+.bb-btn:hover{background:#f0b03a;color:#0f141b!important}
+.bb-foot{text-align:center;font:12px/1.6 "IBM Plex Sans",system-ui,sans-serif;color:#7d8896;padding:18px 16px 30px}
+.bb-foot a{color:inherit}
+</style>
+</head>
+<body>
+<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores">Bits&amp;Bytes · B&amp;B<b>Lab</b></a><span class="bb-sep">/</span><span class="bb-cat">Redes de Computadores</span><span class="bb-grow"></span><span class="bb-ver">v1.6.0</span><a class="bb-btn" href="fragmentacao-pmtud-simulator.html">Abrir o simulador</a></nav>
+<div class="wrap">
+<nav class="toc" aria-label="Sumário">
+<b>Sumário</b><ol><li><a href="#1-teoria--mtu-fragmentação-e-pmtud">Teoria</a><ol class="part-sub"><li><a href="#11-mtu-e-path-mtu">MTU e Path MTU</a></li><li><a href="#12-fragmentação-no-ipv4-rfc-791">Fragmentação no IPv4 (RFC 791)</a></li><li><a href="#13-ipv6-roteadores-não-fragmentam-rfc-8200">IPv6: roteadores não fragmentam (RFC 8200)</a></li><li><a href="#14-pmtud-no-ipv4-rfc-1191">PMTUD no IPv4 (RFC 1191)</a></li><li><a href="#15-pmtud-iterativo">PMTUD iterativo</a></li><li><a href="#16-black-hole-de-pmtud">Black hole de PMTUD</a></li></ol></li><li><a href="#2-guia-do-simulador">Guia do Simulador</a><ol class="part-sub"><li><a href="#21-modos-abas-no-topo">Modos (abas no topo)</a></li><li><a href="#22-controles">Controles</a></li><li><a href="#23-painel-de-estatísticas">Painel de estatísticas</a></li><li><a href="#24-atalhos-didáticos-do-simulador">Atalhos didáticos do simulador</a></li></ol></li></ol><b>Experimentos</b><ol><li><a href="#experimento-1--fragmentação-em-cascata-no-ipv4"><span class="n">01</span>Fragmentação em cascata no IPv4</a></li><li><a href="#experimento-2--o-túnel-que-rouba-24-bytes"><span class="n">02</span>O túnel que rouba 24 bytes</a></li><li><a href="#experimento-3--ipv4--ipv6-com-o-mesmo-pacote"><span class="n">03</span>IPv4 × IPv6 com o mesmo pacote</a></li><li><a href="#experimento-4--três-gargalos-três-sondagens"><span class="n">04</span>Três gargalos, três sondagens</a></li><li><a href="#experimento-5--refragmentação-em-cadeia"><span class="n">05</span>Refragmentação em cadeia</a></li><li><a href="#experimento-6--pmtud-com-df1-no-ipv4"><span class="n">06</span>PMTUD com DF=1 no IPv4</a></li><li><a href="#experimento-7--black-hole"><span class="n">07</span>Black hole</a></li></ol><b>Consulta</b><ol><li><a href="#4-referências">Referências</a></li></ol>
+</nav>
+<main>
+<article>
+<header class="cover">
+  <div class="eyebrow">Documentação · Redes de Computadores</div>
+  <h1>Simulador de Fragmentação IPv4 / IPv6 e PMTUD</h1>
+  <p class="lead">Documento de referência teórica e guia de uso do simulador interativo.</p>
+  <div class="meta"><span>Versão 1.6.0</span><span>Fábio Henrique Cabrini</span><span>Licença CC BY-NC-ND 4.0</span></div>
+  <a class="go" href="fragmentacao-pmtud-simulator.html">Abrir o simulador ▶</a>
+  <figure class="capa"><img src="fragmentacao_pmtud.png" alt="Simulador de fragmentação no modo IPv4, cenário Básico, pacote de 1500 B: quatro fragmentos chegam ao Host B depois de passar pelos enlaces de 1492 B e 576 B"></figure><p class="capa-leg"><i>Pacote de <b>1500 B</b> no cenário <b>Básico</b>, modo <b>IPv4 — Fragmentação</b>. O Router 1 divide o pacote em 2 fragmentos, o Router 2 divide o maior deles de novo, e o Host B remonta os <b>4 fragmentos</b>. Ver o <a href="#experimento-1--fragmentação-em-cascata-no-ipv4">Experimento 1</a>.</i></p>
+</header>
+
+<section id="1-teoria--mtu-fragmentação-e-pmtud">
+<h2><span class="num">PARTE 1</span>Teoria — MTU, fragmentação e PMTUD</h2>
+<h3 id="11-mtu-e-path-mtu">1.1 MTU e Path MTU</h3>
+<p>Cada tecnologia de enlace tem um tamanho máximo de pacote IP que consegue carregar num quadro: o <b>MTU</b> (<i>Maximum Transmission Unit</i>). O Ethernet comum carrega 1500 B; o PPPoE tira 8 B para o seu cabeçalho e fica em 1492 B; um túnel GRE sobre IPv4 gasta 24 B (20 do IP externo + 4 do GRE) e fica em 1476 B.</p>
+<p>Entre dois hosts há vários enlaces. O <b>Path MTU</b> é o <b>menor</b> MTU de todos eles: o maior pacote que atravessa o caminho inteiro sem ser dividido.</p>
+<div class="tbl"><table><tr><th>Cenário do simulador</th><th>Enlaces (MTU em bytes)</th><th>Path MTU</th></tr><tr><td>Básico</td><td>Ethernet 1500 → PPPoE 1492 → ADSL WAN 576 → Jumbo 9000</td><td><b>576</b></td></tr><tr><td>Túnel GRE</td><td>Ethernet 1500 → GRE 1476 → GRE 1476 → Ethernet 1500</td><td><b>1476</b></td></tr><tr><td>Misto</td><td>Ethernet 1500 → PPPoE 1492 → ATM AAL5 1400 → Ethernet 1500</td><td><b>1400</b></td></tr><tr><td>DF=1 Black Hole</td><td>Ethernet 1500 → WAN 576 (firewall filtra ICMP) → 1500 → 1500</td><td><b>576</b></td></tr></table></div>
+<p>Quando um pacote é maior que o MTU do próximo enlace, só há três saídas: <b>dividir</b> o pacote (fragmentação), <b>descartar</b> e avisar a fonte (PMTUD), ou <b>descartar em silêncio</b> (black hole).</p>
+<h3 id="12-fragmentação-no-ipv4-rfc-791">1.2 Fragmentação no IPv4 (RFC 791)</h3>
+<p>No IPv4, <b>qualquer roteador</b> do caminho pode fragmentar um pacote que não tenha o bit DF ligado. Cada fragmento ganha um cabeçalho IP próprio (20 B) e segue <b>sozinho</b> até o destino.</p>
+<div class="tbl"><table><tr><th>Campo do cabeçalho</th><th>Papel na fragmentação</th></tr><tr><td>Identification (16 bits)</td><td>igual em todos os fragmentos do mesmo datagrama</td></tr><tr><td>Flag <b>MF</b> (<i>More Fragments</i>)</td><td>1 em todos os fragmentos, menos no último</td></tr><tr><td>Flag <b>DF</b> (<i>Don't Fragment</i>)</td><td>1 proíbe a fragmentação (é a base do PMTUD)</td></tr><tr><td>Fragment Offset (13 bits)</td><td>posição dos dados no datagrama original, <b>em unidades de 8 B</b></td></tr></table></div>
+<p>Como o offset conta de 8 em 8 bytes, os dados de cada fragmento (menos o último) precisam ser múltiplos de 8:</p>
+<pre><code>maxDados = floor((MTU − 20) / 8) × 8
+N        = ceil(dados do pacote / maxDados)
+overhead = (N − 1) × 20 B</code></pre>
+<p>Exemplo: MTU 576 → maxDados = floor(556 / 8) × 8 = <b>552 B</b> por fragmento.</p>
+<p><b>Regra central:</b> roteadores <b>nunca remontam</b>. Só o <b>host de destino</b> junta os fragmentos (usando Identification, Offset e MF). Se um fragmento já fragmentado encontra um enlace ainda menor, ele é <b>fragmentado de novo</b> (refragmentação), e fragmentos pequenos se acumulam pelo caminho.</p>
+<h3 id="13-ipv6-roteadores-não-fragmentam-rfc-8200">1.3 IPv6: roteadores não fragmentam (RFC 8200)</h3>
+<p>O IPv6 tirou a fragmentação dos roteadores. Se o pacote não cabe no próximo enlace, o roteador:</p>
+<ol><li><b>descarta</b> o pacote;</li><li>envia de volta à fonte um <b>ICMPv6 Tipo 2 — Packet Too Big</b> (PTB) com o MTU do enlace.</li></ol>
+<p>A fonte reduz o tamanho e tenta de novo. Se o dado da aplicação não couber no Path MTU, é <b>a própria fonte</b> que fragmenta, usando o <b>Fragment Extension Header</b> (8 B, Next Header = 44):</p>
+<pre><code>maxDados = floor((PathMTU − 40 − 8) / 8) × 8</code></pre>
+<p>Com Path MTU 576: floor(528 / 8) × 8 = <b>528 B</b> por fragmento. A fonte fragmenta <b>uma única vez</b>, já sabendo o Path MTU, então não há refragmentação no caminho.</p>
+<h3 id="14-pmtud-no-ipv4-rfc-1191">1.4 PMTUD no IPv4 (RFC 1191)</h3>
+<p>O IPv4 também pode evitar a fragmentação: a fonte liga o bit <b>DF=1</b> (o TCP faz isso por padrão nos sistemas atuais). Um roteador que não consegue passar o pacote descarta e responde com <b>ICMP Tipo 3 Código 4 — Fragmentation Needed</b>, informando o <i>Next-Hop MTU</i>. A fonte guarda o valor no <b>cache de PMTU</b>, reduz o MSS do TCP e reenvia. Resultado: <b>nenhum fragmento</b>.</p>
+<h3 id="15-pmtud-iterativo">1.5 PMTUD iterativo</h3>
+<p>Cada ICMP revela <b>um</b> gargalo: o primeiro enlace estreito que o pacote encontrou. Se depois dele houver outro ainda menor, a fonte só descobre na próxima tentativa. Por isso o PMTUD é <b>iterativo</b>: envia, recebe PTB, reduz, envia de novo... até um pacote atravessar o caminho inteiro.</p>
+<pre><code>Fonte envia 1500 B ──▶ Router 1 (próximo enlace 1492) ── PTB 1492 ──▶ Fonte
+Fonte envia 1492 B ──▶ ... Router 2 (próximo enlace 576) ── PTB 576 ──▶ Fonte
+Fonte envia  576 B ──▶ ........................................ chega ao Host B ✓</code></pre>
+<h3 id="16-black-hole-de-pmtud">1.6 Black hole de PMTUD</h3>
+<p>O PMTUD depende do ICMP voltar. Se um firewall no caminho <b>filtra todo o ICMP</b>, o pacote grande é descartado e a fonte <b>nunca fica sabendo</b>. O TCP retransmite o mesmo segmento grande, ele some de novo, e a conexão trava.</p>
+<p>Sintoma clássico: o <i>handshake</i> (pacotes pequenos) funciona, páginas pequenas abrem, mas transferências grandes congelam.</p>
+<div class="tbl"><table><tr><th>Solução</th><th>Como funciona</th></tr><tr><td><b>MSS clamping</b></td><td>o roteador de borda reescreve o MSS do SYN do TCP para caber no Path MTU (ex.: 1452 no PPPoE)</td></tr><tr><td>Liberar ICMP Tipo 3 Código 4 / ICMPv6 Tipo 2</td><td>filtrar ICMP "por segurança" quebra o PMTUD</td></tr><tr><td><b>PLPMTUD / DPLPMTUD</b> (RFC 4821 / RFC 8899)</td><td>a camada de transporte testa tamanhos sozinha, sem depender do ICMP</td></tr></table></div>
+</section><section id="2-guia-do-simulador">
+<h2><span class="num">PARTE 2</span>Guia do Simulador</h2>
+<h3 id="21-modos-abas-no-topo">2.1 Modos (abas no topo)</h3>
+<div class="tbl"><table><tr><th>Aba</th><th>O que mostra</th></tr><tr><td><b>IPv4 — Fragmentação</b></td><td>roteadores fragmentam e refragmentam; remontagem só no Host B</td></tr><tr><td><b>IPv6 — PMTUD</b></td><td>sondagens iterativas com ICMPv6 PTB e fragmentação feita pela fonte</td></tr><tr><td><b>IPv4 — PMTUD (DF=1)</b></td><td>ICMP Fragmentation Needed, reenvio com o Path MTU, sem fragmentos</td></tr></table></div>
+<h3 id="22-controles">2.2 Controles</h3>
+<div class="tbl"><table><tr><th>Controle</th><th>Função</th></tr><tr><td><b>Tamanho do pacote</b></td><td>de 100 a 4000 B, em passos de 10 B</td></tr><tr><td><b>Cenário de rota</b></td><td>Básico, Túnel GRE, Misto ou DF=1 Black Hole (tabela da seção 1.1)</td></tr><tr><td><b>▶ Enviar pacote</b></td><td>monta a sequência de passos e anima o primeiro</td></tr><tr><td><b>→ Próximo passo</b></td><td>avança um passo; cada passo aparece no log com a explicação e a RFC</td></tr><tr><td><b>↺ Resetar</b></td><td>limpa a animação, o log e os contadores</td></tr></table></div>
+<p>As cores dos enlaces antecipam o resultado para o tamanho escolhido: <b>verde</b> cabe com folga, <b>laranja</b> cabe por pouco (acima de 85% do MTU), <b>vermelho</b> não cabe.</p>
+<h3 id="23-painel-de-estatísticas">2.3 Painel de estatísticas</h3>
+<div class="tbl"><table><tr><th>Contador</th><th>Significado</th></tr><tr><td><b>Fragmentos</b></td><td>quantos pedaços chegam ao Host B (0 = nada chegou)</td></tr><tr><td><b>Overhead hdr</b></td><td>bytes de cabeçalho extra: (N − 1) × 20 B no IPv4; N × 8 B (Fragment EH) no IPv6</td></tr><tr><td><b>Path MTU</b></td><td>menor MTU do caminho (no modo DF=1, o tamanho com que a fonte reenviou)</td></tr><tr><td><b>Drops/ICMP</b></td><td>pacotes descartados por não caberem (cada um gera um ICMP, menos no black hole)</td></tr></table></div>
+<h3 id="24-atalhos-didáticos-do-simulador">2.4 Atalhos didáticos do simulador</h3>
+<ul><li>No modo <b>IPv4 — PMTUD (DF=1)</b>, o simulador marca numa única passada <b>todos</b> os enlaces em que o pacote não caberia, e a fonte reenvia direto com o menor MTU. Na rede real, o pacote morre no primeiro enlace estreito e cada gargalo exige uma nova tentativa, como o simulador mostra no modo IPv6.</li><li>No modo <b>IPv6</b>, quando o pacote é maior que 1500 B, a primeira "sondagem" esbarra no próprio enlace da fonte. Na prática a fonte já conhece o MTU da sua interface e nem envia esse pacote; o simulador trata esse limite como os outros para manter a regra uniforme.</li></ul>
+</section><section id="3-experimentos-sugeridos">
+<h2><span class="num">PARTE 3</span>Experimentos sugeridos</h2>
+<p>Cada experimento indica o modo, o cenário e o tamanho. Os números foram conferidos no simulador.</p>
+<section class="exp" id="experimento-1--fragmentação-em-cascata-no-ipv4"><div class="exp-head"><h2><span class="num">EXPERIMENTO 01</span>Fragmentação em cascata no IPv4</h2><a class="open" href="fragmentacao-pmtud-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> aba <b>IPv4 — Fragmentação</b>, cenário <b>Básico</b>, <b>1500 B</b>.</p>
+<ol><li>Clique em <b>▶ Enviar pacote</b> e avance com <b>→ Próximo passo</b>.</li><li>Observe os dois roteadores que fragmentam:</li></ol>
+<div class="tbl"><table><tr><th>Onde</th><th>Entra</th><th>Sai (tamanho total de cada fragmento)</th></tr><tr><td>Router 1 → enlace PPPoE 1492</td><td>1 pacote de 1500 B</td><td>1492 B (MF=1) + <b>28 B</b> (MF=0)</td></tr><tr><td>Router 2 → enlace ADSL 576</td><td>1492 + 28</td><td>572 + 572 + 388 (MF=1) + 28 (MF=0)</td></tr></table></div>
+<ol start="3"><li>Confira os offsets dos 4 fragmentos que chegam: 0, 552, 1104 e 1472 bytes. No campo do cabeçalho eles valem <b>0, 69, 138 e 184</b> (divididos por 8).</li><li>O painel mostra <b>Fragmentos 4</b>, <b>Overhead 60 B</b> e <b>Path MTU 576</b>.</li></ol>
+<p><b>Para discutir:</b> se a fonte já soubesse o Path MTU, quantos fragmentos bastariam? (1480 B de dados ÷ 552 = <b>3</b>.) O fragmento de 28 B só existe porque o pacote foi cortado primeiro para 1492 e depois de novo para 576: refragmentação gera pedaços inúteis.</p>
+</div></section>
+<section class="exp" id="experimento-2--o-túnel-que-rouba-24-bytes"><div class="exp-head"><h2><span class="num">EXPERIMENTO 02</span>O túnel que rouba 24 bytes</h2><a class="open" href="fragmentacao-pmtud-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> aba <b>IPv4 — Fragmentação</b>, cenário <b>Túnel GRE</b>.</p>
+<ol><li>Envie <b>1400 B</b>: passa inteiro (<b>Fragmentos 1</b>).</li><li>Envie <b>1500 B</b>: o Tunnel EP fragmenta em <b>1476 B + 44 B</b> (24 B de dados + 20 de cabeçalho). <b>Fragmentos 2</b>, <b>Overhead 20 B</b>.</li><li>Envie <b>4000 B</b>: o próprio Host A já divide em 3 (enlace de 1500), e o túnel transforma isso em <b>5 fragmentos</b> (Overhead 80 B).</li></ol>
+<p><b>Para discutir:</b> um pacote de 1500 B, o tamanho "normal" de uma LAN, já não cabe num túnel GRE. É por isso que VPNs e túneis configuram MSS clamping (aqui, MSS 1436 = 1476 − 40).</p>
+</div></section>
+<section class="exp" id="experimento-3--ipv4--ipv6-com-o-mesmo-pacote"><div class="exp-head"><h2><span class="num">EXPERIMENTO 03</span>IPv4 × IPv6 com o mesmo pacote</h2><a class="open" href="fragmentacao-pmtud-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> cenário <b>Básico</b>, <b>1500 B</b>, primeiro na aba <b>IPv4 — Fragmentação</b> e depois na aba <b>IPv6 — PMTUD</b>.</p>
+<ol><li>No IPv4, anote o resultado do Experimento 1: 4 fragmentos, 2 roteadores fragmentando.</li><li>No IPv6, avance passo a passo:<ul><li><b>Sondagem #1</b> (1500 B) para no Router 1 → <b>PTB 1492</b>;</li><li><b>Sondagem #2</b> (1492 B) para no Router 2 → <b>PTB 576</b>;</li><li><b>Sondagem #3</b> (576 B) atravessa tudo → Path MTU <b>576</b>.</li></ul></li><li>A fonte fragmenta uma única vez: 1460 B de dados ÷ 528 = <b>3 fragmentos</b> (528 + 528 + 404 B de dados), e os roteadores só encaminham.</li><li>O painel mostra <b>Fragmentos 3</b>, <b>Overhead 24 B</b> (3 × 8 B de Fragment EH) e <b>Drops/ICMP 2</b>.</li></ol>
+<p><b>Para discutir:</b> o IPv6 gasta duas viagens de ida e volta (os PTB) antes de enviar, mas evita a refragmentação. O IPv4 entrega mais rápido, só que com mais fragmentos e mais trabalho para os roteadores.</p>
+</div></section>
+<section class="exp" id="experimento-4--três-gargalos-três-sondagens"><div class="exp-head"><h2><span class="num">EXPERIMENTO 04</span>Três gargalos, três sondagens</h2><a class="open" href="fragmentacao-pmtud-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> aba <b>IPv6 — PMTUD</b>, cenário <b>Básico</b>, <b>4000 B</b>.</p>
+<ol><li>Conte as sondagens até o pacote passar: PTB <b>1500</b> → PTB <b>1492</b> → PTB <b>576</b> → sondagem de 576 B chega ao Host B.</li><li>A fonte divide 3960 B de dados em <b>8 fragmentos</b> de até 528 B (<b>Overhead 64 B</b>, <b>Drops/ICMP 3</b>).</li><li>Troque para o cenário <b>Misto</b> com os mesmos 4000 B: PTB 1500 → 1492 → <b>1400</b>, e apenas <b>3 fragmentos</b> de até 1352 B.</li></ol>
+<p><b>Para discutir:</b> cada PTB custa uma viagem de ida e volta. Por que o número de sondagens depende da <b>ordem</b> dos enlaces e não só do menor MTU? (Um enlace de 576 logo no início do caminho seria descoberto na primeira sondagem.)</p>
+</div></section>
+<section class="exp" id="experimento-5--refragmentação-em-cadeia"><div class="exp-head"><h2><span class="num">EXPERIMENTO 05</span>Refragmentação em cadeia</h2><a class="open" href="fragmentacao-pmtud-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> aba <b>IPv4 — Fragmentação</b>, cenário <b>Misto</b>, <b>4000 B</b>.</p>
+<ol><li>Avance passo a passo e anote quantos fragmentos existem depois de cada enlace:</li></ol>
+<div class="tbl"><table><tr><th>Depois do enlace</th><th>Fragmentos (tamanhos em bytes)</th></tr><tr><td>Ethernet 1500</td><td>3 → 1500, 1500, 1040</td></tr><tr><td>PPPoE 1492</td><td>5 → 1492, 28, 1492, 28, 1040</td></tr><tr><td>ATM AAL5 1400</td><td>7 → 1396, 116, 28, 1396, 116, 28, 1040</td></tr></table></div>
+<ol start="2"><li>Resultado final: <b>7 fragmentos</b>, <b>Overhead 120 B</b>.</li><li>Repita na aba <b>IPv6 — PMTUD</b>: <b>3 fragmentos</b>.</li></ol>
+<p><b>Para discutir:</b> três enlaces com MTUs quase iguais (1500, 1492, 1400) bastaram para mais que dobrar o número de fragmentos. Se <b>um</b> dos 7 fragmentos se perder, o Host B descarta o datagrama inteiro e a aplicação precisa retransmitir os 4000 B.</p>
+</div></section>
+<section class="exp" id="experimento-6--pmtud-com-df1-no-ipv4"><div class="exp-head"><h2><span class="num">EXPERIMENTO 06</span>PMTUD com DF=1 no IPv4</h2><a class="open" href="fragmentacao-pmtud-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> aba <b>IPv4 — PMTUD (DF=1)</b>, cenário <b>Básico</b>, <b>1500 B</b>.</p>
+<ol><li>Avance passo a passo: os roteadores respondem com <b>ICMP Tipo 3 Código 4</b> nos enlaces de 1492 e 576 (<b>Drops/ICMP 2</b>).</li><li>A fonte reenvia com <b>576 B</b> e o pacote chega ao Host B <b>sem fragmentação</b> (<b>Fragmentos 1</b>).</li><li>Repita com <b>500 B</b>: nenhum ICMP, o pacote passa direto.</li></ol>
+<p><b>Para discutir:</b> compare com o Experimento 1. O DF=1 troca fragmentos por um atraso inicial (os ICMPs) e por pacotes menores daí em diante. Releia a seção 2.4: na rede real, quantas tentativas a fonte faria até descobrir os 576 B?</p>
+</div></section>
+<section class="exp" id="experimento-7--black-hole"><div class="exp-head"><h2><span class="num">EXPERIMENTO 07</span>Black hole</h2><a class="open" href="fragmentacao-pmtud-simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> aba <b>IPv4 — PMTUD (DF=1)</b>, cenário <b>DF=1 Black Hole</b>.</p>
+<ol><li>Envie <b>500 B</b>: o pacote atravessa tudo.</li><li>Envie <b>1500 B</b>: o Edge FW descarta em silêncio (enlace de 576, DF=1, ICMP filtrado). O painel mostra <b>Fragmentos 0</b> e <b>Drops/ICMP 1</b>: nada chegou e a fonte não recebeu aviso.</li><li>Troque para a aba <b>IPv4 — Fragmentação</b> no mesmo cenário com 1500 B: com DF=0 o roteador fragmenta e <b>3 fragmentos</b> chegam.</li></ol>
+<p><b>Para discutir:</b> este é o sintoma de "o site abre mas o download trava". Quais das soluções da seção 1.6 resolvem o problema <b>sem</b> depender do firewall liberar ICMP?</p>
+</div></section>
+</section><section id="4-referências">
+<h2><span class="num">PARTE 4</span>Referências</h2>
+<ul><li>POSTEL, J. <b>RFC 791</b> — Internet Protocol. IETF, 1981.</li><li>MOGUL, J.; DEERING, S. <b>RFC 1191</b> — Path MTU Discovery. IETF, 1990.</li><li>MATHIS, M.; HEFFNER, J. <b>RFC 4821</b> — Packetization Layer Path MTU Discovery. IETF, 2007.</li><li>DEERING, S.; HINDEN, R. <b>RFC 8200</b> — Internet Protocol, Version 6 (IPv6) Specification. IETF, 2017.</li><li>MCCANN, J.; DEERING, S.; MOGUL, J.; HINDEN, R. <b>RFC 8201</b> — Path MTU Discovery for IP version 6. IETF, 2017.</li><li>FAIRHURST, G. et al. <b>RFC 8899</b> — Packetization Layer Path MTU Discovery for Datagram Transports. IETF, 2020.</li><li>KUROSE, J. F.; ROSS, K. W. <b>Redes de computadores e a Internet</b>. 8. ed. Pearson, 2021. Cap. 4.</li></ul>
+</section>
+<footer>Documentação do simulador "IP · Fragmentação e PMTUD" · versão 1.6.0 · © 2026 Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> · parte do <a href="../../">Bits&amp;Bytes · B&amp;BLab</a>.</footer>
+</article>
+</main>
+</div>
+</body>
+</html>

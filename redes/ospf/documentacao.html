@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Documentação · Simulador OSPF — Estado de Enlace e Algoritmo de Dijkstra</title>
+<meta name="author" content="Fábio Henrique Cabrini">
+<meta name="version" content="1.0.0">
+<meta name="license" content="CC BY-NC-ND 4.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: sumário fixo à esquerda em telas largas; texto em coluna de ~70 caracteres; cada experimento é um bloco com código e passos. */
+:root {
+  --bg: #f4f6f8; --paper: #ffffff; --ink: #17202b; --muted: #5a6573; --line: #d6dce3;
+  --hi: #1f6fe0; --act: #c9840c; --act-bg: #fff3d6; --code-bg: #f1f4f7; --ok: #18794e; --warn-bg: #fdecea; --warn: #b42318;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0e1318; --paper: #151c24; --ink: #e5eaf0; --muted: #96a2b0; --line: #2a3541;
+    --hi: #5aa2ff; --act: #f0b03a; --act-bg: #3a2b0e; --code-bg: #10161d; --ok: #4cc38a; --warn-bg: #3b1a17; --warn: #ff8a7f; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #0e1318; --paper: #151c24; --ink: #e5eaf0; --muted: #96a2b0; --line: #2a3541;
+  --hi: #5aa2ff; --act: #f0b03a; --act-bg: #3a2b0e; --code-bg: #10161d; --ok: #4cc38a; --warn-bg: #3b1a17; --warn: #ff8a7f; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.62 var(--f-body); }
+a { color: var(--hi); }
+.wrap { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 32px; max-width: 1180px; margin: 0 auto;
+  padding-block: 28px 60px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+nav.toc { position: sticky; top: 20px; align-self: start; font-size: 14px; max-height: calc(100vh - 40px); overflow: auto; }
+nav.toc b { font: 600 11px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: block; margin: 0 0 8px; }
+nav.toc ol { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 3px; }
+nav.toc a { color: var(--ink); text-decoration: none; display: block; padding: 2px 8px; border-radius: 4px; }
+nav.toc a:hover { background: var(--paper); color: var(--hi); }
+nav.toc .n { font-family: var(--f-mono); color: var(--muted); font-size: 12px; margin-right: 6px; }
+main { min-width: 0; }
+@media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr); } nav.toc { position: static; max-height: none; } }
+article { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 34px clamp(18px, 5vw, 56px) 44px; }
+.cover { border-bottom: 1px solid var(--line); padding-bottom: 26px; margin-bottom: 8px; }
+.eyebrow { font: 600 12px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--act); }
+h1 { font: 700 clamp(30px, 5vw, 46px)/1.08 var(--f-display); letter-spacing: -0.02em; margin: 10px 0 14px; text-wrap: balance; }
+.lead { font-size: 18.5px; color: var(--muted); max-width: 62ch; margin: 0; }
+.cover .meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; font: 13px var(--f-mono); color: var(--muted); }
+.cover .go { display: inline-block; margin-top: 20px; background: var(--ink); color: var(--paper); text-decoration: none; padding: 10px 16px; border-radius: 6px; font-weight: 600; }
+h2 { font: 700 27px/1.2 var(--f-display); margin: 52px 0 12px; letter-spacing: -0.01em; text-wrap: balance; scroll-margin-top: 16px; }
+h2 .num { font: 600 14px var(--f-mono); color: var(--act); display: block; letter-spacing: .06em; margin-bottom: 4px; }
+h3 { font: 600 18px/1.3 var(--f-display); margin: 26px 0 8px; }
+p, li { max-width: 70ch; }
+.mono, code { font-family: var(--f-mono); font-size: .9em; }
+p code, li code, td code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; font: 13.5px/1.55 var(--f-mono); margin: 12px 0; }
+pre code { background: none; padding: 0; font-size: inherit; }
+pre .cm { color: var(--muted); }
+pre .lb { color: var(--act); font-weight: 600; }
+pre .mn { color: var(--hi); font-weight: 600; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; margin: 12px 0; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 600 11.5px var(--f-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.tbl { overflow-x: auto; }
+td.c, th.c { text-align: center; }
+.mono-col td:nth-child(-n+3) { font-family: var(--f-mono); white-space: nowrap; }
+.note { border-left: 4px solid var(--act); background: var(--act-bg); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0; }
+.note.warn { border-color: var(--warn); background: var(--warn-bg); }
+.note p { margin: 4px 0; }
+.exp { border-top: 1px solid var(--line); margin-top: 52px; }
+.exp-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.exp-head h2 { margin-top: 32px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 12px; }
+.chip { font: 600 12px var(--f-mono); border: 1px solid var(--line); border-radius: 99px; padding: 2px 9px; color: var(--muted); }
+.chip.new { color: var(--hi); border-color: var(--hi); }
+.open { display: inline-flex; gap: 6px; align-items: center; font: 600 14px var(--f-body); text-decoration: none; border: 1px solid var(--hi); color: var(--hi); padding: 6px 12px; border-radius: 6px; white-space: nowrap; }
+.open:hover { background: var(--hi); color: var(--paper); }
+.goal { font-size: 17px; }
+.goal b { color: var(--act); font-family: var(--f-mono); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; margin-right: 6px; }
+ol.steps { padding-left: 22px; }
+ol.steps li { margin: 5px 0; }
+details { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; margin: 10px 0; }
+details summary { cursor: pointer; font-weight: 600; }
+details[open] summary { margin-bottom: 6px; }
+.q li { margin: 8px 0; }
+.challenge { border: 1px dashed var(--act); border-radius: 8px; padding: 12px 16px; margin: 14px 0; }
+.challenge b { font: 600 12px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--act); }
+.phases { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin: 14px 0; }
+.phases div { border: 1px solid var(--line); border-radius: 6px; padding: 8px 4px; text-align: center; font-size: 12px; line-height: 1.3; }
+.phases b { display: block; font: 700 16px var(--f-display); }
+.phases .a { background: var(--code-bg); } .phases .m { background: var(--act-bg); } .phases .x { background: var(--paper); }
+@media (max-width: 640px) { .phases { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.addr { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; font: 600 13px var(--f-mono); text-align: center; margin: 12px 0; max-width: 520px; }
+.addr span { padding: 6px 0; border-radius: 4px; }
+.addr .c { background: var(--act-bg); } .addr .r { background: var(--code-bg); border: 1px solid var(--line); } .addr .k { background: transparent; border: 1px solid var(--hi); color: var(--hi); }
+.addr small { grid-column: span 2; font: 11px var(--f-body); color: var(--muted); }
+.addr small.k4 { grid-column: span 4; }
+figure.tempo { margin: 18px 0; }
+.nw code { white-space: nowrap; }
+figure.tempo .sc { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; padding: 8px 6px 4px; background: var(--paper); }
+figure.tempo svg { display: block; width: 100%; min-width: 640px; height: auto; }
+figure.tempo figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.t-lbl { fill: var(--muted); font: 11px var(--f-mono); } .t-st { fill: var(--ink); font: 600 11px var(--f-mono); }
+.t-ins { fill: var(--hi); font: 600 11px var(--f-mono); } .t-hex { fill: var(--muted); font: 10px var(--f-mono); }
+.t-cap { fill: var(--ink); font: 10.5px var(--f-body); } .t-br { fill: none; stroke: var(--muted); stroke-width: 1; }
+.t-grid { stroke: var(--line); stroke-width: 1; } .t-a { fill: var(--code-bg); } .t-m { fill: var(--act-bg); }
+.t-hi { stroke: var(--hi); stroke-width: 2.4; } .t-lo { stroke: var(--muted); stroke-width: 1.5; opacity: .75; }
+.t-z { stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 4 3; } .t-edge { stroke: var(--muted); stroke-width: 1; }
+.t-b1 { stroke: var(--ink); stroke-width: 1.2; } .t-b2 { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; }
+.sw { display: inline-block; width: 22px; height: 0; vertical-align: middle; margin-right: 4px; border-top: 3px solid var(--hi); }
+.sw.lo { border-top: 2px solid var(--muted); } .sw.z { border-top: 2px dashed var(--warn); }
+@media print { figure.tempo { break-inside: avoid; } figure.tempo svg { min-width: 0; } }
+figure.blocos { margin: 18px 0; }
+figure.blocos .sc { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+figure.blocos svg { display: block; width: 100%; min-width: 680px; height: auto; }
+figure.blocos figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.bl-escuro { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bl-claro { display: none; } :root:not([data-theme="light"]) .bl-escuro { display: inline; } }
+:root[data-theme="dark"] .bl-claro { display: none; } :root[data-theme="dark"] .bl-escuro { display: inline; }
+.mk circle { fill: var(--act); stroke: var(--paper); stroke-width: 2.5; } .mk text { fill: #fff; font: 700 12px var(--f-body); }
+.nb { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 99px; background: var(--act); color: #fff; font: 700 12px var(--f-body); padding: 0 4px; }
+td .nb { margin-top: 1px; }
+.pins td:first-child { font-family: var(--f-mono); white-space: nowrap; }
+@media print { figure.blocos { break-inside: avoid; } figure.blocos svg { min-width: 0; } }
+footer { color: var(--muted); font-size: 13px; margin-top: 40px; border-top: 1px solid var(--line); padding-top: 16px; }
+@media print { nav.toc, .open, .cover .go { display: none; } .wrap { display: block; padding: 0; } article { border: 0; padding: 0; } details { break-inside: avoid; } .exp { break-before: page; } }
+
+/* acréscimos para documentação gerada de README */
+h4 { font: 600 16px/1.3 var(--f-display); margin: 20px 0 6px; }
+figure.capa { margin: 22px 0 6px; }
+figure.capa img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+.capa-leg { font-size: 14px; color: var(--muted); margin: 6px 0 0; }
+pre code { font: inherit; background: none; padding: 0; }
+a.pl { text-decoration: none; } a.pl code { color: var(--hi); border: 1px solid var(--hi); }
+a.pl:hover code { background: var(--hi); color: var(--paper); }
+.part-sub { list-style: none; padding: 0 0 0 14px; margin: 2px 0 6px; display: grid; gap: 1px; font-size: 13px; }
+.part-sub a { color: var(--muted); padding: 1px 8px; }
+.exp-body > p:first-child { margin-top: 4px; }
+.note > :first-child { margin-top: 0; } .note > :last-child { margin-bottom: 0; }
+li > ul, li > ol { margin: 4px 0; }
+</style>
+<style id="bb-css">
+.bb-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px max(16px,env(safe-area-inset-left,0px));background:#0f141b;color:#e6ebf1;
+  font:500 13px/1.3 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;position:relative;z-index:1000}
+.bb-bar a{color:inherit;text-decoration:none}.bb-home{font-weight:700;letter-spacing:.01em}.bb-home b{color:#f0b03a}
+.bb-sep,.bb-cat,.bb-ver{color:#9aa6b4}.bb-grow{flex:1}.bb-ver{font:12px ui-monospace,Menlo,Consolas,monospace}
+.bb-btn{border:1px solid #f0b03a;color:#f0b03a!important;padding:4px 11px;border-radius:6px;font-weight:600}
+.bb-btn:hover{background:#f0b03a;color:#0f141b!important}
+.bb-foot{text-align:center;font:12px/1.6 "IBM Plex Sans",system-ui,sans-serif;color:#7d8896;padding:18px 16px 30px}
+.bb-foot a{color:inherit}
+</style>
+</head>
+<body>
+<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores">Bits&amp;Bytes · B&amp;B<b>Lab</b></a><span class="bb-sep">/</span><span class="bb-cat">Redes de Computadores</span><span class="bb-grow"></span><span class="bb-ver">v1.0.0</span><a class="bb-btn" href="ospf_simulator.html">Abrir o simulador</a></nav>
+<div class="wrap">
+<nav class="toc" aria-label="Sumário">
+<b>Sumário</b><ol><li><a href="#1-teoria--ospf-e-o-algoritmo-de-dijkstra">Teoria</a><ol class="part-sub"><li><a href="#11-o-que-é-o-ospf">O que é o OSPF</a></li><li><a href="#12-estado-de-enlace--vetor-de-distância">Estado de enlace × vetor de distância</a></li><li><a href="#13-as-quatro-fases">As quatro fases</a></li><li><a href="#14-o-algoritmo-de-dijkstra">O algoritmo de Dijkstra</a></li><li><a href="#15-custo-não-é-número-de-saltos">Custo não é número de saltos</a></li><li><a href="#16-ligação-com-o-enade-2023-questão-11">Ligação com o ENADE 2023 (Questão 11)</a></li></ol></li><li><a href="#2-guia-do-simulador">Guia do Simulador</a><ol class="part-sub"><li><a href="#21-a-topologia">A topologia</a></li><li><a href="#22-controles">Controles</a></li><li><a href="#23-o-que-olhar">O que olhar</a></li><li><a href="#24-quantos-passos">Quantos passos</a></li><li><a href="#25-simplificações-do-modelo">Simplificações do modelo</a></li><li><a href="#26-material-complementar">Material complementar</a></li></ol></li></ol><b>Experimentos</b><ol><li><a href="#experimento-1--as-quatro-fases-de-uma-rota-r-a--r-f"><span class="n">01</span>As quatro fases de uma rota (R-A → R-F)</a></li><li><a href="#experimento-2--menor-custo-não-é-menos-saltos"><span class="n">02</span>Menor custo não é menos saltos</a></li><li><a href="#experimento-3--uma-distância-que-melhora-duas-vezes-r-b--r-f"><span class="n">03</span>Uma distância que melhora duas vezes (R-B → R-F)</a></li><li><a href="#experimento-4--quem-roda-o-dijkstra"><span class="n">04</span>Quem roda o Dijkstra?</a></li><li><a href="#experimento-5--falha-de-enlace-cálculo-manual"><span class="n">05</span>Falha de enlace (cálculo manual)</a></li><li><a href="#experimento-6--desafio-empate-r-d--r-c"><span class="n">06</span>Desafio: empate (R-D → R-C)</a></li></ol><b>Consulta</b><ol><li><a href="#4-referências">Referências</a></li></ol>
+</nav>
+<main>
+<article>
+<header class="cover">
+  <div class="eyebrow">Documentação · Redes de Computadores</div>
+  <h1>Simulador OSPF — Estado de Enlace e Algoritmo de Dijkstra</h1>
+  <p class="lead">Documento de referência teórica e guia de uso do simulador interativo.</p>
+  <div class="meta"><span>Versão 1.0.0</span><span>Fábio Henrique Cabrini</span><span>Licença CC BY-NC-ND 4.0</span></div>
+  <a class="go" href="ospf_simulator.html">Abrir o simulador ▶</a>
+  <figure class="capa"><img src="ospf_simulator.png" alt="Simulador OSPF com a rota de R-A para R-E calculada: caminho R-A → R-B → R-C → R-E destacado em verde, custo 9, e a tabela de distâncias do Dijkstra preenchida"></figure><p class="capa-leg"><i>Rota de <b>R-A</b> para <b>R-E</b> depois das 4 fases. O caminho escolhido tem 3 saltos (custo 9), embora existam dois caminhos de 2 saltos (custo 10) — ver <a href="#experimento-2--menor-custo-não-é-menos-saltos">Experimento 2</a>.</i></p>
+</header>
+
+<section id="1-teoria--ospf-e-o-algoritmo-de-dijkstra">
+<h2><span class="num">PARTE 1</span>Teoria — OSPF e o algoritmo de Dijkstra</h2>
+<h3 id="11-o-que-é-o-ospf">1.1 O que é o OSPF</h3>
+<p>O <b>OSPF</b> (<i>Open Shortest Path First</i>, RFC 2328) é um protocolo de roteamento <b>interno</b> (IGP, <i>Interior Gateway Protocol</i>), muito usado em redes corporativas e de provedores. Ele roda dentro de um <b>sistema autônomo</b> (um conjunto de roteadores sob a mesma administração) e calcula os <b>caminhos de menor custo</b> entre os roteadores.</p>
+<h3 id="12-estado-de-enlace--vetor-de-distância">1.2 Estado de enlace × vetor de distância</h3>
+<p>O OSPF é um protocolo de <b>estado de enlace</b> (<i>link-state</i>). Cada roteador:</p>
+<ol><li>conhece <b>todos</b> os enlaces da área e o custo de cada um;</li><li>guarda uma cópia completa desse grafo, a <b>LSDB</b> (<i>Link State Database</i>);</li><li>roda <b>localmente</b> o algoritmo de Dijkstra, com ele mesmo como origem.</li></ol>
+<div class="tbl"><table><tr><th></th><th>Estado de enlace (OSPF)</th><th>Vetor de distância (RIP)</th></tr><tr><td>O que cada roteador conhece</td><td>o grafo inteiro (LSDB)</td><td>só a distância anunciada pelos vizinhos</td></tr><tr><td>O que é trocado</td><td>LSAs: "estes são os meus enlaces e custos"</td><td>a tabela de rotas inteira</td></tr><tr><td>Cálculo</td><td>Dijkstra em cada roteador</td><td>Bellman-Ford distribuído</td></tr><tr><td>Métrica</td><td>custo configurável (em geral ligado à banda)</td><td>número de saltos (máx. 15)</td></tr><tr><td>Convergência</td><td>rápida</td><td>lenta, sujeita a contagem ao infinito</td></tr></table></div>
+<h3 id="13-as-quatro-fases">1.3 As quatro fases</h3>
+<pre><code>① Hello          ② LSDB                 ③ Dijkstra               ④ Tabela de rotas
+descobre os  →   cada roteador inunda →  cada roteador calcula →  instala o próximo
+vizinhos         o seu LSA                os menores caminhos      salto de cada destino</code></pre>
+<p><b>Fase 1 — Descoberta de vizinhos.</b> Cada roteador envia pacotes <b>Hello</b> por todas as interfaces (a cada 10 s por padrão em redes broadcast). Quando dois roteadores recebem o Hello um do outro, viram vizinhos e passam a vigiar se o outro continua vivo (<i>dead interval</i>, 40 s).</p>
+<p><b>Fase 2 — Sincronização da LSDB.</b> Cada roteador gera um <b>LSA</b> (<i>Link State Advertisement</i>) com os seus enlaces e custos. O LSA é <b>inundado</b>: cada roteador repassa o que recebe para os vizinhos, menos para quem lhe mandou. No fim, <b>todos têm a mesma LSDB</b>, mas cada um guarda a <b>sua própria cópia</b>.</p>
+<p><b>Fase 3 — Dijkstra.</b> Com o grafo completo, <b>cada roteador</b> calcula sozinho a árvore de menores caminhos a partir de si mesmo. Não existe um roteador central que calcula para os outros.</p>
+<p><b>Fase 4 — Tabela de rotas.</b> Da árvore saem os <b>próximos saltos</b>: para cada destino, o roteador guarda só o primeiro vizinho do caminho mínimo.</p>
+<h3 id="14-o-algoritmo-de-dijkstra">1.4 O algoritmo de Dijkstra</h3>
+<pre><code>dist[origem] = 0;  dist[todos os outros] = ∞
+enquanto houver nó não fixado:
+    u = nó não fixado de menor dist          (seleção)
+    fixa u                                   (dist[u] não muda mais)
+    para cada vizinho v de u:                (relaxamento)
+        se dist[u] + custo(u,v) &lt; dist[v]:
+            dist[v] = dist[u] + custo(u,v);  anterior[v] = u</code></pre>
+<ul><li><b>Seleção gulosa:</b> o nó escolhido é sempre o mais próximo entre os que faltam. Como os custos são positivos, nenhum caminho futuro pode melhorar a distância dele, e por isso ele pode ser fixado.</li><li><b>Relaxamento:</b> é a única operação que altera distâncias. Um nó pode ter a distância <b>reduzida mais de uma vez</b> antes de ser fixado.</li><li><b>Caminho:</b> sai da coluna "anterior", seguindo de trás para frente a partir do destino.</li><li><b>Custo:</b> com <i>n</i> roteadores, cada um é fixado uma vez e cada enlace é testado uma vez em cada sentido.</li></ul>
+<h3 id="15-custo-não-é-número-de-saltos">1.5 Custo não é número de saltos</h3>
+<p>O OSPF minimiza a <b>soma dos custos</b>, e não a quantidade de enlaces. No Cisco IOS, o custo padrão de uma interface é 10⁸ / banda (bps). Assim, um caminho de 3 saltos por enlaces rápidos pode vencer um de 2 saltos que passa por um enlace lento. O RIP faria o contrário, porque conta saltos.</p>
+<h3 id="16-ligação-com-o-enade-2023-questão-11">1.6 Ligação com o ENADE 2023 (Questão 11)</h3>
+<p>A questão 11 do ENADE 2023 (Engenharia de Computação) avaliou exatamente estes conceitos:</p>
+<div class="tbl"><table><tr><th>Afirmação</th><th>Verdadeira?</th><th>Onde ver no simulador</th></tr><tr><td>I. A rota escolhida é a de menor número de conexões</td><td>Falsa</td><td>Experimento 2: o critério é a soma dos custos</td></tr><tr><td>II. Cada roteador tem a sua própria cópia da base de dados</td><td>Verdadeira</td><td>Fase 2 (Sync LSDB)</td></tr><tr><td>III. O Dijkstra é executado por um único roteador central</td><td>Falsa</td><td>Fase 3: cada roteador roda o seu</td></tr><tr><td>IV. Há troca de informações de custo (atraso) entre todos os roteadores</td><td>Verdadeira</td><td>Fase 2: inundação de LSAs</td></tr></table></div>
+<p>Gabarito: <b>alternativa C (II e IV)</b>.</p>
+</section><section id="2-guia-do-simulador">
+<h2><span class="num">PARTE 2</span>Guia do Simulador</h2>
+<h3 id="21-a-topologia">2.1 A topologia</h3>
+<p>Seis roteadores e nove enlaces:</p>
+<pre><code>            R-A ────4──── R-B ────3──── R-C
+             │          ╱    ╲           │
+             2        5        6         2
+             │      ╱            ╲       │
+            R-D ─────────8────────── R-E
+               ╲                    ╱
+                 7                3
+                   ╲            ╱
+                       R-F</code></pre>
+<div class="tbl"><table><tr><th>Enlace</th><th>Custo</th><th>Enlace</th><th>Custo</th><th>Enlace</th><th>Custo</th></tr><tr><td>A — B</td><td>4</td><td>B — D</td><td>5</td><td>D — E</td><td>8</td></tr><tr><td>A — D</td><td>2</td><td>B — E</td><td>6</td><td>D — F</td><td>7</td></tr><tr><td>B — C</td><td>3</td><td>C — E</td><td>2</td><td>E — F</td><td>3</td></tr></table></div>
+<h3 id="22-controles">2.2 Controles</h3>
+<div class="tbl"><table><tr><th>Controle</th><th>O que faz</th></tr><tr><td><b>Origem / Destino</b></td><td>Roteador que executa o Dijkstra e destino cuja rota será destacada</td></tr><tr><td><b>▶ Executar OSPF</b></td><td>Roda as 4 fases com animação, na velocidade escolhida</td></tr><tr><td><b>Próximo passo ›</b></td><td>Avança um evento por vez (melhor para estudar)</td></tr><tr><td><b>↺ Reiniciar</b></td><td>Volta ao estado inicial</td></tr><tr><td><b>Velocidade</b></td><td>Lenta, Devagar, Normal, Rápida ou Máxima</td></tr></table></div>
+<p>Passe o mouse sobre um roteador para ver os vizinhos e a distância calculada.</p>
+<h3 id="23-o-que-olhar">2.3 O que olhar</h3>
+<ul><li><b>Faixa de fases:</b> ① Descoberta (Hello), ② Sync LSDB, ③ Dijkstra, ④ Tabela de rotas.</li><li><b>Grafo:</b> origem (azul), destino (vermelho), nó sendo processado (laranja), nós com custo já fixado (verde claro), enlace sendo relaxado (laranja) e caminho mínimo (verde).</li><li><b>Log de eventos:</b> cada Hello, cada LSA, cada seleção e cada teste de enlace, com a conta feita.</li><li><b>Tabela de distâncias:</b> para cada roteador, a distância atual, o anterior no caminho e o estado (<code>?</code>, <code>▶ atual</code>, <code>✓ fixo</code>, <code>★ caminho</code>).</li></ul>
+<h3 id="24-quantos-passos">2.4 Quantos passos</h3>
+<p>Qualquer par origem–destino leva <b>42 passos</b>: 4 marcadores de fase, 6 Hellos, 6 LSAs, 1 inicialização, 6 seleções de nó, <b>18 testes de enlace</b> (9 enlaces × 2 sentidos) e o resultado.</p>
+<h3 id="25-simplificações-do-modelo">2.5 Simplificações do modelo</h3>
+<ul><li>O Dijkstra é mostrado só na origem escolhida. No OSPF real, <b>todos</b> os roteadores o executam (Fase 3).</li><li>Hellos e LSAs aparecem um por roteador, sem temporizadores, números de sequência ou confirmação (LSAck).</li><li>Uma única área, sem DR/BDR, sem tipos de LSA e sem falhas de enlace.</li><li>Empates de distância são resolvidos pela ordem dos roteadores (A, B, C…).</li></ul>
+<h3 id="26-material-complementar">2.6 Material complementar</h3>
+<p>A <b>aula interativa de Dijkstra</b> (no B&amp;BLab, logo ao lado deste simulador) explica o algoritmo com outra topologia, passo a passo e com quiz.</p>
+</section><section id="3-experimentos-sugeridos">
+<h2><span class="num">PARTE 3</span>Experimentos sugeridos</h2>
+<p>Todos os resultados abaixo foram obtidos no próprio simulador.</p>
+<section class="exp" id="experimento-1--as-quatro-fases-de-uma-rota-r-a--r-f"><div class="exp-head"><h2><span class="num">EXPERIMENTO 01</span>As quatro fases de uma rota (R-A → R-F)</h2><a class="open" href="ospf_simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Origem <b>R-A</b>, destino <b>R-F</b>, botão <b>Próximo passo</b>.</p>
+<ol><li><b>Fase 1:</b> cada roteador lista os vizinhos e os custos. R-B, R-D e R-E têm 4 vizinhos cada; R-A, R-C e R-F têm 2.</li><li><b>Fase 2:</b> os 6 LSAs são inundados. A partir daqui, todos têm o mesmo grafo.</li><li><b>Fase 3:</b> R-A fixa os nós nesta ordem: <b>A (0) → D (2) → B (4) → C (7) → E (9) → F (9)</b>.</li><li><b>Fase 4:</b> rota <b>R-A → R-D → R-F</b>, custo <b>9</b>, 2 saltos.</li></ol>
+<p>Tabela final de R-A:</p>
+<div class="tbl"><table><tr><th>Destino</th><th>Distância</th><th>Anterior</th><th>Próximo salto em R-A</th></tr><tr><td>R-B</td><td>4</td><td>R-A</td><td>R-B</td></tr><tr><td>R-C</td><td>7</td><td>R-B</td><td>R-B</td></tr><tr><td>R-D</td><td>2</td><td>R-A</td><td>R-D</td></tr><tr><td>R-E</td><td>9</td><td>R-C</td><td>R-B</td></tr><tr><td>R-F</td><td>9</td><td>R-D</td><td>R-D</td></tr></table></div>
+<p><b>Pergunta:</b> quais são os outros caminhos de R-A até R-F, e quanto custam? A-B-C-E-F = 12, A-B-E-F = 13, A-D-E-F = 13, A-B-D-F = 16. O Dijkstra achou o de 9 sem testar todos: ele nunca enumera caminhos, só relaxa enlaces.</p>
+</div></section>
+<section class="exp" id="experimento-2--menor-custo-não-é-menos-saltos"><div class="exp-head"><h2><span class="num">EXPERIMENTO 02</span>Menor custo não é menos saltos</h2><a class="open" href="ospf_simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Origem <b>R-A</b>, destino <b>R-E</b>.</p>
+<p>Resultado: <b>R-A → R-B → R-C → R-E</b>, custo <b>9</b>, <b>3 saltos</b>.</p>
+<div class="tbl"><table><tr><th>Caminho</th><th>Saltos</th><th>Custo</th></tr><tr><td>A-B-E</td><td>2</td><td>4 + 6 = 10</td></tr><tr><td>A-D-E</td><td>2</td><td>2 + 8 = 10</td></tr><tr><td><b>A-B-C-E</b></td><td><b>3</b></td><td><b>4 + 3 + 2 = 9</b></td></tr></table></div>
+<p>O OSPF escolhe o caminho mais longo em saltos porque ele é mais barato. Um protocolo que conta saltos (RIP) escolheria A-B-E ou A-D-E. Esta é a afirmação I do ENADE 2023.</p>
+</div></section>
+<section class="exp" id="experimento-3--uma-distância-que-melhora-duas-vezes-r-b--r-f"><div class="exp-head"><h2><span class="num">EXPERIMENTO 03</span>Uma distância que melhora duas vezes (R-B → R-F)</h2><a class="open" href="ospf_simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Origem <b>R-B</b>, destino <b>R-F</b>, botão <b>Próximo passo</b>. Anote a tabela depois de cada nó fixado e dos testes dos enlaces dele:</p>
+<div class="tbl"><table><tr><th>Rodada</th><th>Nó fixado</th><th>A</th><th>C</th><th>D</th><th>E</th><th>F</th></tr><tr><td>0 (início)</td><td>—</td><td>∞</td><td>∞</td><td>∞</td><td>∞</td><td>∞</td></tr><tr><td>1</td><td>R-B (0)</td><td>4</td><td>3</td><td>5</td><td><b>6</b></td><td>∞</td></tr><tr><td>2</td><td>R-C (3)</td><td>4</td><td>3</td><td>5</td><td><b>5</b></td><td>∞</td></tr><tr><td>3</td><td>R-A (4)</td><td>4</td><td>3</td><td>5</td><td>5</td><td>∞</td></tr><tr><td>4</td><td>R-D (5)</td><td>4</td><td>3</td><td>5</td><td>5</td><td><b>12</b></td></tr><tr><td>5</td><td>R-E (5)</td><td>4</td><td>3</td><td>5</td><td>5</td><td><b>8</b></td></tr><tr><td>6</td><td>R-F (8)</td><td>4</td><td>3</td><td>5</td><td>5</td><td>8</td></tr></table></div>
+<p>Resultado: <b>R-B → R-C → R-E → R-F</b>, custo <b>8</b>.</p>
+<ul><li><b>R-E</b> começa com 6 (enlace direto B-E) e cai para <b>5</b> quando R-C é fixado (3 + 2).</li><li><b>R-F</b> recebe 12 por R-D (5 + 7) e cai para <b>8</b> quando R-E é fixado (5 + 3).</li><li>Ao fixar R-A, nada muda: os vizinhos dele (B e D) já têm distâncias menores.</li></ul>
+</div></section>
+<section class="exp" id="experimento-4--quem-roda-o-dijkstra"><div class="exp-head"><h2><span class="num">EXPERIMENTO 04</span>Quem roda o Dijkstra?</h2><a class="open" href="ospf_simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Rode <b>R-A → R-F</b> e depois <b>R-F → R-A</b>.</p>
+<div class="tbl"><table><tr><th>Execução</th><th>Ordem em que os nós são fixados</th><th>Rota</th><th>Custo</th></tr><tr><td>Origem R-A</td><td>A(0) D(2) B(4) C(7) E(9) F(9)</td><td>A → D → F</td><td>9</td></tr><tr><td>Origem R-F</td><td>F(0) E(3) C(5) D(7) B(8) A(9)</td><td>F → D → A</td><td>9</td></tr></table></div>
+<p>O custo é o mesmo nos dois sentidos, porque os enlaces são simétricos, mas os <b>cálculos são diferentes</b>: cada roteador monta a sua própria árvore a partir de si. Numa rede com 10 roteadores, são 10 execuções do Dijkstra, uma em cada roteador, e nenhuma central (afirmação III do ENADE 2023).</p>
+</div></section>
+<section class="exp" id="experimento-5--falha-de-enlace-cálculo-manual"><div class="exp-head"><h2><span class="num">EXPERIMENTO 05</span>Falha de enlace (cálculo manual)</h2><a class="open" href="ospf_simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>O simulador não desliga enlaces. Use a tabela da topologia para prever o efeito de uma falha no enlace <b>E — F</b> (custo 3).</p>
+<div class="tbl"><table><tr><th>Rota</th><th>Antes da falha</th><th>Depois da falha</th></tr><tr><td>R-A → R-F</td><td>A-D-F = 9</td><td><b>não muda</b> (não usava E-F)</td></tr><tr><td>R-B → R-F</td><td>B-C-E-F = 8</td><td><b>B-D-F = 12</b></td></tr><tr><td>R-C → R-F</td><td>C-E-F = 5</td><td>C-B-D-F = 15 (alternativa: C-E-D-F = 2 + 8 + 7 = 17)</td></tr></table></div>
+<p>No OSPF real: R-E e R-F deixam de receber os Hellos um do outro. Depois do <i>dead interval</i>, cada um gera um <b>novo LSA</b> sem esse enlace e o inunda. Ao receber, <b>todos</b> os roteadores atualizam a LSDB e rodam o Dijkstra de novo, mesmo aqueles cujas rotas não mudam (como R-A).</p>
+</div></section>
+<section class="exp" id="experimento-6--desafio-empate-r-d--r-c"><div class="exp-head"><h2><span class="num">EXPERIMENTO 06</span>Desafio: empate (R-D → R-C)</h2><a class="open" href="ospf_simulator.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Origem <b>R-D</b>, destino <b>R-C</b>.</p>
+<ul><li>Ordem de fixação: <b>D (0) → A (2) → B (5) → F (7) → C (8) → E (8)</b>.</li><li>Rota: <b>R-D → R-B → R-C</b>, custo <b>8</b>.</li><li>R-C e R-E terminam <b>empatados</b> em 8. O simulador fixa R-C primeiro só porque ele vem antes na lista. O resultado seria o mesmo na ordem inversa, porque fixar R-E não melhora R-C (8 + 2 = 10).</li><li>Nesta execução, <b>nenhuma</b> distância é atualizada duas vezes (compare com o Experimento 3).</li></ul>
+<p><b>Pergunta:</b> depois de fixar R-B, qual é a estimativa de R-C, e de onde ela vem? É 5 + 3 = 8, pelo enlace B-C.</p>
+</div></section>
+</section><section id="4-referências">
+<h2><span class="num">PARTE 4</span>Referências</h2>
+<ul><li>RFC 2328 — <i>OSPF Version 2</i>. IETF, 1998. https://www.rfc-editor.org/rfc/rfc2328</li><li>KUROSE, J. F.; ROSS, K. W. <i>Redes de Computadores e a Internet</i>. 8. ed. Pearson, 2021. Cap. 5 (roteamento de estado de enlace).</li><li>TANENBAUM, A. S.; FEAMSTER, N.; WETHERALL, D. <i>Redes de Computadores</i>. 6. ed. Pearson, 2021. Cap. 5.</li><li>DIJKSTRA, E. W. A note on two problems in connexion with graphs. <i>Numerische Mathematik</i>, v. 1, p. 269–271, 1959.</li><li>INEP. ENADE 2023 — Engenharia de Computação, Questão 11.</li></ul>
+</section>
+<footer>Documentação do simulador "OSPF · Estado de enlace e Dijkstra" · versão 1.0.0 · © 2026 Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> · parte do <a href="../../">Bits&amp;Bytes · B&amp;BLab</a>.</footer>
+</article>
+</main>
+</div>
+</body>
+</html>
