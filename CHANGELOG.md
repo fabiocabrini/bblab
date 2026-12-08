@@ -3,6 +3,11 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 O portal tem a sua própria versão e cada simulador também (mostrada na barra do topo e no rodapé dele).
 
+## [1.2.4] — 2026-12-08
+
+### Sistemas Embarcados
+- Calculadora MCS-4 — 1.3.1: os números do quadro CONTADORES não saem mais da caixa (quadro mais largo, valores alinhados à direita, contagens acima de 10 milhões abreviadas e tempo longo em min/h).
+
 ## [1.2.3] — 2026-12-08
 
 ### Sistemas Embarcados

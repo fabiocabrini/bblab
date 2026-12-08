@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
-<meta name="version" content="1.3.0">
+<meta name="version" content="1.3.1">
 <meta name="license" content="CC BY-NC-ND 4.0">
 
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -305,7 +305,7 @@ dialog::backdrop { background: rgba(10, 15, 20, .45); }
 </style>
 </head>
 <body>
-<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores">Bits&amp;Bytes · B&amp;B<b>Lab</b></a><span class="bb-sep">/</span><span class="bb-cat">Sistemas Embarcados</span><span class="bb-grow"></span><span class="bb-ver">v1.3.0</span><a class="bb-btn" href="documentacao.html" target="_blank" rel="noopener">Documentação</a></nav>
+<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores">Bits&amp;Bytes · B&amp;B<b>Lab</b></a><span class="bb-sep">/</span><span class="bb-cat">Sistemas Embarcados</span><span class="bb-grow"></span><span class="bb-ver">v1.3.1</span><a class="bb-btn" href="documentacao.html" target="_blank" rel="noopener">Documentação</a></nav>
 
 <header class="top">
   <div class="brand"><h1>Calculadora MCS-4</h1><span class="tag">4004 · 4001 · 4002 · 4003 · 1971</span></div>
@@ -436,11 +436,11 @@ dialog::backdrop { background: rgba(10, 15, 20, .45); }
     <text class="sub" x="804" y="256">banco RAM (DCL)</text><text class="val" id="v-bank" x="910" y="257">0</text>
     <text class="sub" id="v-srcd" x="804" y="272">chip 0 · reg 0 · car 0</text></g>
   <!-- contadores -->
-  <g><rect class="box" x="796" y="290" width="140" height="78" rx="5"/>
+  <g><rect class="box" x="796" y="290" width="158" height="78" rx="5"/>
     <text class="lab" x="804" y="304">CONTADORES</text>
-    <text class="sub" x="804" y="322">instruções</text><text class="val" id="v-instrs" x="880" y="323">0</text>
-    <text class="sub" x="804" y="340">ciclos</text><text class="val" id="v-cycles" x="880" y="341">0</text>
-    <text class="sub" x="804" y="360">tempo real</text><text class="val" id="v-time" x="866" y="361">0 µs</text></g>
+    <text class="sub" x="804" y="322">instruções</text><text class="val" id="v-instrs" x="946" y="323" text-anchor="end">0</text>
+    <text class="sub" x="804" y="340">ciclos</text><text class="val" id="v-cycles" x="946" y="341" text-anchor="end">0</text>
+    <text class="sub" x="804" y="360">tempo real</text><text class="val" id="v-time" x="946" y="361" text-anchor="end">0 µs</text></g>
 
   <!-- ===== lado esquerdo: clock, TEST, RESET, legenda ===== -->
   <g data-u="clk"><rect class="box" x="16" y="24" width="164" height="82" rx="6"/>
@@ -482,7 +482,7 @@ dialog::backdrop { background: rgba(10, 15, 20, .45); }
   <line class="wire z" id="xb2" x1="40" y1="422" x2="968" y2="422"/>
   <line class="wire z" id="xb3" x1="40" y1="428" x2="968" y2="428"/>
   <text class="lab" x="14" y="413">D0</text><text class="lab" x="14" y="431">D3</text>
-  <path class="ctlw" id="tap-cpu" d="M952 280 V410"/>
+  <path class="ctlw" id="tap-cpu" d="M962 280 V410"/>
   <path class="ctlw" id="tap-rom" d="M150 428 V470"/>
   <path class="ctlw" id="tap-ram" d="M540 428 V470"/>
   <text class="val" id="v-xbus" x="770" y="449" text-anchor="middle">D3–D0 = Z (livre)</text>
@@ -2302,9 +2302,13 @@ const FIRMWARE = "; ============================================================
     }
     setText('v-src', h2(v.src)); setText('v-bank', v.bank);
     setText('v-srcd', `chip ${v.src >> 6} · reg ${(v.src >> 4) & 3} · car ${v.src & 15}`);
-    setText('v-instrs', S.instrs.toLocaleString('pt-BR')); setText('v-cycles', S.cycles.toLocaleString('pt-BR'));
-    const us = S.cycles * 10.8;
-    setText('v-time', us < 1000 ? `${us.toFixed(1)} µs` : us < 1e6 ? `${(us / 1000).toFixed(1)} ms` : `${(us / 1e6).toFixed(2)} s`);
+    // contadores: abreviados para caber no quadro (até 9.999.999 por extenso; depois "12,3 mi")
+    const cnt = n => n < 1e7 ? n.toLocaleString('pt-BR') : (n / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: n < 1e8 ? 1 : 0 }) + ' mi';
+    setText('v-instrs', cnt(S.instrs)); setText('v-cycles', cnt(S.cycles));
+    const us = S.cycles * 10.8, sec = us / 1e6, dec = (x, d) => x.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+    setText('v-time', us < 1000 ? `${dec(us, 1)} µs` : us < 1e6 ? `${dec(us / 1000, 1)} ms` : sec < 60 ? `${dec(sec, 2)} s`
+                    : sec < 3600 ? `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')} min`
+                    : `${Math.floor(sec / 3600)}:${String(Math.floor(sec % 3600 / 60)).padStart(2, '0')} h`);
     setText('v-test', S.test);
 
     // blocos ativos e fios
@@ -2480,6 +2484,6 @@ const FIRMWARE = "; ============================================================
 })();
 
 </script>
-<footer class="bb-foot">Simulador · versão 1.3.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> (uso livre com crédito ao autor, sem fins comerciais e sem modificações) · <a href="../../">Bits&amp;Bytes · B&amp;BLab</a></footer>
+<footer class="bb-foot">Simulador · versão 1.3.1 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> (uso livre com crédito ao autor, sem fins comerciais e sem modificações) · <a href="../../">Bits&amp;Bytes · B&amp;BLab</a></footer>
 </body>
 </html>
