@@ -3,6 +3,11 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 O portal tem a sua própria versão e cada simulador também (mostrada na barra do topo e no rodapé dele).
 
+## [1.2.5] — 2026-12-08
+
+### Sistemas Embarcados
+- Calculadora renomeada para **B&BLab Calc 4004** — 1.3.2: novo nome no título, no cabeçalho, na ajuda, no firmware e no README; "MCS-4" fica só como nome técnico da família de chips da Intel.
+
 ## [1.2.4] — 2026-12-08
 
 ### Sistemas Embarcados
