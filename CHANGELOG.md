@@ -3,6 +3,11 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 O portal tem a sua própria versão e cada simulador também (mostrada na barra do topo e no rodapé dele).
 
+## [1.4.0] — 2026-12-08
+
+### Internet das Coisas
+- Smart Lamp · FIWARE Made Simple — 1.0.0 (10 experimentos). O exemplo de ponta a ponta do repositório FIWARE Made Simple: a collection do Postman (pastas 0 a 6) executada contra uma plataforma simulada, o diagrama de arquitetura com a telemetria de 1 a 6 e o comando de A a E, o firmware do ESP32 (LDR e LED) com monitor serial, `mosquitto_sub`, log do IoT Agent e o `dashboard.py` lendo o STH-Comet. Respostas, erros e logs seguem o formato capturado da plataforma real; tour guiado de 13 passos.
+
 ## [1.3.0] — 2026-12-08
 
 ### Internet das Coisas (categoria nova)

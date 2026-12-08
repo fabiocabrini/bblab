@@ -30,6 +30,7 @@ Cada simulador é um arquivo HTML único, sem instalação, e vem com documenta�
 
 | Simulador | Versão | Abrir | Documentação |
 |---|---|---|---|
+| Smart Lamp · FIWARE Made Simple | 1.0.0 | [abrir](https://fabiocabrini.github.io/bblab/iot/smart-lamp/smart-lamp-fiware.html) | [documentação](https://fabiocabrini.github.io/bblab/iot/smart-lamp/documentacao.html) |
 | Gêmeo digital da vazão · ESP32 e FIWARE | 1.0.0 | [abrir](https://fabiocabrini.github.io/bblab/iot/gemeo-digital/gemeo-digital-vazao.html) | [documentação](https://fabiocabrini.github.io/bblab/iot/gemeo-digital/documentacao.html) |
 
 ### Sinais e Sistemas

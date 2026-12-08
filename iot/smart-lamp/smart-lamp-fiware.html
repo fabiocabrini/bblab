@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
+<meta name="version" content="1.0.0">
+<meta name="license" content="CC BY-NC-ND 4.0">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Lamp FIWARE</title>
+<meta name="claude:search" content="Simulador da Smart Lamp do FIWARE Made Simple: um ESP32 com sensor de luz (LDR) e LED fala MQTT com o IoT Agent, o Orion e o STH-Comet. O diagrama de arquitetura em três camadas ganha vida com os passos 1 a 6 da telemetria e A a E dos comandos, e a collection do Postman (pastas 0 a 6) pode ser executada contra a plataforma simulada, com respostas, monitor serial, tráfego MQTT e dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* VOICE  ferramenta de aula, fiel ao repositório FIWARE Made Simple
+   IDEA   o diagrama de arquitetura do repositório (camadas Application, Back-end e IoT, passos 1–6 e A–E) funcionando de verdade
+   PICTURE o diagrama no topo, com os marcadores acendendo e pacotes viajando; ao lado, a collection do Postman
+   COLOUR as cores do diagrama do repositório: lilás (aplicação), azul (back-end), verde-menta (IoT), teal (telemetria), laranja (comando)
+   TYPE   Space Grotesk nos títulos, IBM Plex Sans no texto, JetBrains Mono em mensagens e respostas
+   LAYOUT Postman à esquerda e diagrama à direita; abaixo, requisição/resposta, ESP32, inspetor da plataforma e dashboard */
+:root {
+  --bg: #e8ecf0; --panel: #ffffff; --panel-2: #f3f5f8; --ink: #17202b; --muted: #5a6573;
+  --line: #d3d9e1; --line-strong: #8d98a7; --hi: #1f6fe0; --ok: #18794e; --ok-bg: #e3f5ec; --err: #b42318; --err-bg: #fde8e6;
+  --warn: #b25e09; --warn-bg: #fff1dc; --btn: #17202b; --btn-ink: #ffffff;
+  --lA: #f4f1ff; --lAb: #ddd5fb; --lAi: #6d3fd6; --lB: #eef4ff; --lBb: #cddcf6; --lBi: #1d4ed8; --lI: #e9fbf3; --lIb: #bfe9d6; --lIi: #0f766e;
+  --tel: #0d9488; --cmd: #ea580c; --req: #475569; --ge: #2563eb;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1318; --panel: #151c24; --panel-2: #1b242e; --ink: #e5eaf0; --muted: #94a0ae;
+    --line: #29343f; --line-strong: #5d6b7a; --hi: #4f9cff; --ok: #4cc38a; --ok-bg: #12291f; --err: #ff8a7f; --err-bg: #3b1a17;
+    --warn: #f0b03a; --warn-bg: #3a2b0e; --btn: #e5eaf0; --btn-ink: #0e1318;
+    --lA: #1b1730; --lAb: #3a3166; --lAi: #b9a3ff; --lB: #121c2c; --lBb: #263b5e; --lBi: #8db8f5; --lI: #0f2420; --lIb: #1f4a40; --lIi: #5fd6c4;
+    --tel: #2dd4bf; --cmd: #ff8a3d; --req: #94a3b8; --ge: #60a5fa; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1318; --panel: #151c24; --panel-2: #1b242e; --ink: #e5eaf0; --muted: #94a0ae;
+  --line: #29343f; --line-strong: #5d6b7a; --hi: #4f9cff; --ok: #4cc38a; --ok-bg: #12291f; --err: #ff8a7f; --err-bg: #3b1a17;
+  --warn: #f0b03a; --warn-bg: #3a2b0e; --btn: #e5eaf0; --btn-ink: #0e1318;
+  --lA: #1b1730; --lAb: #3a3166; --lAi: #b9a3ff; --lB: #121c2c; --lBb: #263b5e; --lBi: #8db8f5; --lI: #0f2420; --lIb: #1f4a40; --lIi: #5fd6c4;
+  --tel: #2dd4bf; --cmd: #ff8a3d; --req: #94a3b8; --ge: #60a5fa; color-scheme: dark;
+}
+* { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--f-body); overflow-x: clip; }
+button, select, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
+.top { position: sticky; top: 0; z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line); padding: 10px max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.brand { margin-right: auto; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.brand h1 { font: 700 22px/1.1 var(--f-display); margin: 0; letter-spacing: -0.015em; }
+.brand span { color: var(--muted); font-size: 13.5px; }
+.ctrls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.btn { border: 1px solid var(--line-strong); background: var(--panel); border-radius: 6px; padding: 7px 12px; min-height: 38px; cursor: pointer; font-weight: 500; white-space: nowrap; }
+.btn:hover { background: var(--panel-2); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.primary { background: var(--btn); color: var(--btn-ink); border-color: var(--btn); }
+.btn.send { background: var(--ge); color: #fff; border-color: var(--ge); min-width: 84px; }
+.btn.on { background: var(--warn-bg); border-color: var(--warn); }
+.clock { font: 600 15px var(--f-mono); padding: 0 6px; white-space: nowrap; }
+.tourbar { background: var(--btn); color: var(--btn-ink); padding: 12px max(16px, env(safe-area-inset-left, 0px)); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 18px; align-items: center; position: sticky; top: var(--toph, 59px); z-index: 4; }
+.tourbar[hidden] { display: none; }
+.tourbar h2 { margin: 0 0 2px; font: 700 17px/1.25 var(--f-display); }
+.tourbar p { margin: 0; max-width: 100ch; font-size: 14.5px; }
+.tourbar .n { font: 12.5px var(--f-mono); opacity: .75; }
+.tourbar .btn { border-color: var(--btn-ink); background: transparent; color: var(--btn-ink); }
+.tourbar .btn.primary { background: var(--btn-ink); color: var(--btn); }
+main { padding: 14px max(16px, env(safe-area-inset-left, 0px)) 40px; max-width: 1560px; margin: 0 auto; display: grid; gap: 14px; }
+.row1, .row2, .row3 { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 1100px) { .row1 { grid-template-columns: 330px minmax(0, 1fr); } .row2, .row3 { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.card h3 { margin: 0 0 8px; font: 700 16px/1.2 var(--f-display); }
+.small { font-size: 13.5px; color: var(--muted); }
+.diagwrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+svg#diag { display: block; width: 100%; min-width: 980px; height: auto; font-family: var(--f-body); }
+#diag text { fill: var(--ink); font-size: 13px; }
+#diag .lt { font: 700 15px var(--f-display); letter-spacing: .04em; }
+#diag .lt, #diag .ls { stroke-width: 6px; stroke-linejoin: round; paint-order: stroke; }
+#diag .ls { font-size: 12.5px; fill: var(--muted); }
+#diag .box { fill: var(--panel); stroke: var(--line-strong); stroke-width: 1.1; }
+#diag .ge { fill: var(--ge); }
+#diag .bk { font: 600 10.5px var(--f-body); letter-spacing: .06em; fill: var(--muted); }
+#diag .bt { font: 700 15px var(--f-display); }
+#diag .bs { font-size: 12px; fill: var(--muted); }
+#diag .port rect { fill: var(--ge); } #diag .port text { fill: #fff; font: 600 11px var(--f-mono); }
+#diag .port.int rect { fill: var(--panel); stroke: var(--line-strong); stroke-dasharray: 3 2; } #diag .port.int text { fill: var(--muted); }
+#diag .ln { fill: none; stroke-width: 2; }
+#diag .ln.tel { stroke: var(--tel); } #diag .ln.cmd { stroke: var(--cmd); } #diag .ln.req { stroke: var(--req); } #diag .ln.db { stroke: var(--req); stroke-dasharray: 2 4; }
+#diag .ln.mq { stroke-dasharray: 6 5; }
+#diag .lab { font: 600 12px var(--f-body); paint-order: stroke; stroke: var(--lB); stroke-width: 4px; }
+#diag .lab.tel { fill: var(--tel); } #diag .lab.cmd { fill: var(--cmd); } #diag .lab.req { fill: var(--req); }
+#diag .badge circle { stroke: var(--panel); stroke-width: 2; }
+#diag .badge.tel circle { fill: var(--tel); } #diag .badge.cmd circle { fill: var(--cmd); }
+#diag .badge text { fill: #fff; font: 700 12px var(--f-body); }
+#diag .badge.lit circle { stroke: var(--ink); stroke-width: 3; }
+#diag .badge.lit { transform: scale(1.35); transition: transform .15s; }
+#diag .badge { transform-box: fill-box; transform-origin: center; transition: transform .3s; }
+#diag .node { cursor: pointer; }
+#diag .node:hover .box { stroke: var(--hi); }
+#diag.touring .node { opacity: .35; transition: opacity .25s; }
+#diag.touring .node.focus { opacity: 1; }
+#diag .node.focus .box { stroke: var(--hi); stroke-width: 2.4; }
+#diag .pulse .box { stroke: var(--tel); stroke-width: 2.6; }
+#diag .pkt circle { stroke: var(--panel); stroke-width: 2; }
+#diag .pkt text { font: 600 11px var(--f-mono); paint-order: stroke; stroke: var(--panel); stroke-width: 3.5px; }
+#diag .pkt.tel circle { fill: var(--tel); } #diag .pkt.cmd circle { fill: var(--cmd); } #diag .pkt.req circle { fill: var(--req); }
+#diag .boom path { stroke: var(--err); stroke-width: 3.5; }
+#diag .boom text { fill: var(--err); font: 600 12px var(--f-body); paint-order: stroke; stroke: var(--panel); stroke-width: 4px; }
+#diag .note { fill: none; stroke: var(--lBb); stroke-dasharray: 5 4; }
+#diag .mono { font: 12px var(--f-mono); }
+/* Postman */
+.pm { padding: 0; overflow: hidden; }
+.pm header { padding: 12px 14px 8px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
+.pm header h3 { margin: 0; }
+.tree { max-height: 690px; overflow-y: auto; padding: 4px 0 8px; }
+.tree details { border-bottom: 1px solid var(--line); }
+.tree summary { padding: 8px 14px; cursor: pointer; font-weight: 600; font-size: 14px; list-style-position: inside; }
+.tree button { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 6px; align-items: center; width: 100%; text-align: left; border: 0; background: transparent; padding: 6px 14px 6px 24px; cursor: pointer; font-size: 13.5px; min-height: 34px; }
+.tree button:hover { background: var(--panel-2); }
+.tree button[aria-current="true"] { background: var(--panel-2); box-shadow: inset 3px 0 0 var(--ge); }
+.tree button .done { color: var(--ok); font-weight: 600; } .tree button .fail { color: var(--err); font-weight: 600; }
+.mth { font: 700 11px var(--f-mono); }
+.mth.GET { color: #0f8a4f; } .mth.POST { color: #c06500; } .mth.PATCH { color: #7c3aed; } .mth.PUT { color: #1d63d8; } .mth.DELETE { color: #c42b1c; }
+:root[data-theme="dark"] .mth.GET { color: #4cc38a; }
+.urlbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.urlbar code { flex: 1; font: 13px var(--f-mono); background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; overflow-wrap: anywhere; }
+pre { margin: 6px 0 0; background: var(--panel-2); border: 1px solid var(--line); border-radius: 7px; padding: 10px; font: 12.5px/1.45 var(--f-mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px; overflow-y: auto; }
+.rr { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); margin-top: 10px; }
+@media (min-width: 760px) { .rr { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.rr h4 { margin: 0; font: 600 14px var(--f-body); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.st { font: 600 12.5px var(--f-mono); padding: 2px 8px; border-radius: 99px; }
+.st.s2 { background: var(--ok-bg); color: var(--ok); } .st.s4 { background: var(--err-bg); color: var(--err); }
+.tests { list-style: none; margin: 8px 0 0; padding: 0; font-size: 13.5px; }
+.tests li { display: flex; gap: 8px; padding: 2px 0; }
+.tests b { font: 700 11px var(--f-mono); padding: 1px 6px; border-radius: 4px; align-self: center; }
+.tests .p b { background: var(--ok-bg); color: var(--ok); } .tests .f b { background: var(--err-bg); color: var(--err); }
+.docs { font-size: 14px; margin: 6px 0 0; padding: 8px 10px; background: var(--panel-2); border-radius: 7px; }
+.chk { display: flex; gap: 9px; align-items: flex-start; margin: 7px 0; cursor: pointer; }
+.chk input { width: 18px; height: 18px; margin: 2px 0 0; flex: none; accent-color: var(--hi); }
+.chk b { font-weight: 600; }
+.chk span { display: block; font-size: 13px; color: var(--muted); }
+.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 7px 0; }
+input[type=range] { width: 100%; accent-color: #e0a100; }
+input[type=text] { border: 1px solid var(--line-strong); border-radius: 6px; padding: 7px 9px; background: var(--panel); font: 15px var(--f-mono); width: 9.5em; }
+.chip { display: inline-block; font: 600 12.5px var(--f-mono); padding: 2px 8px; border-radius: 99px; background: var(--panel-2); border: 1px solid var(--line); white-space: nowrap; }
+.tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.tabs button { border: 0; background: transparent; padding: 8px 10px; min-height: 40px; cursor: pointer; font-weight: 500; border-bottom: 2px solid transparent; }
+.tabs button[aria-selected="true"] { border-bottom-color: var(--ge); color: var(--ge); }
+.term { background: #0b1016; color: #cfe3f5; border-color: #1f2a36; max-height: 300px; min-height: 160px; }
+.term .y { color: #7fe3ff; } .term .g { color: #6ee7b7; } .term .o { color: #fdba74; } .term .r { color: #fca5a5; } .term .d { color: #7d8b99; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+td.m { font: 12.5px var(--f-mono); overflow-wrap: anywhere; }
+.scroll { overflow-x: auto; }
+.fig { position: relative; height: 250px; }
+.fig > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#chart text { font: 12px var(--f-body); fill: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; font-size: 13.5px; color: var(--muted); }
+.legend i { display: inline-block; width: 22px; vertical-align: middle; margin-right: 5px; border-top: 2.5px solid var(--tel); }
+.legend i.c { border-top-color: var(--cmd); } .legend i.r { border-top-color: var(--req); } .legend i.m { border-top-style: dashed; } .legend i.db { border-top: 2.5px dotted var(--req); }
+@media (prefers-reduced-motion: reduce) { #diag .badge, #diag .badge.lit { transition: none; } }
+@media (max-width: 600px) { .top { position: static; } .brand h1 { font-size: 19px; } .tourbar { position: sticky; top: 0; grid-template-columns: 1fr; } .tree { max-height: 420px; } }
+</style>
+<style id="bb-css">
+.bb-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px max(16px,env(safe-area-inset-left,0px));background:#0f141b;color:#e6ebf1;
+  font:500 13px/1.3 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;position:relative;z-index:1000}
+.bb-bar a{color:inherit;text-decoration:none}.bb-home{font-weight:700;letter-spacing:.01em}.bb-home b{color:#f0b03a}
+.bb-sep,.bb-cat,.bb-ver{color:#9aa6b4}.bb-grow{flex:1}.bb-ver{font:12px ui-monospace,Menlo,Consolas,monospace}
+.bb-btn{border:1px solid #f0b03a;color:#f0b03a!important;padding:4px 11px;border-radius:6px;font-weight:600}
+.bb-btn:hover{background:#f0b03a;color:#0f141b!important}
+.bb-foot{text-align:center;font:12px/1.6 "IBM Plex Sans",system-ui,sans-serif;color:#7d8896;padding:18px 16px 30px}
+.bb-foot a{color:inherit}
+</style>
+</head>
+<body>
+<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores">Bits&amp;Bytes · B&amp;B<b>Lab</b></a><span class="bb-sep">/</span><span class="bb-cat">Internet das Coisas</span><span class="bb-grow"></span><span class="bb-ver">v1.0.0</span><a class="bb-btn" href="documentacao.html" target="_blank" rel="noopener">Documentação</a></nav>
+<header class="top">
+  <div class="brand"><h1>Smart Lamp · FIWARE Made Simple</h1><span>ESP32 + LDR + LED · MQTT · IoT Agent UL · Orion · STH-Comet</span></div>
+  <div class="ctrls">
+    <button class="btn" id="play" type="button">Pausar</button>
+    <select class="btn" id="speed" aria-label="Velocidade"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+    <span class="clock" id="clock">00:00:00</span>
+    <button class="btn" id="quick" type="button">Provisionar tudo (2.1, 2.3, 2.6)</button>
+    <button class="btn" id="reset" type="button">Plataforma nova</button>
+    <button class="btn primary" id="tourBtn" type="button">Tour guiado</button>
+  </div>
+</header>
+<div class="tourbar" id="tourbar" hidden>
+  <div><div class="n" id="tourN"></div><h2 id="tourH"></h2><p id="tourP"></p></div>
+  <div class="ctrls"><button class="btn" id="tourExit" type="button">Sair</button><button class="btn primary" id="tourNext" type="button">Próximo</button></div>
+</div>
+<main>
+  <div class="row1">
+    <section class="card pm" aria-label="Collection do Postman">
+      <header><h3>Postman · collection</h3><span class="small">FIWARE Made Simple</span></header>
+      <div class="tree" id="tree"></div>
+    </section>
+    <div style="display:grid;gap:10px">
+      <section class="diagwrap" aria-label="Arquitetura"><svg id="diag" viewBox="0 0 1150 760" role="img" aria-label="Arquitetura do FIWARE Made Simple em três camadas com os fluxos de telemetria e comando"></svg></section>
+      <div class="legend">
+        <span><i></i>telemetria (1–6)</span><span><i class="c"></i>comando (A–E)</span><span><i class="r"></i>requisição do Postman</span>
+        <span><i class="m"></i>MQTT</span><span><i class="r"></i>HTTP</span><span><i class="db"></i>MongoDB</span>
+        <span style="margin-left:auto">Clique num componente para ver o papel dele. Dados simulados.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="row2">
+    <section class="card">
+      <h3 id="rqName">Selecione uma requisição na collection</h3>
+      <div class="urlbar"><span class="mth" id="rqMth">GET</span><code id="rqUrl">—</code><button class="btn send" id="send" type="button">Send</button></div>
+      <p class="docs" id="rqDocs"></p>
+      <div class="rr">
+        <div><h4>Requisição</h4><pre id="rqBody">—</pre></div>
+        <div><h4>Resposta <span class="st" id="rsSt"></span></h4><pre id="rsBody">Clique em Send.</pre><ul class="tests" id="rsTests"></ul></div>
+      </div>
+    </section>
+    <section class="card">
+      <h3>ESP32 · Smart Lamp</h3>
+      <div class="row"><label for="light" style="flex:1">Luz sobre o LDR</label><output class="chip" id="lightOut"></output></div>
+      <input type="range" id="light" min="0" max="100" value="62">
+      <div class="row">
+        <button class="btn" type="button" data-light="8">Cobrir com a mão</button>
+        <button class="btn" type="button" data-light="62">Sala iluminada</button>
+        <button class="btn" type="button" data-light="97">Lanterna do celular</button>
+      </div>
+      <label class="chk"><input type="checkbox" id="power" checked><div><b>Placa ligada (USB)</b></div></label>
+      <label class="chk"><input type="checkbox" id="wifi" checked><div><b>Wi-Fi disponível</b></div></label>
+      <label class="chk"><input type="checkbox" id="oldfw"><div><b>Firmware sem confirmação</b><span>Como antes da Rev4: executa o comando, mas não publica em /cmdexe</span></div></label>
+      <div class="row"><label for="fwKey">APIKEY</label><input type="text" id="fwKey" value="TEF" spellcheck="false"><label for="fwDev">DEVICE_ID</label><input type="text" id="fwDev" value="lamp001" spellcheck="false"></div>
+      <div class="row"><button class="btn" id="flash" type="button">Gravar firmware e reiniciar</button><span class="small" id="fwNote"></span></div>
+    </section>
+  </div>
+
+  <div class="row3">
+    <section class="card">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" data-tab="serial" aria-selected="true">Monitor serial</button>
+        <button type="button" role="tab" data-tab="mqtt" aria-selected="false">mosquitto_sub</button>
+        <button type="button" role="tab" data-tab="log" aria-selected="false">Log do IoT Agent</button>
+        <button type="button" role="tab" data-tab="iota" aria-selected="false">IoT Agent</button>
+        <button type="button" role="tab" data-tab="orion" aria-selected="false">Orion</button>
+        <button type="button" role="tab" data-tab="sth" aria-selected="false">STH-Comet</button>
+        <button type="button" role="tab" data-tab="info" aria-selected="false">Componente</button>
+      </div>
+      <div id="tabBody"></div>
+    </section>
+    <section class="card">
+      <h3>dashboard.py · luminosity · urn:ngsi-ld:Lamp:001</h3>
+      <p class="small" id="dashInfo">Consulta o STH-Comet a cada 3 s (lastN=30), como o exemplo examples/dashboards.</p>
+      <div class="fig"><svg id="chart" role="img" aria-label="Histórico de luminosidade"></svg></div>
+      <label class="chk"><input type="checkbox" id="dashOn" checked><div><b>dashboard.py rodando</b></div></label>
+    </section>
+  </div>
+</main>
+<script>
+{
+const $ = s => document.querySelector(s);
+const NS = 'http://www.w3.org/2000/svg';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const J = o => JSON.stringify(o, null, 2);
+const V = { url: 'localhost', service: 'smart', servicepath: '/', apikey: 'TEF', device_id: 'lamp001', entity_id: 'urn:ngsi-ld:Lamp:001', entity_type: 'Lamp', demo_entity_id: 'urn:ngsi-ld:Lamp:002', sth_notify_url: 'http://sth-comet:8666/notify', lastN: '30', subscription_id: '' };
+const ST = { 200: 'OK', 201: 'Created', 204: 'No Content', 404: 'Not Found', 409: 'Conflict', 422: 'Unprocessable Entity' };
+const T0 = Date.now();
+let hexc = 0;
+const oid = () => (Math.floor((T0 + S.now) / 1000).toString(16) + (Math.random().toString(16).slice(2, 12) + (++hexc).toString(16).padStart(6, '0'))).slice(0, 24).padEnd(24, '0');
+const iso = () => new Date(T0 + S.now).toISOString();
+const hms = ms => new Date(T0 + ms).toLocaleTimeString('pt-BR', { hour12: false });
+
+const S = {
+  now: 0, running: true, speed: 1, tour: null, busy: 0, light: 62, tab: 'serial', sel: '0.1', info: 'orion',
+  esp: { power: true, wifi: true, wifiUp: false, conn: false, led: false, boot: 0, lastLumi: 0, lastState: 0, lastTry: -9e9, key: 'TEF', dev: 'lamp001', cmdexe: true, mac: '7c9ebd24' },
+  P: null, serial: [], mqtt: [], log: [], dash: { on: true, data: {}, last: -9e9 }, results: {} };
+function freshPlatform() { return { groups: [], devices: [], entities: {}, regs: [], subs: [], sth: {} }; }
+S.P = freshPlatform();
+
+/* ---------------- diagrama ---------------- */
+const COL = [40, 320, 600, 880], W = 230;
+const E = {
+  prov: { p: [[155, 164], [155, 236]], k: 'req' },
+  A: { p: [[435, 164], [435, 236]], k: 'cmd', b: 'A', at: [435, 200] },
+  six: { p: [[715, 164], [715, 236]], k: 'tel', b: '6', at: [715, 200] },
+  read: { p: [[995, 164], [995, 236]], k: 'db' },
+  e3: { p: [[270, 272], [320, 272]], k: 'tel', b: '3', at: [295, 272] },
+  B: { p: [[320, 312], [270, 312]], k: 'cmd', b: 'B', at: [295, 312] },
+  e4: { p: [[550, 291], [600, 291]], k: 'tel', b: '4', at: [575, 291] },
+  e5: { p: [[830, 291], [880, 291]], k: 'tel', b: '5', at: [855, 291], db: 1 },
+  e2: { p: [[85, 420], [85, 346]], k: 'tel', b: '2', at: [85, 383], mq: 1 },
+  C1: { p: [[135, 346], [135, 420]], k: 'cmd', b: 'C', at: [135, 383], mq: 1 },
+  e1: { p: [[85, 600], [85, 520]], k: 'tel', b: '1', at: [85, 560], mq: 1 },
+  C2: { p: [[135, 520], [135, 600]], k: 'cmd', b: 'C', at: [135, 560], mq: 1 },
+  h1: { p: [[460, 600], [460, 562], [250, 562], [250, 346]], k: 'tel', b: '1', at: [460, 580] },
+  dbI: { p: [[270, 336], [320, 440]], k: 'db' }, dbO: { p: [[435, 346], [435, 420]], k: 'db' } };
+const poly = a => a.map(p => p.join(',')).join(' ');
+function box(n, x, y, w, h, kind, title, sub, ports) {
+  const pr = (ports || []).map((p, i) => { const t = p.replace('int:', ''), wd = t.length * 7.4 + 22, int = p.startsWith('int:'); return { t, wd, int }; });
+  let px = x + w - 10, ps = '';
+  for (const p of pr.reverse()) { px -= p.wd; ps += `<g class="port${p.int ? ' int' : ''}"><rect x="${px}" y="${y + 10}" width="${p.wd}" height="20" rx="10"/><text x="${px + p.wd / 2}" y="${y + 24}" text-anchor="middle">${p.int ? '' : '● '}${esc(p.t)}</text></g>`; px -= 6; }
+  return `<g class="node" data-n="${n}" id="n_${n}"><rect class="box" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>
+    ${kind ? `<rect x="${x}" y="${y + 4}" width="4" height="${h - 8}" rx="2" class="${kind === 'ge' ? 'ge' : ''}" ${kind === 'ge' ? '' : 'fill="var(--line-strong)"'}/>` : ''}
+    ${kind ? `<text class="bk" x="${x + 16}" y="${y + 24}">${kind === 'ge' ? 'FIWARE GE' : 'COMPLEMENTAR'}</text>` : ''}
+    <text class="bt" x="${x + 16}" y="${y + (kind ? 46 : 26)}">${esc(title)}</text>
+    ${sub.map((s, i) => `<text class="bs" x="${x + 16}" y="${y + (kind ? 66 : 46) + i * 17}">${esc(s)}</text>`).join('')}${ps}</g>`;
+}
+function buildSVG() {
+  const lab = (x, y, t, k, a) => `<text class="lab ${k}" x="${x}" y="${y}" ${a ? `text-anchor="${a}"` : ''}>${t}</text>`;
+  $('#diag').innerHTML = `
+  <rect x="10" y="12" width="1130" height="172" rx="12" fill="var(--lA)" stroke="var(--lAb)"/>
+  <rect x="10" y="200" width="1130" height="356" rx="12" fill="var(--lB)" stroke="var(--lBb)"/>
+  <rect x="10" y="572" width="1130" height="176" rx="12" fill="var(--lI)" stroke="var(--lIb)"/>
+  ${Object.entries(E).map(([k, e]) => `<polyline id="l_${k}" class="ln ${e.k === 'db' || e.db ? 'db' : e.k}${e.mq ? ' mq' : ''}" points="${poly(e.p)}"/>`).join('')}
+  <text class="lt" x="26" y="38" style="fill:var(--lAi);stroke:var(--lA)">APLICAÇÃO</text><text class="ls" x="136" y="38" style="stroke:var(--lA)">consome e controla os dados</text>
+  <text class="lt" x="26" y="226" style="fill:var(--lBi);stroke:var(--lB)">BACK-END · CLOUD</text><text class="ls" x="190" y="226" style="stroke:var(--lB)">Docker Compose num servidor, VM ou nuvem · rede interna "fiware"</text>
+  <text class="lt" x="26" y="598" style="fill:var(--lIi);stroke:var(--lI)">IoT · EDGE</text><text class="ls" x="120" y="598" style="stroke:var(--lI)">dispositivos que medem e atuam</text>
+  ${box('prov', COL[0], 50, W, 114, '', 'Provisionamento', ['Postman (pasta 2) · scripts', 'registra service groups e devices'])}
+  ${box('ctx', COL[1], 50, W, 114, '', 'Aplicações de contexto', ['Postman · web · mobile · IA', 'consultam entidades, mandam comandos'])}
+  ${box('dash', COL[2], 50, W, 114, '', 'Dashboards', ['dashboard.py (Dash) · chart.py', 'consultam o histórico'])}
+  ${box('data', COL[3], 50, W, 114, '', 'Análise de dados', ['Compass · Python · BI', 'usuário reader (só leitura)'])}
+  ${box('iota', COL[0], 236, W, 110, 'ge', 'IoT Agent UL', ['traduz MQTT/HTTP ↔ NGSI-v2', 'e repassa os comandos'], [':4041', ':7896'])}
+  ${box('orion', COL[1], 236, W, 110, 'ge', 'Orion Context Broker', ['estado ATUAL das entidades', 'API NGSI-v2 · subscriptions'], [':1026'])}
+  ${box('sth', COL[2], 236, W, 110, 'ge', 'STH-Comet', ['histórico de curto prazo', 'lastN e agregações'], [':8666'])}
+  ${box('mhist', COL[3], 236, W, 110, 'co', 'MongoDB · histórico', ['bancos sth_<service>', 'com autenticação'], [':27017'])}
+  ${box('mqtt', COL[0], 420, 180, 100, 'co', 'Mosquitto', ['broker MQTT', '+ :9001 (WebSocket)'], [':1883'])}
+  ${box('mctx', COL[1], 420, W, 100, 'co', 'MongoDB · contexto', ['orion-<service> · iotagentul', 'sem senha'], ['int:interna'])}
+  <rect class="note" x="${COL[2]}" y="420" width="510" height="100" rx="8"/>
+  <text x="${COL[2] + 16}" y="446" style="font:700 14px var(--f-display);fill:var(--lBi)">Rede interna do Docker</text>
+  <text class="bs" x="${COL[2] + 16}" y="468">Os containers se acham pelo nome do serviço:</text>
+  <text class="mono" x="${COL[2] + 16}" y="489">orion:1026 · iot-agent:4041 · sth-comet:8666</text>
+  <text class="mono" x="${COL[2] + 16}" y="507">mosquitto:1883 · mongo-db:27017 · mongo-db-sth:27017</text>
+  <g class="node" data-n="esp" id="n_esp"><rect class="box" x="${COL[0]}" y="612" width="290" height="124" rx="8"/>
+    <text class="bt" x="56" y="636">ESP32 · Smart Lamp</text><text class="bs" x="56" y="654" id="espSub">LDR + LED · conectando</text>
+    <g id="ldrMod"><rect x="56" y="666" width="60" height="58" rx="4" fill="#1f4fa3"/><circle cx="86" cy="686" r="11" fill="#e8b04a" stroke="#8a5a12"/>
+      <path d="M79 680 h5 v4 h4 v4 h4 v4" fill="none" stroke="#7a3b10" stroke-width="1.4"/><text x="86" y="717" text-anchor="middle" style="fill:#fff;font:600 9.5px var(--f-mono)">LDR</text></g>
+    <circle id="sun" cx="86" cy="686" r="20" fill="#ffd54a" opacity=".3"/>
+    <path d="M116 700 C150 700 150 690 170 690" fill="none" stroke="#e5b400" stroke-width="2"/><text class="bs" x="124" y="716" style="font-size:10.5px">AO→D34</text>
+    <rect x="170" y="664" width="140" height="62" rx="5" fill="#1b2633"/><rect x="226" y="672" width="64" height="40" rx="3" fill="#b9c0c8"/>
+    <text x="258" y="696" text-anchor="middle" style="fill:#1b2633;font:600 10px var(--f-mono)">ESP32</text>
+    <circle id="led2" cx="190" cy="714" r="5" fill="#25324a"/><circle id="led2g" cx="190" cy="714" r="13" fill="#3b9bff" opacity="0"/>
+    <text x="190" y="700" text-anchor="middle" style="fill:#9fb3c8;font:9.5px var(--f-mono)">GPIO2</text></g>
+  ${box('http', 360, 612, 200, 124, '', 'Dispositivo HTTP', ['UltraLight por HTTP', 'ex.: Postman (pasta 3)'])}
+  <rect x="${COL[2]}" y="612" width="510" height="124" rx="8" fill="none" stroke="var(--lIb)" stroke-dasharray="5 4"/>
+  <text x="${COL[2] + 16}" y="638" style="font:700 14px var(--f-display);fill:var(--lIi)">Outros dispositivos</text>
+  <text class="bs" x="${COL[2] + 16}" y="660">sensores, atuadores, robôs, drones, veículos…</text>
+  <text class="bs" x="${COL[2] + 16}" y="680">qualquer equipamento que publique por MQTT ou envie HTTP:</text>
+  <text class="mono" x="${COL[2] + 16}" y="702">publica /&lt;apikey&gt;/&lt;device_id&gt;/attrs</text>
+  <text class="mono" x="${COL[2] + 16}" y="720">assina  /&lt;apikey&gt;/&lt;device_id&gt;/cmd</text>
+  ${lab(165, 205, 'provisiona :4041', 'req')}${lab(457, 205, 'NGSI-v2 :1026', 'cmd')}${lab(737, 205, 'GET :8666', 'tel')}${lab(1005, 205, 'reader :27017', 'req')}
+  ${lab(575, 326, 'notificação', 'tel', 'middle')}${lab(472, 585, 'HTTP :7896', 'tel')}
+  ${Object.entries(E).filter(([, e]) => e.b).map(([k, e]) => `<g class="badge ${e.k}" id="b_${k}"><circle cx="${e.at[0]}" cy="${e.at[1]}" r="11"/><text x="${e.at[0]}" y="${e.at[1] + 4}" text-anchor="middle">${e.b}</text></g>`).join('')}
+  <text class="mono" id="ctxState" x="${COL[1] + 16}" y="152" style="fill:var(--muted)"></text>
+  <text class="mono" id="dashState" x="${COL[2] + 16}" y="152" style="fill:var(--muted)"></text>
+  <text class="mono" id="orionState" x="${COL[1] + 16}" y="336" style="fill:var(--muted)"></text>
+  <text class="mono" id="iotaState" x="${COL[0] + 16}" y="336" style="fill:var(--muted)"></text>
+  <text class="mono" id="sthState" x="${COL[2] + 16}" y="336" style="fill:var(--muted)"></text>
+  <g id="pk"></g>`;
+  for (const g of document.querySelectorAll('#diag .node')) g.addEventListener('click', () => { S.info = g.dataset.n; setTab('info'); });
+}
+
+/* ---------------- animação ---------------- */
+let ac = 0, lastF = performance.now();
+const active = [], jobs = [];
+const later = (ms, fn) => jobs.push({ at: S.now + ms, fn });
+const hopMs = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 220 : S.tour ? 900 : 650) / (S.tour ? 1 : S.speed);
+function fly(name, kind, label, o = {}) {
+  let a = E[name].p; if (o.rev) a = a.slice().reverse();
+  const b = document.getElementById('b_' + name);
+  return new Promise(res => {
+    const g = document.createElementNS(NS, 'g');
+    g.setAttribute('class', 'pkt ' + kind);
+    g.innerHTML = `<circle r="7"/><text x="10" y="-9">${esc(label)}</text>`;
+    $('#pk').appendChild(g);
+    if (b && !o.rev && E[name].k === kind) b.classList.add('lit');
+    const seg = []; let L = 0;
+    for (let i = 1; i < a.length; i++) { const d = Math.hypot(a[i][0] - a[i - 1][0], a[i][1] - a[i - 1][1]); seg.push(d); L += d; }
+    active.push({ g, a, seg, L, t0: ac, dur: hopMs() * Math.max(.6, Math.min(1.4, L / 90)), end: () => { if (b) setTimeout(() => b.classList.remove('lit'), 250); if (o.boom) boom(a[a.length - 1], o.boom); res(); } });
+  });
+}
+function boom(at, why) {
+  const g = document.createElementNS(NS, 'g');
+  g.setAttribute('class', 'boom'); g.setAttribute('transform', `translate(${at[0]} ${at[1]})`);
+  g.innerHTML = `<path d="M-8-8L8 8M8-8L-8 8"/><text x="12" y="5">${esc(why)}</text>`;
+  $('#pk').appendChild(g); setTimeout(() => g.remove(), S.tour ? 4500 : 2200);
+}
+function pulse(n) { const g = document.getElementById('n_' + n); if (!g) return; g.classList.add('pulse'); setTimeout(() => g.classList.remove('pulse'), 450); }
+function frame(now) {
+  const dt = Math.min(400, now - lastF); lastF = now;
+  if (S.running || S.tour) { ac += dt; S.now += dt * (S.tour ? 1 : S.speed); tick(); }
+  for (const j of jobs.slice()) if (S.now >= j.at) { jobs.splice(jobs.indexOf(j), 1); j.fn(); }
+  for (const p of active.slice()) {
+    const k = Math.min(1, (ac - p.t0) / p.dur);
+    let d = k * p.L, i = 0;
+    while (i < p.seg.length - 1 && d > p.seg[i]) { d -= p.seg[i]; i++; }
+    const f = p.seg[i] ? d / p.seg[i] : 1, A = p.a[i], B = p.a[i + 1] || A;
+    p.g.setAttribute('transform', `translate(${A[0] + (B[0] - A[0]) * f} ${A[1] + (B[1] - A[1]) * f})`);
+    if (k >= 1) { active.splice(active.indexOf(p), 1); p.g.remove(); p.end(); }
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------------- terminais ---------------- */
+const push = (arr, html, max = 120) => { arr.push(html); if (arr.length > max) arr.shift(); if (['serial', 'mqtt', 'log'].includes(S.tab)) renderTab(); };
+const serial = (t, c = '') => push(S.serial, `<span class="d">${hms(S.now)}</span> <span class="${c}">${esc(t)}</span>`);
+function iotaLog(lvl, op, msg) { push(S.log, `<span class="d">time=${iso()} |</span> <span class="${lvl === 'ERROR' ? 'r' : lvl === 'WARN' ? 'o' : 'g'}">lvl=${lvl}</span> | op=${esc(op)} | msg=${esc(msg)}`); }
+
+/* ---------------- firmware do ESP32 (smart_lamp.ino) ---------------- */
+const espTopics = () => { const b = `/${S.esp.key}/${S.esp.dev}`; return { attrs: b + '/attrs', lum: b + '/attrs/l', cmd: b + '/cmd', exe: b + '/cmdexe' }; };
+function setLed(on) { S.esp.led = on; renderEsp(); }
+function readLuminosity() {
+  const reading = Math.max(0, Math.min(4095, Math.round(S.light / 100 * 4095 + (Math.random() - .5) * 60)));
+  return Math.floor(reading * 100 / 4095);
+}
+function publishState() { const t = espTopics(), m = S.esp.led ? 's|on' : 's|off'; S.esp.lastState = S.now; serial(`-> ${t.attrs} ${m}`, 'y'); return publish(t.attrs, m); }
+function publishLuminosity() { const t = espTopics(), m = String(readLuminosity()); S.esp.lastLumi = S.now; serial(`-> ${t.lum} ${m}`, 'y'); return publish(t.lum, m); }
+function tick() {
+  const e = S.esp;
+  if (S.dash.on && !S.tour && !S.prep && S.now - S.dash.last >= 3000) dashPoll();
+  if (!e.power) return;
+  if (e.boot > S.now) return;
+  if (!e.wifi) {
+    if (e.wifiUp || e.conn) { e.wifiUp = false; e.conn = false; serial('Connecting to Wi-Fi your_wifi_network', ''); renderEsp(); }
+    if (S.now - (e.dot || 0) > 1000 && S.serial.length) { e.dot = S.now; const l = S.serial[S.serial.length - 1]; if (l.includes('Connecting to Wi-Fi') && l.length < 400) { S.serial[S.serial.length - 1] = l.replace(/<\/span>$/, '.</span>'); if (S.tab === 'serial') renderTab(); } }
+    return;
+  }
+  if (!e.wifiUp) { e.wifiUp = true; serial('Wi-Fi connected. IP: 192.168.0.42', 'g'); }
+  if (!e.conn) {
+    if (S.now - e.lastTry < 2000) return;
+    e.lastTry = S.now; e.conn = true;
+    serial(`Connecting to broker fiware_server_ip:1883 as fiware-${e.dev}-${e.mac}... connected`, 'g');
+    renderEsp();
+    if (S.tour || S.prep) return;
+    publishState(); publishLuminosity();
+    return;
+  }
+  if (S.tour || S.prep) return;
+  if (S.now - e.lastLumi >= 5000) publishLuminosity();
+  if (S.now - e.lastState >= 60000) publishState();
+}
+function boot() {
+  const e = S.esp;
+  e.conn = false; e.wifiUp = false; e.led = false;
+  serial('ets Jun  8 2016 00:22:57 · rst:0x1 (POWERON_RESET)', 'd');
+  for (let i = 0; i < 6; i++) later(i * 150, () => { e.led = i % 2 === 0; renderEsp(); });
+  later(900, () => { e.led = false; renderEsp(); serial('Connecting to Wi-Fi your_wifi_network....', ''); });
+  e.boot = S.now + 1500; e.lastTry = -9e9;
+}
+function espOnMessage(topic, msg) {
+  serial(`<- ${topic} ${msg}`, 'o');
+  const at = msg.indexOf('@'), bar = msg.indexOf('|', at + 1);
+  if (at < 0) return;
+  const device = msg.slice(0, at), command = msg.slice(at + 1, bar < 0 ? msg.length : bar);
+  if (device !== S.esp.dev) return;
+  const t = espTopics();
+  const conf = r => { if (!S.esp.cmdexe) return; serial(`-> ${t.exe} ${S.esp.dev}@${command}|${r}`, 'y'); publish(t.exe, `${S.esp.dev}@${command}|${r}`, true); };
+  if (command === 'on') { setLed(true); conf('ok'); }
+  else if (command === 'off') { setLed(false); conf('ok'); }
+  else { conf('unknown command'); return; }
+  publishState();
+}
+
+/* ---------------- broker MQTT ---------------- */
+async function publish(topic, payload, isCmd) {
+  push(S.mqtt, `<span class="y">${esc(topic)}</span> ${esc(payload)}`);
+  S.busy++;
+  try {
+    await fly('e1', isCmd ? 'cmd' : 'tel', isCmd ? 'D cmdexe' : 'UL');
+    pulse('mqtt');
+    if (/^\/[^/]+\/[^/]+\/(attrs(\/[^/]+)?|cmdexe)$/.test(topic)) { await fly('e2', isCmd ? 'cmd' : 'tel', isCmd ? 'D' : 'UL'); await iotaMqtt(topic, payload); }
+  } finally { S.busy--; }
+}
+async function brokerCmd(topic, payload) {
+  push(S.mqtt, `<span class="o">${esc(topic)}</span> ${esc(payload)}`);
+  await fly('C1', 'cmd', 'C cmd');
+  pulse('mqtt');
+  const e = S.esp;
+  if (e.power && e.conn && espTopics().cmd === topic) { await fly('C2', 'cmd', 'C'); espOnMessage(topic, payload); }
+  else boom(E.C1.p[1], e.power && e.conn ? `ninguém assina ${topic}` : 'ESP32 desconectado: mensagem perdida');
+}
+
+/* ---------------- IoT Agent ---------------- */
+const findGroup = k => S.P.groups.find(g => g.apikey === k);
+const findDev = (k, d) => S.P.devices.find(d2 => d2.apikey === k && d2.device_id === d);
+function deviceCheck(k, d, topic) {
+  if (!findGroup(k)) {
+    iotaLog('ERROR', 'IoTAgentNGSI.Alarms', `Raising [MONGO-ALARM_07]: {"name":"DEVICE_GROUP_NOT_FOUND","message":"Couldn't find device group for fields: [\\"resource\\",\\"apikey\\"] and values: {\\"resource\\":\\"/iot/d\\",\\"apikey\\":\\"${k}\\"}","code":404}`);
+    if (topic) iotaLog('WARN', 'IOTAUL.Common.Binding', `MEASURES-004: Device not found for topic ${topic}`);
+    return { err: 'group', body: { name: 'DEVICE_GROUP_NOT_FOUND', message: `Couldn't find device group for fields: ["resource","apikey"] and values: {"resource":"/iot/d","apikey":"${k}"}` } };
+  }
+  const dev = findDev(k, d);
+  if (!dev) {
+    iotaLog('INFO', 'IoTAgentNGSI.DeviceService', `Device {"id":"${d}","apikey":"${k}","service":"smart","subservice":"/","type":"Lamp"} not provisioned due autoprovision is disabled by its conf`);
+    if (topic) iotaLog('WARN', 'IOTAUL.Common.Binding', `MEASURES-004: Device not found for topic ${topic}`);
+    return { err: 'device', body: { name: 'DEVICE_NOT_FOUND', message: `No device was found with id:${d} and {"id":"${d}","apikey":"${k}","service":"smart","subservice":"/","type":"Lamp"}` } };
+  }
+  return { dev };
+}
+function parseUL(dev, payload, single) {
+  const out = [];
+  const pairs = single ? [single, payload] : payload.split('|');
+  for (let i = 0; i + 1 < pairs.length; i += 2) {
+    const a = dev.attributes.find(x => x.object_id === pairs[i]);
+    const name = a ? a.name : pairs[i], type = a ? a.type : 'Text';
+    const v = type === 'Integer' ? parseInt(pairs[i + 1], 10) : pairs[i + 1];
+    out.push({ name, type, value: v });
+  }
+  return out;
+}
+async function iotaMqtt(topic, payload) {
+  const [, k, d, kind, sub] = topic.split('/');
+  pulse('iota');
+  const c = deviceCheck(k, d, topic);
+  if (c.err) { boom([150, 300], c.err === 'group' ? 'apikey sem service group' : 'device não provisionado'); return; }
+  if (kind === 'cmdexe') {
+    const at = payload.indexOf('@'), bar = payload.indexOf('|');
+    const cmd = payload.slice(at + 1, bar), res = payload.slice(bar + 1);
+    await fly('e3', 'cmd', 'E status');
+    orionSet(c.dev.entity_name, c.dev.entity_type, [{ name: cmd + '_status', type: 'commandStatus', value: 'OK' }, { name: cmd + '_info', type: 'commandResult', value: res }]);
+    return;
+  }
+  await toOrion(c.dev, parseUL(c.dev, payload, sub));
+}
+async function toOrion(dev, attrs) {
+  await fly('e3', 'tel', 'NGSI');
+  const changed = orionSet(dev.entity_name, dev.entity_type, attrs, true);
+  notify(dev.entity_name, changed);
+}
+
+/* ---------------- Orion ---------------- */
+function orionSet(id, type, attrs, measure) {
+  const P = S.P, ts = iso();
+  let e = P.entities[id];
+  if (!e) e = P.entities[id] = { id, type, attrs: {} };
+  if (measure) e.attrs.TimeInstant = { type: 'DateTime', value: ts, metadata: {} };
+  for (const a of attrs) e.attrs[a.name] = { type: a.type, value: a.value, metadata: { TimeInstant: { type: 'DateTime', value: ts } } };
+  pulse('orion'); render();
+  return attrs.map(a => a.name);
+}
+async function notify(id, changed) {
+  for (const s of S.P.subs) {
+    if (!s.subject.entities.some(x => x.id === id) || !s.subject.condition.attrs.some(a => changed.includes(a))) continue;
+    const e = S.P.entities[id], v = e.attrs.luminosity;
+    if (!v) continue;
+    S.busy++;
+    try {
+      await fly('e4', 'tel', 'notify');
+      s.notification.timesSent = (s.notification.timesSent || 0) + 1;
+      s.notification.lastNotification = s.notification.lastSuccess = iso().replace(/\.\d+Z$/, '.000Z');
+      s.notification.lastSuccessCode = 200;
+      pulse('sth');
+      await fly('e5', 'tel', 'insert');
+      const key = `${e.type}|${id}`;
+      (S.P.sth[key] = S.P.sth[key] || []).push({ _id: oid(), recvTime: iso(), attrName: 'luminosity', attrType: 'Integer', attrValue: v.value });
+      pulse('mhist'); render();
+    } finally { S.busy--; }
+  }
+}
+function norm(e, opts = {}) {
+  const o = { id: e.id, type: e.type };
+  for (const [k, a] of Object.entries(e.attrs)) if (!opts.attrs || opts.attrs.includes(k)) o[k] = opts.kv ? a.value : { type: a.type, value: a.value, metadata: a.metadata };
+  return o;
+}
+
+/* ---------------- dashboard.py ---------------- */
+async function dashPoll() {
+  S.dash.last = S.now;
+  await fly('six', 'tel', 'GET');
+  const vals = (S.P.sth[`Lamp|${V.entity_id}`] || []).slice(-30);
+  await fly('six', 'tel', '200', { rev: true });
+  for (const v of vals) S.dash.data[v.recvTime] = v.attrValue;
+  const ks = Object.keys(S.dash.data).sort();
+  if (ks.length > 200) for (const k of ks.slice(0, ks.length - 200)) delete S.dash.data[k];
+  drawChart();
+}
+const drawChart = () => {
+  const s = $('#chart'), W = s.clientWidth, H = s.clientHeight;
+  if (!W || !H) return;
+  const pts = Object.entries(S.dash.data).sort((a, b) => a[0] < b[0] ? -1 : 1);
+  $('#dashState').textContent = pts.length ? `último valor ${pts[pts.length - 1][1]}` : 'aguardando dados';
+  if (!pts.length) { s.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle">Waiting for data from STH-Comet...</text>`; return; }
+  const L = 40, R = 12, T = 30, B = 26;
+  const ts = pts.map(p => Date.parse(p[0])), t0 = ts[0], t1 = Math.max(ts[ts.length - 1], t0 + 1000);
+  const x = t => L + (t - t0) / (t1 - t0) * (W - L - R), y = v => T + (1 - v / 100) * (H - T - B);
+  const mean = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+  let g = `<text x="${L}" y="18" style="font:600 14px var(--f-body);fill:var(--ink)">Latest value: ${pts[pts.length - 1][1]}</text>`;
+  for (const v of [0, 25, 50, 75, 100]) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  const nt = W < 520 ? 2 : 4;
+  for (let i = 0; i <= nt; i++) { const t = t0 + (t1 - t0) * i / nt; g += `<text x="${x(t)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === nt ? 'end' : 'middle'}">${new Date(t).toLocaleTimeString('pt-BR', { hour12: false })}</text>`; }
+  g += `<line x1="${L}" x2="${W - R}" y1="${y(mean)}" y2="${y(mean)}" stroke="#2563eb" stroke-width="2" stroke-dasharray="6 4"/><text x="${W - R}" y="${y(mean) - 6}" text-anchor="end" style="fill:#2563eb">mean (${mean.toFixed(1)})</text>`;
+  g += `<polyline points="${pts.map((p, i) => `${x(ts[i]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(' ')}" fill="none" stroke="#ea580c" stroke-width="2"/>`;
+  g += pts.map((p, i) => `<circle cx="${x(ts[i]).toFixed(1)}" cy="${y(p[1]).toFixed(1)}" r="2.8" fill="#ea580c"/>`).join('');
+  s.innerHTML = g;
+};
+const chartRO = new ResizeObserver(drawChart);
+chartRO.observe($('#chart'));
+
+/* ---------------- collection do Postman ---------------- */
+const HJ = ['Content-Type: application/json', 'fiware-service: {{service}}', 'fiware-servicepath: {{servicepath}}'];
+const HF = ['fiware-service: {{service}}', 'fiware-servicepath: {{servicepath}}'];
+const DEVBODY = { devices: [{ device_id: '{{device_id}}', apikey: '{{apikey}}', entity_name: '{{entity_id}}', entity_type: '{{entity_type}}', protocol: 'PDI-IoTA-UltraLight', transport: 'MQTT', commands: [{ name: 'on', type: 'command' }, { name: 'off', type: 'command' }], attributes: [{ object_id: 's', name: 'state', type: 'Text' }, { object_id: 'l', name: 'luminosity', type: 'Integer' }] }] };
+const SUBBODY = { description: 'Notify STH-Comet of all luminosity changes', subject: { entities: [{ id: '{{entity_id}}', type: '{{entity_type}}' }], condition: { attrs: ['luminosity'] } }, notification: { httpCustom: { url: '{{sth_notify_url}}', json: { contextResponses: [{ contextElement: { id: '${id}', type: '${type}', isPattern: 'false', attributes: [{ name: 'luminosity', type: 'Integer', value: '${luminosity}' }] }, statusCode: { code: '200', reasonPhrase: 'OK' } }] } }, attrs: ['luminosity'] } };
+const nf = { error: 'NotFound', description: 'The requested entity has not been found. Check type and id' };
+const t200 = r => [['Status 200', r.status === 200]], t201 = r => [['Status 201', r.status === 201]], t204 = r => [['Status 204', r.status === 204]];
+const COLL = [
+  ['0. Health Check', [
+    ['0.1', 'Orion Context Broker version', 'GET', 'http://{{url}}:1026/version', [], null, 'orion', 'Confirma que o Orion está no ar.',
+      () => ({ status: 200, body: { orion: { version: '4.5.0', uptime: upt(), git_hash: '7ca91327a5675493066550218a5103d46df99d98', compile_time: 'Tue Apr 14 10:23:35 UTC 2026', compiled_by: 'root', compiled_in: 'buildkitsandbox', release_date: 'Tue Apr 14 10:23:35 UTC 2026', machine: 'x86_64', doc: 'https://fiware-orion.rtfd.io/en/4.5.0/' } } }),
+      r => [['Status 200', r.status === 200], ['Orion responded', !!(r.body && r.body.orion)]]],
+    ['0.2', 'IoT Agent UltraLight version', 'GET', 'http://{{url}}:4041/iot/about', [], null, 'iota', 'Confirma que o IoT Agent está no ar.',
+      () => ({ status: 200, body: { libVersion: '4.7.0', port: '4041', baseRoot: '/', version: '3.7.0' } }), t200],
+    ['0.3', 'STH-Comet version', 'GET', 'http://{{url}}:8666/version', [], null, 'sth', 'Confirma que o STH-Comet está no ar.', () => ({ status: 200, body: { version: '2.11.0' } }), t200]]],
+  ['1. Orion Context Broker (NGSI-v2)', [
+    ['1.1', 'Create a Smart Lamp entity', 'POST', 'http://{{url}}:1026/v2/entities', HJ, { id: '{{demo_entity_id}}', type: '{{entity_type}}', luminosity: { type: 'Integer', value: 30 }, state: { type: 'Text', value: 'off' } }, 'orion',
+      'Cria uma segunda lâmpada direto no Orion, sem dispositivo: o Orion só guarda contexto, não sabe se existe hardware por trás.',
+      () => { const id = V.demo_entity_id; if (S.P.entities[id]) return { status: 422, body: { error: 'Unprocessable', description: 'Already Exists' } }; S.P.entities[id] = { id, type: 'Lamp', attrs: { luminosity: { type: 'Integer', value: 30, metadata: {} }, state: { type: 'Text', value: 'off', metadata: {} } } }; return { status: 201, body: '', loc: `/v2/entities/${id}?type=Lamp` }; }, t201],
+    ['1.2', 'List entities', 'GET', 'http://{{url}}:1026/v2/entities', HF, null, 'orion', 'Lista todas as entidades do service smart.', () => ({ status: 200, body: Object.values(S.P.entities).map(e => norm(e)) }), t200],
+    ['1.3', 'Get entity (keyValues)', 'GET', 'http://{{url}}:1026/v2/entities/{{demo_entity_id}}?options=keyValues', HF, null, 'orion', 'keyValues devolve só os valores, sem tipos nem metadados.',
+      () => { const e = S.P.entities[V.demo_entity_id]; return e ? { status: 200, body: norm(e, { kv: 1 }) } : { status: 404, body: nf }; },
+      r => [['Status 200', r.status === 200], ['luminosity present', !!(r.body && 'luminosity' in r.body)]]],
+    ['1.4', 'Update attributes (PATCH)', 'PATCH', 'http://{{url}}:1026/v2/entities/{{demo_entity_id}}/attrs', HJ, { luminosity: { type: 'Integer', value: 60 }, state: { type: 'Text', value: 'on' } }, 'orion', 'Atualiza vários atributos de uma vez.',
+      () => { const e = S.P.entities[V.demo_entity_id]; if (!e) return { status: 404, body: nf }; e.attrs.luminosity = { type: 'Integer', value: 60, metadata: {} }; e.attrs.state = { type: 'Text', value: 'on', metadata: {} }; return { status: 204, body: '' }; }, t204],
+    ['1.5', 'Update a single attribute value', 'PUT', 'http://{{url}}:1026/v2/entities/{{demo_entity_id}}/attrs/luminosity/value', ['Content-Type: text/plain', ...HF], '75', 'orion', 'Troca só o valor de um atributo, com corpo em texto puro.',
+      () => { const e = S.P.entities[V.demo_entity_id]; if (!e) return { status: 404, body: nf }; e.attrs.luminosity.value = 75; return { status: 204, body: '' }; }, t204],
+    ['1.6', 'Filter entities (q)', 'GET', 'http://{{url}}:1026/v2/entities?type={{entity_type}}&q=luminosity>50;state==on&options=keyValues', HF, null, 'orion', 'Filtra entidades por condição sobre os atributos.',
+      () => ({ status: 200, body: Object.values(S.P.entities).filter(e => e.type === 'Lamp' && e.attrs.luminosity && e.attrs.luminosity.value > 50 && e.attrs.state && e.attrs.state.value === 'on').map(e => norm(e, { kv: 1 })) }),
+      r => [['Status 200', r.status === 200], ['filter returned the lamp', Array.isArray(r.body) && r.body.some(e => e.id === V.demo_entity_id)]]],
+    ['1.7', 'Delete entity', 'DELETE', 'http://{{url}}:1026/v2/entities/{{demo_entity_id}}', HF, null, 'orion', 'Apaga a lâmpada de demonstração.',
+      () => { if (!S.P.entities[V.demo_entity_id]) return { status: 404, body: nf }; delete S.P.entities[V.demo_entity_id]; return { status: 204, body: '' }; }, t204]]],
+  ['2. Provisioning (run once)', [
+    ['2.1', 'Create service group', 'POST', 'http://{{url}}:4041/iot/services', HJ, { services: [{ apikey: '{{apikey}}', resource: '/iot/d', entity_type: '{{entity_type}}', autoprovision: false }] }, 'iota',
+      'Cria o grupo com apikey TEF. Com autoprovision false, mensagens de dispositivos ainda não provisionados são descartadas.',
+      () => { if (findGroup(V.apikey)) return { status: 409, body: { name: 'DUPLICATE_GROUP', message: `A device configuration already exists for resource /iot/d and API Key ${V.apikey} and {"apikey":"${V.apikey}","resource":"/iot/d","autoprovision":false,"type":"Lamp","service":"smart","subservice":"/"}` } }; S.P.groups.push({ _id: oid(), resource: '/iot/d', apikey: V.apikey, service: 'smart', subservice: '/', autoprovision: false, entity_type: 'Lamp' }); return { status: 201, body: {} }; }, t201],
+    ['2.2', 'List service groups', 'GET', 'http://{{url}}:4041/iot/services', HF, null, 'iota', 'Lista os grupos do service smart.',
+      () => ({ status: 200, body: { count: S.P.groups.length, services: S.P.groups.map(g => ({ commands: [], lazy: [], attributes: [], _id: g._id, resource: g.resource, apikey: g.apikey, service: g.service, subservice: g.subservice, autoprovision: false, __v: 0, static_attributes: [], internal_attributes: [], entity_type: g.entity_type })) } }),
+      r => [['Status 200', r.status === 200], ['at least one group exists', !!(r.body && r.body.count > 0)]]],
+    ['2.3', 'Provision the Smart Lamp', 'POST', 'http://{{url}}:4041/iot/devices', HJ, DEVBODY, 'iota',
+      'Liga o device lamp001 à entidade urn:ngsi-ld:Lamp:001: l vira luminosity (Integer), s vira state (Text), e os comandos on e off são registrados no Orion.',
+      () => {
+        if (findDev(V.apikey, V.device_id)) return { status: 409, body: { name: 'DUPLICATE_DEVICE_ID', message: `A device with the same info (DeviceId, ApiKey, Service, Subservice) was found:${V.device_id} and {"id":"${V.device_id}","apikey":"${V.apikey}","type":"Lamp","name":"${V.entity_id}","service":"smart","subservice":"/"}` } };
+        S.P.devices.push({ device_id: V.device_id, apikey: V.apikey, service: 'smart', service_path: '/', entity_name: V.entity_id, entity_type: 'Lamp', transport: 'MQTT', attributes: [{ object_id: 's', name: 'state', type: 'Text' }, { object_id: 'l', name: 'luminosity', type: 'Integer' }], lazy: [], commands: [{ object_id: 'on', name: 'on', type: 'command' }, { object_id: 'off', name: 'off', type: 'command' }], static_attributes: [], protocol: 'PDI-IoTA-UltraLight' });
+        const e = S.P.entities[V.entity_id] || (S.P.entities[V.entity_id] = { id: V.entity_id, type: 'Lamp', attrs: {} });
+        e.attrs.on = { type: 'command', value: '', metadata: {} }; e.attrs.off = { type: 'command', value: '', metadata: {} };
+        S.P.regs.push({ id: oid(), dataProvided: { entities: [{ id: V.entity_id, type: 'Lamp' }], attrs: ['on', 'off'] }, provider: { http: { url: 'http://iot-agent:4041' }, supportedForwardingMode: 'all', legacyForwarding: false }, status: 'active' });
+        return { status: 201, body: {}, after: async () => { await fly('e3', 'cmd', 'registro'); pulse('orion'); } };
+      }, t201],
+    ['2.4', 'List devices', 'GET', 'http://{{url}}:4041/iot/devices', HF, null, 'iota', 'Lista os dispositivos provisionados.',
+      () => ({ status: 200, body: { count: S.P.devices.length, devices: S.P.devices } }),
+      r => [['Status 200', r.status === 200], ['device provisioned', !!(r.body && r.body.devices && r.body.devices.some(d => d.device_id === V.device_id))]]],
+    ['2.5', 'Get the command registration', 'GET', 'http://{{url}}:1026/v2/registrations', HF, null, 'orion',
+      'A registration que o IoT Agent criou sozinho no Orion: diz que on e off da Lamp:001 são fornecidos pelo iot-agent:4041. É ela que faz os comandos chegarem ao dispositivo (passo B).',
+      () => ({ status: 200, body: S.P.regs }), r => [['Status 200', r.status === 200], ['registration created by the IoT Agent', JSON.stringify(r.body || '').includes(V.entity_id)]]],
+    ['2.6', 'Create subscription to STH-Comet', 'POST', 'http://{{url}}:1026/v2/subscriptions', HJ, SUBBODY, 'orion',
+      'Toda mudança de luminosity vira notificação para http://sth-comet:8666/notify, um endereço interno da rede Docker. Repetir esta requisição cria uma segunda subscription e cada medida passa a ser gravada duas vezes.',
+      () => { const id = oid(); S.P.subs.push({ id, description: SUBBODY.description, status: 'active', subject: { entities: [{ id: V.entity_id, type: 'Lamp' }], condition: { attrs: ['luminosity'], notifyOnMetadataChange: true } }, notification: { attrs: ['luminosity'], onlyChangedAttrs: false, attrsFormat: 'normalized', httpCustom: resolve(SUBBODY).notification.httpCustom, covered: false } }); V.subscription_id = id; return { status: 201, body: '', loc: `/v2/subscriptions/${id}` }; }, t201]]],
+  ['3. Simulate the device (no hardware)', [
+    ['3.1', 'Send measurement (UltraLight over HTTP)', 'POST', 'http://{{url}}:7896/iot/d?k={{apikey}}&i={{device_id}}', ['Content-Type: text/plain'], 's|off|l|{{luminosity}}', 'http',
+      'Faz o papel do ESP32, mas por HTTP na porta 7896: pula os passos 1 e 2 do MQTT. O valor de luminosity é sorteado antes de enviar.', null, t200],
+    ['3.2', 'Read luminosity in Orion', 'GET', 'http://{{url}}:1026/v2/entities/{{entity_id}}/attrs/luminosity', [...HF, 'Accept: application/json'], null, 'orion', 'luminosity chega como número porque o tipo Integer foi declarado no provisionamento.',
+      () => attrGet('luminosity'), r => [['Status 200', r.status === 200], ['luminosity is a number', !!(r.body && typeof r.body.value === 'number')]]],
+    ['3.3', 'Read state in Orion', 'GET', 'http://{{url}}:1026/v2/entities/{{entity_id}}/attrs/state', [...HF, 'Accept: application/json'], null, 'orion', 'Estado do LED publicado pelo ESP32.', () => attrGet('state'), t200]]],
+  ['4. Commands', [
+    ['4.1', 'Turn the Smart Lamp on', 'PATCH', 'http://{{url}}:1026/v2/entities/{{entity_id}}/attrs', HJ, { on: { type: 'command', value: '' } }, 'orion', 'Passo A: o comando on vai para o Orion, nunca direto ao ESP32.', null, t204],
+    ['4.2', 'Turn the Smart Lamp off', 'PATCH', 'http://{{url}}:1026/v2/entities/{{entity_id}}/attrs', HJ, { off: { type: 'command', value: '' } }, 'orion', 'Passo A com o comando off.', null, t204],
+    ['4.3', 'Check command status', 'GET', 'http://{{url}}:1026/v2/entities/{{entity_id}}?attrs=on_status,on_info,off_status,off_info&options=keyValues', HF, null, 'orion',
+      'PENDING: o IoT Agent publicou, mas ainda não recebeu a confirmação. OK: o ESP32 confirmou em /cmdexe (passos D e E).',
+      () => { const e = S.P.entities[V.entity_id]; return e ? { status: 200, body: norm(e, { kv: 1, attrs: ['on_status', 'on_info', 'off_status', 'off_info'] }) } : { status: 404, body: nf }; },
+      r => [['Status 200', r.status === 200], ['command status present', !!(r.body && 'on_status' in r.body)]]]]],
+  ['5. History (STH-Comet)', [
+    ['5.1', 'List subscriptions', 'GET', 'http://{{url}}:1026/v2/subscriptions', HF, null, 'orion', 'timesSent cresce a cada notificação; lastSuccessCode deve ser 200.',
+      () => ({ status: 200, body: S.P.subs.map(subView) }), r => { const t = [['Status 200', r.status === 200]]; const s = Array.isArray(r.body) && r.body.find(x => x.id === V.subscription_id); if (s) t.push(['subscription active', s.status === 'active']); return t; }],
+    ['5.2', 'History: last N values', 'GET', 'http://{{url}}:8666/STH/v1/contextEntities/type/{{entity_type}}/id/{{entity_id}}/attributes/luminosity?lastN={{lastN}}', HF, null, 'sth', 'As últimas 30 leituras gravadas (lastN aceita no máximo 100).',
+      () => ({ status: 200, body: sthResp((S.P.sth[`Lamp|${V.entity_id}`] || []).slice(-30)) }),
+      r => { let n = 0; try { n = r.body.contextResponses[0].contextElement.attributes[0].values.length; } catch (e) { } return [['Status 200', r.status === 200], ['history has values', n > 0]]; }],
+    ['5.3', 'History: paginated by period', 'GET', 'http://{{url}}:8666/STH/v1/contextEntities/type/{{entity_type}}/id/{{entity_id}}/attributes/luminosity?hLimit=100&hOffset=0&dateFrom={{dateFrom}}', HF, null, 'sth', 'Valores da última hora, de 100 em 100 (hOffset pagina).',
+      () => { const f = Date.parse(V.dateFrom || 0); return { status: 200, body: sthResp((S.P.sth[`Lamp|${V.entity_id}`] || []).filter(v => Date.parse(v.recvTime) >= f).slice(0, 100)) }; }, t200],
+    ['5.4', 'Aggregated history (maximum per minute)', 'GET', 'http://{{url}}:8666/STH/v1/contextEntities/type/{{entity_type}}/id/{{entity_id}}/attributes/luminosity?aggrMethod=max&aggrPeriod=minute', HF, null, 'sth', 'O STH-Comet também guarda agregados: aqui, o máximo de cada minuto.',
+      () => ({ status: 200, body: aggr() }), t200]]],
+  ['6. Cleanup', [
+    ['6.1', 'Delete subscription', 'DELETE', 'http://{{url}}:1026/v2/subscriptions/{{subscription_id}}', HF, null, 'orion', 'Usa o subscription_id guardado pela 2.6.',
+      () => { const i = S.P.subs.findIndex(s => s.id === V.subscription_id); if (i < 0) return { status: 404, body: { error: 'NotFound', description: 'The requested subscription has not been found. Check id' } }; S.P.subs.splice(i, 1); return { status: 204, body: '' }; }, t204],
+    ['6.2', 'Delete history in STH-Comet', 'DELETE', 'http://{{url}}:8666/STH/v1/contextEntities/type/{{entity_type}}/id/{{entity_id}}', HF, null, 'sth', 'Apaga o histórico da entidade.', () => { delete S.P.sth[`Lamp|${V.entity_id}`]; S.dash.data = {}; drawChart(); return { status: 204, body: '' }; }, t204],
+    ['6.3', 'Delete device in the IoT Agent', 'DELETE', 'http://{{url}}:4041/iot/devices/{{device_id}}', HF, null, 'iota', 'Remove o device e também a registration dos comandos.',
+      () => { const i = S.P.devices.findIndex(d => d.device_id === V.device_id); if (i < 0) return { status: 404, body: { name: 'DEVICE_NOT_FOUND', message: `No device was found with id:${V.device_id} and {"service":"smart","subservice":"/"}` } }; const d = S.P.devices.splice(i, 1)[0]; S.P.regs = S.P.regs.filter(r => !r.dataProvided.entities.some(x => x.id === d.entity_name)); return { status: 204, body: '' }; }, t204],
+    ['6.4', 'Delete entity in Orion', 'DELETE', 'http://{{url}}:1026/v2/entities/{{entity_id}}', HF, null, 'orion', 'Apaga a entidade da Smart Lamp.', () => { if (!S.P.entities[V.entity_id]) return { status: 404, body: nf }; delete S.P.entities[V.entity_id]; return { status: 204, body: '' }; }, t204],
+    ['6.5', 'Delete service group', 'DELETE', 'http://{{url}}:4041/iot/services/?resource=/iot/d&apikey={{apikey}}', HF, null, 'iota', 'Apaga o service group.',
+      () => { const i = S.P.groups.findIndex(g => g.apikey === V.apikey); if (i < 0) return { status: 404, body: { name: 'DEVICE_GROUP_NOT_FOUND', message: `Couldn't find device group for fields: ["resource","apikey"] and values: {"resource":"/iot/d","apikey":"${V.apikey}"}` } }; S.P.groups.splice(i, 1); return { status: 204, body: '' }; }, t204]]]];
+const REQ = {};
+for (const [, items] of COLL) for (const r of items) REQ[r[0]] = { id: r[0], name: r[1], method: r[2], url: r[3], headers: r[4], body: r[5], to: r[6], docs: r[7], run: r[8], tests: r[9] };
+const upt = () => { const s = Math.floor(S.now / 1000); return `0 d, ${Math.floor(s / 3600)} h, ${Math.floor(s / 60) % 60} m, ${s % 60} s`; };
+function attrGet(n) { const e = S.P.entities[V.entity_id]; if (!e) return { status: 404, body: nf }; const a = e.attrs[n]; return a ? { status: 200, body: { type: a.type, value: a.value, metadata: a.metadata } } : { status: 404, body: { error: 'NotFound', description: 'The entity does not have such attribute' } }; }
+function subView(s) {
+  const n = { ...s.notification }, o = { id: s.id, description: s.description, status: s.status, subject: s.subject, notification: {} };
+  const order = ['timesSent', 'lastNotification', 'attrs', 'onlyChangedAttrs', 'attrsFormat', 'httpCustom', 'lastSuccess', 'lastSuccessCode', 'covered'];
+  for (const k of order) if (n[k] !== undefined) o.notification[k] = n[k];
+  return o;
+}
+function sthResp(values) { return { contextResponses: [{ contextElement: { attributes: [{ name: 'luminosity', values }], id: V.entity_id, isPattern: false, type: 'Lamp' }, statusCode: { code: '200', reasonPhrase: 'OK' } }] }; }
+function aggr() {
+  const by = {};
+  for (const v of S.P.sth[`Lamp|${V.entity_id}`] || []) {
+    const d = new Date(v.recvTime), o = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours())).toISOString(), m = d.getUTCMinutes();
+    const g = by[o] = by[o] || {}; const p = g[m] = g[m] || { offset: m, samples: 0, max: -Infinity };
+    p.samples++; p.max = Math.max(p.max, v.attrValue);
+  }
+  return { contextResponses: [{ contextElement: { attributes: [{ name: 'luminosity', values: Object.entries(by).map(([o, g]) => ({ _id: { attrName: 'luminosity', origin: o, resolution: 'minute' }, points: Object.values(g) })) }], id: V.entity_id, isPattern: false, type: 'Lamp' }, statusCode: { code: '200', reasonPhrase: 'OK' } }] };
+}
+const tpl = s => String(s).replace(/\{\{(\w+)\}\}/g, (m, k) => V[k] !== undefined ? V[k] : m);
+function resolve(o) { return o == null ? o : typeof o === 'string' ? tpl(o) : JSON.parse(tpl(JSON.stringify(o))); }
+
+/* rotas das requisições pelo diagrama */
+const ROUTE = { iota: ['prov', 'req'], orion: ['A', 'req'], sth: ['six', 'req'], http: ['h1', 'tel'] };
+async function send(id) {
+  const q = REQ[id];
+  if (id === '3.1') V.luminosity = String(Math.floor(Math.random() * 101));
+  if (id === '5.3') V.dateFrom = new Date(T0 + S.now - 3600 * 1000).toISOString();
+  S.sel = id; showReq(); $('#send').disabled = true;
+  $('#rsSt').textContent = ''; $('#rsSt').className = 'st'; $('#rsBody').textContent = 'Enviando…'; $('#rsTests').innerHTML = '';
+  const [edge, kind0] = ROUTE[q.to];
+  const kind = id.startsWith('4.') && id !== '4.3' ? 'cmd' : kind0;
+  S.busy++;
+  let r;
+  try {
+    await fly(edge, kind, q.method);
+    if (id === '3.1') r = await httpMeasure();
+    else if (id === '4.1' || id === '4.2') r = await command(id === '4.1' ? 'on' : 'off');
+    else r = q.run();
+    if (r.after) await r.after();
+    render();
+    await fly(edge, kind, String(r.status), { rev: true });
+  } finally { S.busy--; }
+  const tests = q.tests(r);
+  S.results[id] = tests.every(t => t[1]) ? 'done' : 'fail';
+  $('#rsSt').textContent = `${r.status} ${ST[r.status]}`; $('#rsSt').className = 'st ' + (r.status < 300 ? 's2' : 's4');
+  $('#rsBody').textContent = (r.loc ? `Location: ${r.loc}\n\n` : '') + (r.body === '' || r.body == null ? '(sem corpo)' : typeof r.body === 'string' ? r.body : J(r.body));
+  $('#rsTests').innerHTML = tests.map(([n, ok]) => `<li class="${ok ? 'p' : 'f'}"><b>${ok ? 'PASS' : 'FAIL'}</b>${esc(n)}</li>`).join('');
+  syncButtons();
+  if (q.to === 'orion') $('#ctxState').textContent = `${id} → ${r.status} ${ST[r.status]}`;
+  renderTree(); render();
+  return r;
+}
+async function httpMeasure() {
+  const c = deviceCheck(V.apikey, V.device_id, null);
+  if (c.err) { boom([250, 350], c.err === 'group' ? 'sem service group' : 'device não provisionado'); return { status: 404, body: c.body }; }
+  await toOrion(c.dev, parseUL(c.dev, `s|off|l|${V.luminosity}`));
+  return { status: 200, body: '' };
+}
+async function command(cmd) {
+  const e = S.P.entities[V.entity_id];
+  const reg = S.P.regs.find(r => r.dataProvided.entities.some(x => x.id === V.entity_id) && r.dataProvided.attrs.includes(cmd));
+  if (!reg) {
+    if (!e) return { status: 404, body: nf };
+    return { status: 422, body: { error: 'Unprocessable', description: `do not exist: ${V.entity_id} - [ ${cmd} ]` } };
+  }
+  await fly('B', 'cmd', 'B ' + cmd);
+  pulse('iota');
+  const dev = S.P.devices.find(d => d.entity_name === V.entity_id);
+  orionSet(V.entity_id, 'Lamp', [{ name: cmd + '_status', type: 'commandStatus', value: 'PENDING' }]);
+  const topic = `/${dev.apikey}/${dev.device_id}/cmd`;
+  iotaLog('INFO', 'IOTAUL.MQTT.Binding', `Sending command ${cmd} to device ${dev.device_id} on topic ${topic}`);
+  later(10, () => brokerCmd(topic, `${dev.device_id}@${cmd}|`));
+  return { status: 204, body: '' };
+}
+
+/* ---------------- interface ---------------- */
+function renderTree() {
+  $('#tree').innerHTML = COLL.map(([f, items], i) => `<details ${i < 5 ? 'open' : ''}><summary>${esc(f)}</summary>${items.map(r => `<button type="button" data-r="${r[0]}" aria-current="${S.sel === r[0]}"><span class="mth ${r[2]}">${r[2]}</span><span>${r[0]} ${esc(r[1])} ${S.results[r[0]] ? `<span class="${S.results[r[0]]}">${S.results[r[0]] === 'done' ? '✓' : '✗'}</span>` : ''}</span></button>`).join('')}</details>`).join('');
+}
+function showReq() {
+  const q = REQ[S.sel];
+  $('#rqName').textContent = `${q.id} ${q.name}`;
+  $('#rqMth').textContent = q.method; $('#rqMth').className = 'mth ' + q.method;
+  $('#rqUrl').textContent = tpl(q.url);
+  $('#rqDocs').textContent = q.docs;
+  const body = q.body == null ? '' : typeof q.body === 'string' ? tpl(q.body) : J(resolve(q.body));
+  $('#rqBody').textContent = (q.headers.map(tpl).join('\n') || '(sem cabeçalhos)') + (body ? '\n\n' + body : '');
+  for (const b of document.querySelectorAll('#tree button')) b.setAttribute('aria-current', b.dataset.r === S.sel);
+}
+const INFO = {
+  prov: ['Provisionamento', 'aplicação', 'Quem cadastra service groups e dispositivos no IoT Agent (porta 4041). Na Smart Lamp é a pasta 2 da collection do Postman. Executa-se uma vez.'],
+  ctx: ['Aplicações de contexto', 'aplicação', 'Consultam o estado atual no Orion e mandam comandos (passo A). Postman, apps web e mobile e agentes de IA ficam aqui. A aplicação nunca fala com o dispositivo: tudo passa pelo Orion.'],
+  dash: ['Dashboards', 'aplicação', 'dashboard.py consulta o histórico no STH-Comet a cada 3 s com lastN=30 (passo 6) e desenha a série e a média.'],
+  data: ['Análise de dados', 'aplicação', 'Compass, Python ou ferramentas de BI leem o histórico direto do MongoDB (porta 27017) com o usuário reader, só leitura.'],
+  iota: ['IoT Agent UltraLight 3.7', 'back-end · FIWARE GE', 'Assina /+/+/attrs, /+/+/attrs/+ e /+/+/cmdexe no Mosquitto e recebe UltraLight por HTTP na 7896. Acha o grupo pelo apikey e o device pelo device_id, converte os valores para os tipos declarados e atualiza o Orion (passo 3). Também recebe os comandos do Orion (B) e os publica em /<apikey>/<device_id>/cmd (C).'],
+  orion: ['Orion Context Broker 4.5', 'back-end · FIWARE GE', 'Guarda o estado atual das entidades (só o último valor) e oferece a API NGSI-v2 na porta 1026. Avisa os assinantes quando algo muda (subscriptions, passo 4) e repassa os comandos ao IoT Agent graças à registration (passo B).'],
+  sth: ['STH-Comet 2.11', 'back-end · FIWARE GE', 'Recebe as notificações do Orion em http://sth-comet:8666/notify e grava a série histórica (passo 5). Responde a consultas lastN, por período (hLimit, hOffset, dateFrom) e agregadas.'],
+  mhist: ['MongoDB · histórico', 'back-end · complementar', 'Banco sth_smart, com autenticação: usuário sth para gravar e reader para consultar. Publicado na porta 27017 para análise de dados.'],
+  mqtt: ['Mosquitto 2.0', 'back-end · complementar', 'Broker MQTT na porta 1883 (e 9001 por WebSocket). Entrega cada mensagem a quem assina o tópico. Não guarda histórico: com QoS 0, se ninguém assina, a mensagem some.'],
+  mctx: ['MongoDB · contexto', 'back-end · complementar', 'Banco do Orion (orion-smart) e do IoT Agent (iotagentul): estado atual, subscriptions, registrations, grupos e dispositivos. Só na rede interna, sem porta publicada.'],
+  esp: ['ESP32 · Smart Lamp', 'IoT · edge', 'Lê o LDR no GPIO 34 (ADC de 0 a 4095), converte para 0 a 100 e publica em /TEF/lamp001/attrs/l a cada 5 s. Publica o estado do LED em /TEF/lamp001/attrs quando muda e a cada 60 s. Assina /TEF/lamp001/cmd e confirma em /cmdexe. Só conhece o broker.'],
+  http: ['Dispositivo HTTP', 'IoT', 'Qualquer equipamento pode mandar UltraLight por HTTP para a porta 7896 do IoT Agent, sem MQTT. A requisição 3.1 do Postman faz exatamente isso.'] };
+function setTab(t) { S.tab = t; for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', b.dataset.tab === t); renderTab(); }
+function renderTab() {
+  const P = S.P, t = S.tab, b = $('#tabBody');
+  if (t === 'serial') b.innerHTML = `<p class="small">Monitor serial a 115200 baud: as mesmas mensagens do smart_lamp.ino.</p><pre class="term">${S.serial.join('\n') || '<span class="d">(placa desligada)</span>'}</pre>`;
+  else if (t === 'mqtt') b.innerHTML = `<p class="small"><code>docker compose exec mosquitto mosquitto_sub -t '#' -v</code> · tudo o que passa pelo broker.</p><pre class="term">${S.mqtt.join('\n') || '<span class="d">(sem mensagens)</span>'}</pre>`;
+  else if (t === 'log') b.innerHTML = `<p class="small"><code>docker compose logs -f iot-agent</code> · trechos relevantes.</p><pre class="term">${S.log.join('\n') || '<span class="d">(sem eventos)</span>'}</pre>`;
+  else if (t === 'iota') b.innerHTML = `<h3>Service groups (${P.groups.length})</h3><div class="scroll"><table><thead><tr><th>apikey</th><th>resource</th><th>entity_type</th><th>autoprovision</th></tr></thead><tbody>${P.groups.map(g => `<tr><td class="m">${esc(g.apikey)}</td><td class="m">${g.resource}</td><td class="m">${g.entity_type}</td><td class="m">false</td></tr>`).join('') || '<tr><td colspan="4" class="small">Nenhum. Rode a 2.1.</td></tr>'}</tbody></table></div>
+    <h3 style="margin-top:12px">Dispositivos (${P.devices.length})</h3><div class="scroll"><table><thead><tr><th>device_id</th><th>apikey</th><th>entidade</th><th>atributos</th><th>comandos</th></tr></thead><tbody>${P.devices.map(d => `<tr><td class="m">${esc(d.device_id)}</td><td class="m">${esc(d.apikey)}</td><td class="m">${esc(d.entity_name)}</td><td class="m">s→state · l→luminosity</td><td class="m">on, off</td></tr>`).join('') || '<tr><td colspan="5" class="small">Nenhum. Rode a 2.3.</td></tr>'}</tbody></table></div>`;
+  else if (t === 'orion') b.innerHTML = `<h3>Entidades (${Object.keys(P.entities).length})</h3><pre>${esc(Object.values(P.entities).map(e => J(norm(e, { kv: 1 }))).join('\n') || '[]')}</pre>
+    <p class="small" style="margin-top:10px">Registrations: ${P.regs.length} · Subscriptions: ${P.subs.length}${P.subs.length > 1 ? ' (duplicada: cada medida é gravada mais de uma vez)' : ''}${P.subs.map(s => ` · timesSent ${s.notification.timesSent || 0}`).join('')}</p>`;
+  else if (t === 'sth') { const v = P.sth[`Lamp|${V.entity_id}`] || []; b.innerHTML = `<p class="small">Banco sth_smart · coleção <code>sth_/_${V.entity_id}_Lamp</code> · ${v.length} documento(s)</p><div class="scroll"><table><thead><tr><th>recvTime</th><th>attrName</th><th>attrValue</th></tr></thead><tbody>${v.slice(-12).reverse().map(x => `<tr><td class="m">${x.recvTime}</td><td class="m">luminosity</td><td class="m">${x.attrValue}</td></tr>`).join('') || '<tr><td colspan="3" class="small">Vazio.</td></tr>'}</tbody></table></div>`; }
+  else if (t === 'info') { const i = INFO[S.info] || INFO.orion; b.innerHTML = `<h3>${esc(i[0])}</h3><p><span class="chip">${esc(i[1])}</span></p><p style="font-size:15px">${esc(i[2])}</p>`; }
+  const term = b.querySelector('.term'); if (term) term.scrollTop = term.scrollHeight;
+}
+function renderEsp() {
+  const e = S.esp;
+  $('#led2').setAttribute('fill', e.led && e.power ? '#7cc4ff' : '#25324a');
+  $('#led2g').setAttribute('opacity', e.led && e.power ? .55 : 0);
+  $('#espSub').textContent = !e.power ? 'desligada' : !e.wifi ? 'sem Wi-Fi · tentando conectar' : e.conn ? `conectada ao broker · LED ${e.led ? 'aceso' : 'apagado'}` : 'conectando…';
+  $('#sun').setAttribute('opacity', (S.light / 100 * .65).toFixed(2));
+}
+function render() {
+  const P = S.P;
+  $('#clock').textContent = hms(S.now);
+  $('#iotaState').textContent = `${P.groups.length} grupo(s) · ${P.devices.length} device(s)`;
+  const e = P.entities[V.entity_id];
+  $('#orionState').textContent = e ? `Lamp:001 · lum ${e.attrs.luminosity ? e.attrs.luminosity.value : '—'} · ${e.attrs.state ? e.attrs.state.value : '—'}` : `${Object.keys(P.entities).length} entidade(s)`;
+  $('#sthState').textContent = `${(P.sth[`Lamp|${V.entity_id}`] || []).length} valor(es) · ${P.subs.length} sub(s)`;
+  renderEsp();
+  if (['iota', 'orion', 'sth'].includes(S.tab)) renderTab();
+}
+
+/* ---------------- tour ---------------- */
+const TOUR = [
+  ['A plataforma acabou de subir', 'Saúde primeiro: as requisições 0.1, 0.2 e 0.3 confirmam que Orion, IoT Agent e STH-Comet respondem. A plataforma está vazia: sem grupos, sem dispositivos, sem entidades.', ['orion', 'iota', 'sth', 'ctx', 'prov', 'dash'], async () => { await send('0.1'); await send('0.2'); await send('0.3'); }],
+  ['O ESP32 já está ligado', 'A placa publica a luminosidade em /TEF/lamp001/attrs/l (passos 1 e 2), mas o IoT Agent não conhece o apikey TEF e descarta a mensagem. Veja o aviso MEASURES-004 na aba Log do IoT Agent.', ['esp', 'mqtt', 'iota'], async () => { setTab('log'); await publishLuminosity(); }],
+  ['2.1 · Service group', 'Cria o grupo com apikey TEF, resource /iot/d e autoprovision false. A partir daqui o IoT Agent sabe que TEF pertence ao service smart.', ['prov', 'iota'], async () => { await send('2.1'); }],
+  ['Ainda descartado', 'O grupo existe, mas o device lamp001 não foi provisionado. Com autoprovision false, a mensagem continua sendo descartada: "not provisioned due autoprovision is disabled".', ['esp', 'mqtt', 'iota'], async () => { await publishLuminosity(); }],
+  ['2.3 · Provisiona a Smart Lamp', 'Agora o IoT Agent sabe que lamp001 é a entidade urn:ngsi-ld:Lamp:001, que l vira luminosity (Integer) e s vira state (Text). Ele cria sozinho a entidade com os comandos on e off e uma registration no Orion.', ['prov', 'iota', 'orion'], async () => { await send('2.3'); setTab('iota'); }],
+  ['2.5 · A registration', 'Esta resposta diz ao Orion que on e off da Lamp:001 são fornecidos pelo iot-agent:4041. É por isso que um PATCH no Orion chega ao dispositivo (passo B).', ['ctx', 'orion'], async () => { await send('2.5'); }],
+  ['2.6 · Subscription para o histórico', 'Toda mudança de luminosity passa a gerar uma notificação para http://sth-comet:8666/notify. O endereço é o nome do container na rede interna, porque quem envia é o Orion.', ['ctx', 'orion', 'sth'], async () => { await send('2.6'); setTab('orion'); }],
+  ['Telemetria: passos 1 a 5', 'Cubra o sensor ou deixe como está. O ESP32 publica (1), o broker entrega (2), o IoT Agent atualiza o Orion (3), o Orion notifica (4) e o STH-Comet grava (5). Confira na aba Orion: o valor chegou como número.', ['esp', 'mqtt', 'iota', 'orion', 'sth', 'mhist'], async () => { S.light = 30; $('#light').value = 30; lightOut(); await publishLuminosity(); await new Promise(r => later(2500, r)); setTab('sth'); }],
+  ['Passo 6: o dashboard', 'dashboard.py consulta o STH-Comet (lastN=30) e desenha a série com a média. O Orion não serve para isso: ele só tem o último valor.', ['dash', 'sth'], async () => { await dashPoll(); }],
+  ['4.1 · Liga a lâmpada: A, B e C', 'O Postman manda o comando on para o Orion (A). O Orion repassa ao IoT Agent (B), que marca on_status como PENDING e publica lamp001@on| em /TEF/lamp001/cmd (C). O LED do GPIO 2 acende.', ['ctx', 'orion', 'iota', 'mqtt', 'esp'], async () => { setTab('serial'); await send('4.1'); await new Promise(r => later(2500, r)); }],
+  ['D e E: a confirmação', 'O ESP32 confirmou com lamp001@on|ok em /TEF/lamp001/cmdexe (D, pelo caminho 1 → 2) e o IoT Agent mudou on_status para OK (E). A requisição 4.3 mostra o resultado.', ['esp', 'mqtt', 'iota', 'orion'], async () => { await new Promise(r => later(1500, r)); await send('4.3'); }],
+  ['5.1 · timesSent', 'A subscription conta as notificações enviadas. lastSuccessCode 200 indica que o STH-Comet as recebeu.', ['ctx', 'orion'], async () => { await send('5.1'); }],
+  ['Agora é com você', 'O tour termina aqui e a placa volta a publicar a cada 5 s. Experimente: rode a 2.6 de novo e veja o histórico duplicar, marque "Firmware sem confirmação" e mande 4.2, ou troque a APIKEY do firmware.', [], null]];
+async function tourStep() {
+  const tr = S.tour; if (!tr) return;
+  const [h, p, f, act] = TOUR[tr.i];
+  $('#tourN').textContent = `passo ${tr.i + 1} de ${TOUR.length}`; $('#tourH').textContent = h; $('#tourP').textContent = p;
+  for (const g of document.querySelectorAll('#diag .node')) g.classList.toggle('focus', f.includes(g.dataset.n));
+  $('#tourNext').disabled = true; $('#tourNext').textContent = tr.i === TOUR.length - 1 ? 'Concluir' : 'Próximo';
+  if (act) await act();
+  if (S.tour === tr) $('#tourNext').disabled = false;
+}
+async function startTour() {
+  if (S.tour) return;
+  $('#tourBtn').disabled = true;
+  S.prep = true;
+  while (S.busy > 0 || active.length) await new Promise(r => setTimeout(r, 100));
+  S.prep = false;
+  resetPlatform(); S.light = 62; $('#light').value = 62; lightOut();
+  S.tour = { i: 0 };
+  $('#tourbar').hidden = false; $('#diag').classList.add('touring'); syncButtons();
+  tourStep();
+}
+function endTour() {
+  S.tour = null; $('#tourbar').hidden = true; $('#diag').classList.remove('touring');
+  for (const g of document.querySelectorAll('#diag .node.focus')) g.classList.remove('focus');
+  S.esp.lastLumi = S.now - 4000; syncButtons();
+}
+function syncButtons() {
+  $('#play').textContent = S.running ? 'Pausar' : 'Continuar';
+  for (const b of ['#play', '#speed', '#quick', '#reset', '#tourBtn', '#send']) $(b).disabled = !!S.tour;
+}
+function resetPlatform() {
+  S.P = freshPlatform(); S.results = {}; S.dash.data = {}; V.subscription_id = '';
+  S.mqtt = []; S.log = []; drawChart(); renderTree(); render(); renderTab();
+}
+const lightOut = () => { $('#lightOut').textContent = `${S.light}% · ADC ≈ ${Math.round(S.light / 100 * 4095)}`; renderEsp(); };
+
+/* ---------------- eventos ---------------- */
+$('#tree').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b) return; S.sel = b.dataset.r; showReq(); });
+$('#tree').addEventListener('dblclick', e => { const b = e.target.closest('[data-r]'); if (b && !S.tour) send(b.dataset.r); });
+$('#send').addEventListener('click', () => send(S.sel));
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !S.tour) { e.preventDefault(); send(S.sel); }
+  if (S.tour && e.key === 'Enter' && !$('#tourNext').disabled && !e.target.closest('input,select')) { e.preventDefault(); $('#tourNext').click(); }
+});
+$('#play').addEventListener('click', () => { S.running = !S.running; syncButtons(); });
+$('#speed').addEventListener('change', e => { S.speed = +e.target.value; });
+$('#quick').addEventListener('click', async () => { $('#quick').disabled = true; for (const id of ['2.1', '2.3', '2.6']) await send(id); $('#quick').disabled = false; });
+$('#reset').addEventListener('click', resetPlatform);
+$('#tourBtn').addEventListener('click', startTour);
+$('#tourNext').addEventListener('click', () => { if (!S.tour) return; if (S.tour.i >= TOUR.length - 1) { endTour(); return; } S.tour.i++; tourStep(); });
+$('#tourExit').addEventListener('click', endTour);
+new ResizeObserver(() => document.documentElement.style.setProperty('--toph', $('.top').offsetHeight + 'px')).observe($('.top'));
+$('#light').addEventListener('input', e => { S.light = +e.target.value; lightOut(); });
+for (const b of document.querySelectorAll('[data-light]')) b.addEventListener('click', () => { S.light = +b.dataset.light; $('#light').value = S.light; lightOut(); });
+$('#power').addEventListener('change', e => { S.esp.power = e.target.checked; if (S.esp.power) boot(); else { S.esp.conn = false; S.esp.wifiUp = false; S.esp.led = false; serial('(placa desligada)', 'd'); } renderEsp(); });
+$('#wifi').addEventListener('change', e => { S.esp.wifi = e.target.checked; renderEsp(); });
+$('#oldfw').addEventListener('change', e => { S.esp.cmdexe = !e.target.checked; $('#fwNote').textContent = 'Grave o firmware para aplicar.'; });
+$('#flash').addEventListener('click', () => {
+  S.esp.key = $('#fwKey').value.trim() || 'TEF'; S.esp.dev = $('#fwDev').value.trim() || 'lamp001'; S.esp.cmdexe = !$('#oldfw').checked;
+  $('#fwNote').textContent = `Gravado: ${S.esp.key} / ${S.esp.dev}${S.esp.cmdexe ? '' : ' · sem cmdexe'}`;
+  serial('--- firmware gravado, reiniciando ---', 'd');
+  if (S.esp.power) boot();
+});
+$('#dashOn').addEventListener('change', e => { S.dash.on = e.target.checked; });
+for (const b of document.querySelectorAll('[data-tab]')) b.addEventListener('click', () => setTab(b.dataset.tab));
+
+/* ---------------- início ---------------- */
+buildSVG(); renderTree(); showReq(); lightOut(); render(); setTab('serial'); syncButtons(); drawChart(); boot();
+requestAnimationFrame(frame);
+if (location.hash === '#tour') startTour();
+}
+</script>
+<footer class="bb-foot">Simulador · versão 1.0.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> (uso livre com crédito ao autor, sem fins comerciais e sem modificações) · <a href="../../">Bits&amp;Bytes · B&amp;BLab</a></footer>
+</body>
+</html>

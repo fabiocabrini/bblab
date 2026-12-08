@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Documentação · Smart Lamp no FIWARE Made Simple: simulador do exemplo</title>
+<meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
+<meta name="version" content="1.0.0">
+<meta name="license" content="CC BY-NC-ND 4.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: sumário fixo à esquerda em telas largas; texto em coluna de ~70 caracteres; cada experimento é um bloco com código e passos. */
+:root {
+  --bg: #f4f6f8; --paper: #ffffff; --ink: #17202b; --muted: #5a6573; --line: #d6dce3;
+  --hi: #1f6fe0; --act: #c9840c; --act-bg: #fff3d6; --code-bg: #f1f4f7; --ok: #18794e; --warn-bg: #fdecea; --warn: #b42318;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0e1318; --paper: #151c24; --ink: #e5eaf0; --muted: #96a2b0; --line: #2a3541;
+    --hi: #5aa2ff; --act: #f0b03a; --act-bg: #3a2b0e; --code-bg: #10161d; --ok: #4cc38a; --warn-bg: #3b1a17; --warn: #ff8a7f; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #0e1318; --paper: #151c24; --ink: #e5eaf0; --muted: #96a2b0; --line: #2a3541;
+  --hi: #5aa2ff; --act: #f0b03a; --act-bg: #3a2b0e; --code-bg: #10161d; --ok: #4cc38a; --warn-bg: #3b1a17; --warn: #ff8a7f; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.62 var(--f-body); }
+a { color: var(--hi); }
+.wrap { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 32px; max-width: 1180px; margin: 0 auto;
+  padding-block: 28px 60px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+nav.toc { position: sticky; top: 20px; align-self: start; font-size: 14px; max-height: calc(100vh - 40px); overflow: auto; }
+nav.toc b { font: 600 11px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: block; margin: 0 0 8px; }
+nav.toc ol { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 3px; }
+nav.toc a { color: var(--ink); text-decoration: none; display: block; padding: 2px 8px; border-radius: 4px; }
+nav.toc a:hover { background: var(--paper); color: var(--hi); }
+nav.toc .n { font-family: var(--f-mono); color: var(--muted); font-size: 12px; margin-right: 6px; }
+main { min-width: 0; }
+@media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr); } nav.toc { position: static; max-height: none; } }
+article { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 34px clamp(18px, 5vw, 56px) 44px; }
+.cover { border-bottom: 1px solid var(--line); padding-bottom: 26px; margin-bottom: 8px; }
+.eyebrow { font: 600 12px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--act); }
+h1 { font: 700 clamp(30px, 5vw, 46px)/1.08 var(--f-display); letter-spacing: -0.02em; margin: 10px 0 14px; text-wrap: balance; }
+.lead { font-size: 18.5px; color: var(--muted); max-width: 62ch; margin: 0; }
+.cover .meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; font: 13px var(--f-mono); color: var(--muted); }
+.cover .go { display: inline-block; margin-top: 20px; background: var(--ink); color: var(--paper); text-decoration: none; padding: 10px 16px; border-radius: 6px; font-weight: 600; }
+h2 { font: 700 27px/1.2 var(--f-display); margin: 52px 0 12px; letter-spacing: -0.01em; text-wrap: balance; scroll-margin-top: 16px; }
+h2 .num { font: 600 14px var(--f-mono); color: var(--act); display: block; letter-spacing: .06em; margin-bottom: 4px; }
+h3 { font: 600 18px/1.3 var(--f-display); margin: 26px 0 8px; }
+p, li { max-width: 70ch; }
+.mono, code { font-family: var(--f-mono); font-size: .9em; }
+p code, li code, td code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; font: 13.5px/1.55 var(--f-mono); margin: 12px 0; }
+pre code { background: none; padding: 0; font-size: inherit; }
+pre .cm { color: var(--muted); }
+pre .lb { color: var(--act); font-weight: 600; }
+pre .mn { color: var(--hi); font-weight: 600; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; margin: 12px 0; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 600 11.5px var(--f-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.tbl { overflow-x: auto; }
+td.c, th.c { text-align: center; }
+.mono-col td:nth-child(-n+3) { font-family: var(--f-mono); white-space: nowrap; }
+.note { border-left: 4px solid var(--act); background: var(--act-bg); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0; }
+.note.warn { border-color: var(--warn); background: var(--warn-bg); }
+.note p { margin: 4px 0; }
+.exp { border-top: 1px solid var(--line); margin-top: 52px; }
+.exp-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.exp-head h2 { margin-top: 32px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 12px; }
+.chip { font: 600 12px var(--f-mono); border: 1px solid var(--line); border-radius: 99px; padding: 2px 9px; color: var(--muted); }
+.chip.new { color: var(--hi); border-color: var(--hi); }
+.open { display: inline-flex; gap: 6px; align-items: center; font: 600 14px var(--f-body); text-decoration: none; border: 1px solid var(--hi); color: var(--hi); padding: 6px 12px; border-radius: 6px; white-space: nowrap; }
+.open:hover { background: var(--hi); color: var(--paper); }
+.goal { font-size: 17px; }
+.goal b { color: var(--act); font-family: var(--f-mono); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; margin-right: 6px; }
+ol.steps { padding-left: 22px; }
+ol.steps li { margin: 5px 0; }
+details { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; margin: 10px 0; }
+details summary { cursor: pointer; font-weight: 600; }
+details[open] summary { margin-bottom: 6px; }
+.q li { margin: 8px 0; }
+.challenge { border: 1px dashed var(--act); border-radius: 8px; padding: 12px 16px; margin: 14px 0; }
+.challenge b { font: 600 12px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--act); }
+.phases { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin: 14px 0; }
+.phases div { border: 1px solid var(--line); border-radius: 6px; padding: 8px 4px; text-align: center; font-size: 12px; line-height: 1.3; }
+.phases b { display: block; font: 700 16px var(--f-display); }
+.phases .a { background: var(--code-bg); } .phases .m { background: var(--act-bg); } .phases .x { background: var(--paper); }
+@media (max-width: 640px) { .phases { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.addr { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; font: 600 13px var(--f-mono); text-align: center; margin: 12px 0; max-width: 520px; }
+.addr span { padding: 6px 0; border-radius: 4px; }
+.addr .c { background: var(--act-bg); } .addr .r { background: var(--code-bg); border: 1px solid var(--line); } .addr .k { background: transparent; border: 1px solid var(--hi); color: var(--hi); }
+.addr small { grid-column: span 2; font: 11px var(--f-body); color: var(--muted); }
+.addr small.k4 { grid-column: span 4; }
+figure.tempo { margin: 18px 0; }
+.nw code { white-space: nowrap; }
+figure.tempo .sc { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; padding: 8px 6px 4px; background: var(--paper); }
+figure.tempo svg { display: block; width: 100%; min-width: 640px; height: auto; }
+figure.tempo figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.t-lbl { fill: var(--muted); font: 11px var(--f-mono); } .t-st { fill: var(--ink); font: 600 11px var(--f-mono); }
+.t-ins { fill: var(--hi); font: 600 11px var(--f-mono); } .t-hex { fill: var(--muted); font: 10px var(--f-mono); }
+.t-cap { fill: var(--ink); font: 10.5px var(--f-body); } .t-br { fill: none; stroke: var(--muted); stroke-width: 1; }
+.t-grid { stroke: var(--line); stroke-width: 1; } .t-a { fill: var(--code-bg); } .t-m { fill: var(--act-bg); }
+.t-hi { stroke: var(--hi); stroke-width: 2.4; } .t-lo { stroke: var(--muted); stroke-width: 1.5; opacity: .75; }
+.t-z { stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 4 3; } .t-edge { stroke: var(--muted); stroke-width: 1; }
+.t-b1 { stroke: var(--ink); stroke-width: 1.2; } .t-b2 { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; }
+.sw { display: inline-block; width: 22px; height: 0; vertical-align: middle; margin-right: 4px; border-top: 3px solid var(--hi); }
+.sw.lo { border-top: 2px solid var(--muted); } .sw.z { border-top: 2px dashed var(--warn); }
+@media print { figure.tempo { break-inside: avoid; } figure.tempo svg { min-width: 0; } }
+figure.blocos { margin: 18px 0; }
+figure.blocos .sc { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+figure.blocos svg { display: block; width: 100%; min-width: 680px; height: auto; }
+figure.blocos figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.bl-escuro { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bl-claro { display: none; } :root:not([data-theme="light"]) .bl-escuro { display: inline; } }
+:root[data-theme="dark"] .bl-claro { display: none; } :root[data-theme="dark"] .bl-escuro { display: inline; }
+.mk circle { fill: var(--act); stroke: var(--paper); stroke-width: 2.5; } .mk text { fill: #fff; font: 700 12px var(--f-body); }
+.nb { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 99px; background: var(--act); color: #fff; font: 700 12px var(--f-body); padding: 0 4px; }
+td .nb { margin-top: 1px; }
+.pins td:first-child { font-family: var(--f-mono); white-space: nowrap; }
+@media print { figure.blocos { break-inside: avoid; } figure.blocos svg { min-width: 0; } }
+footer { color: var(--muted); font-size: 13px; margin-top: 40px; border-top: 1px solid var(--line); padding-top: 16px; }
+@media print { nav.toc, .open, .cover .go { display: none; } .wrap { display: block; padding: 0; } article { border: 0; padding: 0; } details { break-inside: avoid; } .exp { break-before: page; } }
+
+/* acréscimos para documentação gerada de README */
+h4 { font: 600 16px/1.3 var(--f-display); margin: 20px 0 6px; }
+figure.capa { margin: 22px 0 6px; }
+figure.capa img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+.capa-leg { font-size: 14px; color: var(--muted); margin: 6px 0 0; }
+pre code { font: inherit; background: none; padding: 0; }
+a.pl { text-decoration: none; } a.pl code { color: var(--hi); border: 1px solid var(--hi); }
+a.pl:hover code { background: var(--hi); color: var(--paper); }
+.part-sub { list-style: none; padding: 0 0 0 14px; margin: 2px 0 6px; display: grid; gap: 1px; font-size: 13px; }
+.part-sub a { color: var(--muted); padding: 1px 8px; }
+.exp-body > p:first-child { margin-top: 4px; }
+.note > :first-child { margin-top: 0; } .note > :last-child { margin-bottom: 0; }
+li > ul, li > ol { margin: 4px 0; }
+</style>
+<style id="bb-css">
+.bb-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px max(16px,env(safe-area-inset-left,0px));background:#0f141b;color:#e6ebf1;
+  font:500 13px/1.3 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;position:relative;z-index:1000}
+.bb-bar a{color:inherit;text-decoration:none}.bb-home{font-weight:700;letter-spacing:.01em}.bb-home b{color:#f0b03a}
+.bb-sep,.bb-cat,.bb-ver{color:#9aa6b4}.bb-grow{flex:1}.bb-ver{font:12px ui-monospace,Menlo,Consolas,monospace}
+.bb-btn{border:1px solid #f0b03a;color:#f0b03a!important;padding:4px 11px;border-radius:6px;font-weight:600}
+.bb-btn:hover{background:#f0b03a;color:#0f141b!important}
+.bb-foot{text-align:center;font:12px/1.6 "IBM Plex Sans",system-ui,sans-serif;color:#7d8896;padding:18px 16px 30px}
+.bb-foot a{color:inherit}
+</style>
+</head>
+<body>
+<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores">Bits&amp;Bytes · B&amp;B<b>Lab</b></a><span class="bb-sep">/</span><span class="bb-cat">Internet das Coisas</span><span class="bb-grow"></span><span class="bb-ver">v1.0.0</span><a class="bb-btn" href="smart-lamp-fiware.html">Abrir o simulador</a></nav>
+<div class="wrap">
+<nav class="toc" aria-label="Sumário">
+<b>Sumário</b><ol><li><a href="#1-teoria-o-exemplo-da-smart-lamp">Teoria: o exemplo da Smart Lamp</a><ol class="part-sub"><li><a href="#11-o-que-é-a-smart-lamp">O que é a Smart Lamp</a></li><li><a href="#12-os-componentes-e-as-camadas">Os componentes e as camadas</a></li><li><a href="#13-provisionamento-o-que-o-iot-agent-precisa-saber">Provisionamento: o que o IoT Agent precisa saber</a></li><li><a href="#14-ultralight-20-e-os-tópicos-mqtt">UltraLight 2.0 e os tópicos MQTT</a></li><li><a href="#15-o-caminho-da-telemetria-1-a-6">O caminho da telemetria (1 a 6)</a></li><li><a href="#16-o-caminho-do-comando-a-a-e">O caminho do comando (A a E)</a></li><li><a href="#17-o-que-o-simulador-simplifica">O que o simulador simplifica</a></li></ol></li><li><a href="#2-guia-do-simulador">Guia do Simulador</a><ol class="part-sub"><li><a href="#21-barra-superior">Barra superior</a></li><li><a href="#22-a-collection">A collection</a></li><li><a href="#23-o-diagrama">O diagrama</a></li><li><a href="#24-o-esp32">O ESP32</a></li><li><a href="#25-abas-e-dashboard">Abas e dashboard</a></li></ol></li></ol><b>Experimentos</b><ol><li><a href="#experimento-1--o-tour-guiado"><span class="n">01</span>O tour guiado</a></li><li><a href="#experimento-2--por-que-a-medida-é-descartada"><span class="n">02</span>Por que a medida é descartada</a></li><li><a href="#experimento-3--estado-atual--histórico"><span class="n">03</span>Estado atual × histórico</a></li><li><a href="#experimento-4--o-comando-e-o-pending"><span class="n">04</span>O comando e o PENDING</a></li><li><a href="#experimento-5--firmware-sem-confirmação"><span class="n">05</span>Firmware sem confirmação</a></li><li><a href="#experimento-6--placa-fora-do-ar"><span class="n">06</span>Placa fora do ar</a></li><li><a href="#experimento-7--a-apikey-errada"><span class="n">07</span>A apikey errada</a></li><li><a href="#experimento-8--subscription-duplicada"><span class="n">08</span>Subscription duplicada</a></li><li><a href="#experimento-9--sem-esp32-o-dispositivo-http"><span class="n">09</span>Sem ESP32: o dispositivo HTTP</a></li><li><a href="#experimento-10--limpeza-na-ordem-certa"><span class="n">10</span>Limpeza na ordem certa</a></li></ol><b>Consulta</b><ol><li><a href="#4-referências">Referências</a></li></ol>
+</nav>
+<main>
+<article>
+<header class="cover">
+  <div class="eyebrow">Documentação · Internet das Coisas</div>
+  <h1>Smart Lamp no FIWARE Made Simple: simulador do exemplo</h1>
+  <p class="lead">Documento de referência teórica e guia de uso do simulador interativo.</p>
+  <div class="meta"><span>Versão 1.0.0</span><span>Prof. Dr. Fábio Henrique Cabrini</span><span>Licença CC BY-NC-ND 4.0</span></div>
+  <a class="go" href="smart-lamp-fiware.html">Abrir o simulador ▶</a>
+  <figure class="capa"><img src="smart-lamp-fiware.png" alt="Simulador da Smart Lamp com a plataforma já provisionada: à esquerda a collection do Postman com 2.1, 2.3 e 2.6 concluídas, à direita o diagrama de arquitetura do FIWARE Made Simple com as camadas Aplicação, Back-end e IoT, a telemetria numerada de 1 a 6, o comando de A a E e o LED do ESP32 aceso"></figure><p class="capa-leg"><i>O mesmo exemplo do repositório, peça por peça: a collection do Postman (pastas 0 a 6), o diagrama de arquitetura com a telemetria numerada de 1 a 6 e o comando de A a E e, mais abaixo na página, o firmware <code>smart_lamp.ino</code> rodando num ESP32 virtual e o <code>dashboard.py</code> lendo o STH-Comet. Ver o <a href="#experimento-1--o-tour-guiado">Experimento 1</a>.</i></p>
+</header>
+
+<section id="1-teoria-o-exemplo-da-smart-lamp">
+<h2><span class="num">PARTE 1</span>Teoria: o exemplo da Smart Lamp</h2>
+<h3 id="11-o-que-é-a-smart-lamp">1.1 O que é a Smart Lamp</h3>
+<p>A Smart Lamp é o exemplo de ponta a ponta do <b>FIWARE Made Simple</b>. Um ESP32 lê um <b>LDR</b> (sensor de luz) no GPIO34 e controla um <b>LED</b> no GPIO2. A placa faz duas coisas:</p>
+<ul><li><b>Mede:</b> publica a luminosidade (0 a 100) a cada 5 s e o estado do LED (<code>on</code>/<code>off</code>) a cada 60 s e sempre que ele muda.</li><li><b>Atua:</b> recebe os comandos <code>on</code> e <code>off</code> vindos da plataforma, acende ou apaga o LED e confirma.</li></ul>
+<p>A mesma lâmpada aparece na plataforma como a entidade <b><code>urn:ngsi-ld:Lamp:001</code></b>, do tipo <code>Lamp</code>, com os atributos <code>luminosity</code> e <code>state</code> e os comandos <code>on</code> e <code>off</code>. O simulador usa exatamente os nomes, portas, tópicos e corpos de requisição do repositório.</p>
+<h3 id="12-os-componentes-e-as-camadas">1.2 Os componentes e as camadas</h3>
+<p>O diagrama do simulador reproduz o diagrama de arquitetura do repositório, em três faixas:</p>
+<div class="tbl"><table><tr><th>Camada</th><th>Componente</th><th>Porta</th><th>Papel</th></tr><tr><td>Aplicação</td><td>Postman, scripts, <code>dashboard.py</code>, Compass</td><td>—</td><td>provisionam, consultam e mandam comandos</td></tr><tr><td>Back-end (cloud)</td><td><b>Orion Context Broker</b> 4.5</td><td>1026</td><td>guarda o <b>estado atual</b> das entidades (NGSI-v2)</td></tr><tr><td></td><td><b>IoT Agent UltraLight</b> 3.7</td><td>4041 (API) · 7896 (HTTP)</td><td>traduz UltraLight ↔ NGSI-v2 e repassa comandos</td></tr><tr><td></td><td><b>STH-Comet</b> 2.11</td><td>8666</td><td>guarda o <b>histórico</b> de curto prazo</td></tr><tr><td></td><td>Mosquitto 2.0</td><td>1883 · 9001 (WebSocket)</td><td>broker MQTT</td></tr><tr><td></td><td>MongoDB (contexto)</td><td>interna</td><td>bancos <code>orion-smart</code> e <code>iotagentul</code></td></tr><tr><td></td><td>MongoDB (histórico)</td><td>27017</td><td>bancos <code>sth_&lt;service&gt;</code>, com usuário</td></tr><tr><td>IoT (edge)</td><td>ESP32 + LDR + LED</td><td>—</td><td>mede e atua</td></tr></table></div>
+<p>Os componentes do back-end rodam no Docker Compose numa rede interna chamada <code>fiware</code>. Dentro dela eles se acham <b>pelo nome do serviço</b> (<code>orion:1026</code>, <code>iot-agent:4041</code>, <code>sth-comet:8666</code>, <code>mosquitto:1883</code>). Por isso a subscription aponta para <code>http://sth-comet:8666/notify</code> e não para <code>localhost</code>.</p>
+<h3 id="13-provisionamento-o-que-o-iot-agent-precisa-saber">1.3 Provisionamento: o que o IoT Agent precisa saber</h3>
+<p>Com <code>autoprovision: false</code>, o IoT Agent <b>descarta</b> qualquer mensagem que não consiga associar a um device conhecido. Duas requisições resolvem isso:</p>
+<ol><li><b>2.1 Service group</b> (<code>POST /iot/services</code>): diz que o apikey <code>TEF</code>, no resource <code>/iot/d</code>, pertence ao service <code>smart</code>.</li><li><b>2.3 Device</b> (<code>POST /iot/devices</code>): diz que o device <code>lamp001</code> é a entidade <code>urn:ngsi-ld:Lamp:001</code>, que <code>l</code> vira <code>luminosity</code> (Integer), <code>s</code> vira <code>state</code> (Text) e que ele aceita os comandos <code>on</code> e <code>off</code> via MQTT.</li></ol>
+<p>Ao provisionar o device, o IoT Agent faz duas coisas no Orion: cria a entidade (com <code>on</code> e <code>off</code> vazios) e cria uma <b>registration</b> (2.5), que avisa ao Orion que os comandos dessa entidade são fornecidos por <code>http://iot-agent:4041</code>.</p>
+<p>Os headers <code>fiware-service: smart</code> e <code>fiware-servicepath: /</code> separam os dados de cada inquilino. A mesma requisição sem eles olha para outro service e não encontra nada.</p>
+<h3 id="14-ultralight-20-e-os-tópicos-mqtt">1.4 UltraLight 2.0 e os tópicos MQTT</h3>
+<p>O UltraLight é o formato de texto que o ESP32 publica. São pares <code>chave|valor</code> separados por <code>|</code>:</p>
+<div class="tbl"><table><tr><th>Tópico</th><th>Payload</th><th>Sentido</th></tr><tr><td><code>/TEF/lamp001/attrs</code></td><td><code>s\|on</code></td><td>ESP32 → broker (vários atributos)</td></tr><tr><td><code>/TEF/lamp001/attrs/l</code></td><td><code>42</code></td><td>ESP32 → broker (um atributo só)</td></tr><tr><td><code>/TEF/lamp001/cmd</code></td><td><code>lamp001@on\|</code></td><td>IoT Agent → ESP32 (comando)</td></tr><tr><td><code>/TEF/lamp001/cmdexe</code></td><td><code>lamp001@on\|ok</code></td><td>ESP32 → IoT Agent (confirmação)</td></tr></table></div>
+<p>O tópico começa pelo <b>apikey</b> e pelo <b>device_id</b>. É assim que o IoT Agent descobre de qual device veio a medida. Um apikey errado no firmware gera <code>DEVICE_GROUP_NOT_FOUND</code> no log.</p>
+<h3 id="15-o-caminho-da-telemetria-1-a-6">1.5 O caminho da telemetria (1 a 6)</h3>
+<div class="tbl"><table><tr><th>Passo</th><th>De → para</th><th>O que acontece</th></tr><tr><td>1</td><td>ESP32 → Mosquitto</td><td>publica <code>/TEF/lamp001/attrs/l 42</code> (MQTT)</td></tr><tr><td>2</td><td>Mosquitto → IoT Agent</td><td>entrega a mensagem ao IoT Agent, que assina os tópicos de todos os devices</td></tr><tr><td>3</td><td>IoT Agent → Orion</td><td>atualiza <code>luminosity</code> e <code>TimeInstant</code> (NGSI-v2)</td></tr><tr><td>4</td><td>Orion → STH-Comet</td><td>notifica por causa da subscription (2.6)</td></tr><tr><td>5</td><td>STH-Comet → MongoDB</td><td>grava o valor em <code>sth_smart</code></td></tr><tr><td>6</td><td>dashboard → STH-Comet</td><td>consulta <code>lastN=30</code> e desenha o gráfico</td></tr></table></div>
+<p>Os passos 1 a 5 são <b>push</b>: cada medida empurra a próxima etapa. O passo 6 é <b>pull</b>: o dashboard pergunta a cada 3 s. O Orion só guarda o último valor. Quem quer uma série precisa do STH-Comet.</p>
+<p>A subscription usa <code>httpCustom</code> e monta o corpo no formato NGSI-v1 que o STH-Comet espera. Como o IoT Agent também atualiza o metadado <code>TimeInstant</code>, e a subscription tem <code>notifyOnMetadataChange: true</code>, cada medida gera uma notificação, mesmo quando o valor se repete. Uma mensagem só com <code>s|on</code> não muda <code>luminosity</code> e por isso não notifica.</p>
+<h3 id="16-o-caminho-do-comando-a-a-e">1.6 O caminho do comando (A a E)</h3>
+<div class="tbl"><table><tr><th>Passo</th><th>De → para</th><th>O que acontece</th></tr><tr><td>A</td><td>Postman → Orion</td><td><code>PATCH /v2/entities/urn:ngsi-ld:Lamp:001/attrs</code> com <code>{&quot;on&quot;: {&quot;type&quot;:&quot;command&quot;,&quot;value&quot;:&quot;&quot;}}</code></td></tr><tr><td>B</td><td>Orion → IoT Agent</td><td>a registration manda o Orion encaminhar o comando</td></tr><tr><td>C</td><td>IoT Agent → ESP32</td><td>marca <code>on_status: PENDING</code> e publica <code>lamp001@on\|</code> em <code>/TEF/lamp001/cmd</code></td></tr><tr><td>D</td><td>ESP32 → IoT Agent</td><td>acende o LED e publica <code>lamp001@on\|ok</code> em <code>/TEF/lamp001/cmdexe</code></td></tr><tr><td>E</td><td>IoT Agent → Orion</td><td>grava <code>on_status: OK</code> e <code>on_info: ok</code></td></tr></table></div>
+<p>O Orion responde <b>204</b> já no passo A. O 204 só quer dizer que o comando foi aceito, não que a lâmpada acendeu. Quem confirma é o <code>on_status</code> (requisição 4.3). Se o ESP32 não publicar em <code>/cmdexe</code>, o status fica em <code>PENDING</code>, que é o que acontecia com o firmware anterior à Rev4.</p>
+<h3 id="17-o-que-o-simulador-simplifica">1.7 O que o simulador simplifica</h3>
+<ul><li>Os componentes não são containers de verdade. As respostas foram <b>capturadas da plataforma real</b> e o simulador reproduz o formato delas: códigos HTTP, corpos JSON, mensagens de erro e linhas de log do IoT Agent.</li><li>Os tempos são esticados para a animação ser visível: na plataforma real um comando vai e volta em milissegundos.</li><li>O <code>_id</code> dos documentos, os horários e a luminosidade (ruído de ±1 sobre o valor do controle) são gerados no navegador.</li><li>O tópico de comando usa QoS 0, como no firmware: se a placa estiver desconectada, o comando se perde e fica <code>PENDING</code>.</li><li>Não há expiração de comando, segurança (PEP/Keyrock) nem persistência entre recarregamentos da página.</li></ul>
+</section><section id="2-guia-do-simulador">
+<h2><span class="num">PARTE 2</span>Guia do Simulador</h2>
+<h3 id="21-barra-superior">2.1 Barra superior</h3>
+<div class="tbl"><table><tr><th>Controle</th><th>Função</th></tr><tr><td><b>Pausar / Continuar</b></td><td>congela o relógio da simulação (ESP32, broker e animação)</td></tr><tr><td><b>Velocidade</b></td><td>0,5×, 1×, 2× ou 4×</td></tr><tr><td><b>Provisionar tudo</b></td><td>roda 2.1, 2.3 e 2.6 em sequência, como no primeiro uso da plataforma</td></tr><tr><td><b>Plataforma nova</b></td><td>apaga grupos, devices, entidades, registrations, subscriptions e histórico</td></tr><tr><td><b>Tour guiado</b></td><td>13 passos com o caminho completo, do health check ao comando confirmado</td></tr></table></div>
+<h3 id="22-a-collection">2.2 A collection</h3>
+<p>A coluna da esquerda é a collection <b>FIWARE Made Simple</b> do repositório, com as mesmas pastas e requisições:</p>
+<div class="tbl"><table><tr><th>Pasta</th><th>Requisições</th></tr><tr><td>0. Health Check</td><td>versões do Orion, IoT Agent e STH-Comet</td></tr><tr><td>1. Orion Context Broker</td><td>CRUD numa entidade de demonstração, <code>urn:ngsi-ld:Lamp:002</code></td></tr><tr><td>2. Provisioning</td><td>service group, device, registration e subscription</td></tr><tr><td>3. Simulate the device</td><td>medida UltraLight por HTTP e leitura no Orion</td></tr><tr><td>4. Commands</td><td><code>on</code>, <code>off</code> e status do comando</td></tr><tr><td>5. History</td><td>subscriptions, <code>lastN</code>, período paginado e agregação por minuto</td></tr><tr><td>6. Cleanup</td><td>desfaz tudo na ordem certa</td></tr></table></div>
+<p>Clique numa requisição para ver URL, headers e corpo. <b>Send</b> executa a requisição: o pacote aparece no diagrama, a resposta mostra o código HTTP e o JSON, e os testes da collection aparecem como PASS/FAIL. Uma requisição concluída ganha ✓ na árvore e uma que falhou ganha ✗.</p>
+<h3 id="23-o-diagrama">2.3 O diagrama</h3>
+<ul><li><b>Linhas verdes</b> são telemetria (badges 1 a 6) e <b>laranja</b> são comandos (A a E). As <b>cinza</b> são as requisições do Postman.</li><li><b>Tracejado</b> é MQTT, <b>contínuo</b> é HTTP e <b>pontilhado</b> é acesso ao MongoDB.</li><li>O badge do trecho por onde passa um pacote cresce. Um ✗ vermelho marca onde a mensagem foi descartada, com o motivo ao lado.</li><li>Cada caixa mostra o estado atual: grupos e devices no IoT Agent, o último valor no Orion e o número de valores e subscriptions no STH-Comet.</li><li>Clicar numa caixa abre a aba <b>Componente</b> com o papel dela.</li></ul>
+<h3 id="24-o-esp32">2.4 O ESP32</h3>
+<div class="tbl"><table><tr><th>Controle</th><th>Efeito</th></tr><tr><td><b>Luz sobre o LDR</b></td><td>luminosidade de 0 a 100 (ADC 0 a 4095), com atalhos <i>Cobrir com a mão</i>, <i>Sala iluminada</i> e <i>Lanterna do celular</i></td></tr><tr><td><b>Placa ligada (USB)</b></td><td>desligar e religar faz o boot de novo (pisca o LED e reconecta)</td></tr><tr><td><b>Wi-Fi disponível</b></td><td>sem Wi-Fi a placa tenta reconectar a cada 2 s e não publica</td></tr><tr><td><b>Firmware sem confirmação</b></td><td>executa o comando mas não publica em <code>/cmdexe</code></td></tr><tr><td><b>APIKEY / DEVICE_ID</b> + <b>Gravar firmware e reiniciar</b></td><td>troca as constantes do firmware para testar erros de configuração</td></tr></table></div>
+<h3 id="25-abas-e-dashboard">2.5 Abas e dashboard</h3>
+<div class="tbl"><table><tr><th>Aba</th><th>Conteúdo</th></tr><tr><td><b>Monitor serial</b></td><td>as mensagens do <code>smart_lamp.ino</code> a 115200 baud</td></tr><tr><td><b>mosquitto_sub</b></td><td>tudo o que passa pelo broker (<code>-t &#x27;#&#x27; -v</code>)</td></tr><tr><td><b>Log do IoT Agent</b></td><td>linhas no formato real (<code>lvl=ERROR</code>, <code>MEASURES-004</code>…)</td></tr><tr><td><b>IoT Agent / Orion / STH-Comet</b></td><td>o conteúdo de cada componente naquele instante</td></tr><tr><td><b>Componente</b></td><td>descrição do componente clicado no diagrama</td></tr></table></div>
+<p>O cartão <b>dashboard.py</b> imita o exemplo <code>examples/dashboards</code>: série laranja com marcadores, média tracejada em azul e "Latest value". Desmarque <b>dashboard.py rodando</b> para parar o passo 6.</p>
+</section><section id="3-experimentos-sugeridos">
+<h2><span class="num">PARTE 3</span>Experimentos sugeridos</h2>
+<section class="exp" id="experimento-1--o-tour-guiado"><div class="exp-head"><h2><span class="num">EXPERIMENTO 01</span>O tour guiado</h2><a class="open" href="smart-lamp-fiware.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> clique em <b>Tour guiado</b> (ou abra a página com <code>#tour</code> no fim do endereço).</p>
+<ol><li>Siga os 13 passos com <b>Próximo</b>. Cada um executa uma requisição e destaca no diagrama só os componentes envolvidos.</li><li>Repare na ordem: health check, telemetria descartada, provisionamento, telemetria completa, dashboard e comando confirmado.</li></ol>
+<p><b>Para discutir:</b> qual passo corresponde a cada número e letra do diagrama do repositório?</p>
+</div></section>
+<section class="exp" id="experimento-2--por-que-a-medida-é-descartada"><div class="exp-head"><h2><span class="num">EXPERIMENTO 02</span>Por que a medida é descartada</h2><a class="open" href="smart-lamp-fiware.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> <b>Plataforma nova</b>, aba <b>Log do IoT Agent</b>.</p>
+<ol><li>A placa já publica, mas o log mostra <code>DEVICE_GROUP_NOT_FOUND</code> e <code>MEASURES-004: Device not found</code>.</li><li>Rode só a <b>2.1</b>. O erro muda para <code>not provisioned due autoprovision is disabled</code>.</li><li>Rode a <b>2.3</b>. As medidas passam a chegar ao Orion (aba <b>Orion</b>).</li></ol>
+<p><b>Para discutir:</b> que informação cada requisição deu ao IoT Agent? O que mudaria com <code>autoprovision: true</code>?</p>
+</div></section>
+<section class="exp" id="experimento-3--estado-atual--histórico"><div class="exp-head"><h2><span class="num">EXPERIMENTO 03</span>Estado atual × histórico</h2><a class="open" href="smart-lamp-fiware.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> <b>Provisionar tudo</b> e espere um minuto.</p>
+<ol><li>Rode <b>3.2</b> e veja um único valor de <code>luminosity</code>, com o <code>TimeInstant</code> da última medida. (A 1.3 consulta a <code>Lamp:002</code>, a entidade de demonstração da pasta 1.)</li><li>Rode <b>5.2</b> (<code>lastN=30</code>), <b>5.3</b> (paginado) e <b>5.4</b> (máximo por minuto).</li><li>Mova o controle de luz e compare o gráfico do dashboard com a resposta da 3.2.</li></ol>
+<p><b>Para discutir:</b> por que o dashboard consulta o STH-Comet e não o Orion?</p>
+</div></section>
+<section class="exp" id="experimento-4--o-comando-e-o-pending"><div class="exp-head"><h2><span class="num">EXPERIMENTO 04</span>O comando e o PENDING</h2><a class="open" href="smart-lamp-fiware.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> plataforma provisionada, velocidade <b>0,5×</b>.</p>
+<ol><li>Rode <b>4.1</b> e, logo em seguida, <b>4.3</b>: <code>on_status</code> está <code>PENDING</code>.</li><li>Acompanhe C, D e E no diagrama e o LED do GPIO2 acender.</li><li>Rode a <b>4.3</b> de novo: <code>on_status: OK</code>, <code>on_info: ok</code>.</li></ol>
+<p><b>Para discutir:</b> o que o 204 da 4.1 garante? E o que ele não garante?</p>
+</div></section>
+<section class="exp" id="experimento-5--firmware-sem-confirmação"><div class="exp-head"><h2><span class="num">EXPERIMENTO 05</span>Firmware sem confirmação</h2><a class="open" href="smart-lamp-fiware.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> marque <b>Firmware sem confirmação</b>.</p>
+<ol><li>Rode <b>4.2</b>. O LED apaga, mas nada aparece em <code>/cmdexe</code> na aba <b>mosquitto_sub</b>.</li><li>A <b>4.3</b> mostra <code>off_status: PENDING</code> para sempre.</li></ol>
+<p><b>Para discutir:</b> do ponto de vista de uma aplicação, a lâmpada apagou ou não? Por que a Rev4 do firmware passou a confirmar?</p>
+</div></section>
+<section class="exp" id="experimento-6--placa-fora-do-ar"><div class="exp-head"><h2><span class="num">EXPERIMENTO 06</span>Placa fora do ar</h2><a class="open" href="smart-lamp-fiware.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> plataforma provisionada, desmarque <b>Wi-Fi disponível</b>.</p>
+<ol><li>Rode <b>4.1</b>. O comando chega ao broker, mas não há ninguém conectado para recebê-lo: ✗ no trecho C.</li><li>Religue o Wi-Fi. O comando não volta: ele foi publicado com QoS 0.</li></ol>
+<p><b>Para discutir:</b> como a aplicação deveria tratar um comando que nunca sai de <code>PENDING</code>?</p>
+</div></section>
+<section class="exp" id="experimento-7--a-apikey-errada"><div class="exp-head"><h2><span class="num">EXPERIMENTO 07</span>A apikey errada</h2><a class="open" href="smart-lamp-fiware.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> em <b>APIKEY</b>, troque <code>TEF</code> por <code>ABC</code> e clique em <b>Gravar firmware e reiniciar</b>.</p>
+<ol><li>As medidas chegam ao broker como <code>/ABC/lamp001/attrs/l</code>, mas o log do IoT Agent mostra <code>DEVICE_GROUP_NOT_FOUND</code> com <code>&quot;apikey&quot;:&quot;ABC&quot;</code>.</li><li>Rode <b>4.1</b>: o IoT Agent publica em <code>/TEF/lamp001/cmd</code>, mas a placa assina <code>/ABC/...</code> e não recebe.</li><li>Volte para <code>TEF</code> e grave de novo.</li></ol>
+<p><b>Para discutir:</b> onde o apikey precisa ser igual: no firmware, no service group, no device?</p>
+</div></section>
+<section class="exp" id="experimento-8--subscription-duplicada"><div class="exp-head"><h2><span class="num">EXPERIMENTO 08</span>Subscription duplicada</h2><a class="open" href="smart-lamp-fiware.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> plataforma provisionada.</p>
+<ol><li>Rode a <b>2.6</b> de novo e depois a <b>5.1</b>: são duas subscriptions iguais.</li><li>Na aba <b>STH-Comet</b>, cada medida passa a gerar dois documentos.</li><li>Use <b>6.1</b> para apagar uma delas (ela usa o <code>subscription_id</code> guardado pela última 2.6).</li></ol>
+<p><b>Para discutir:</b> por que a pasta 2 se chama <i>run once</i>?</p>
+</div></section>
+<section class="exp" id="experimento-9--sem-esp32-o-dispositivo-http"><div class="exp-head"><h2><span class="num">EXPERIMENTO 09</span>Sem ESP32: o dispositivo HTTP</h2><a class="open" href="smart-lamp-fiware.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> desmarque <b>Placa ligada (USB)</b>.</p>
+<ol><li>Rode <b>3.1</b> algumas vezes. A medida entra pelo IoT Agent na porta <b>7896</b> (badge 1 da caixa <i>Dispositivo HTTP</i>) e segue o mesmo caminho de 3 a 5.</li><li>Rode <b>3.2</b> e <b>3.3</b>.</li></ol>
+<p><b>Para discutir:</b> o que muda para o Orion e para o STH-Comet quando a medida vem por HTTP em vez de MQTT?</p>
+</div></section>
+<section class="exp" id="experimento-10--limpeza-na-ordem-certa"><div class="exp-head"><h2><span class="num">EXPERIMENTO 10</span>Limpeza na ordem certa</h2><a class="open" href="smart-lamp-fiware.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> plataforma provisionada e com histórico.</p>
+<ol><li>Rode <b>6.1</b> a <b>6.5</b> em ordem e observe as caixas do diagrama zerarem.</li><li>Depois da <b>6.3</b>, a <b>2.5</b> volta vazia: apagar o device apaga a registration dos comandos.</li></ol>
+<p><b>Para discutir:</b> o que aconteceria se o service group fosse apagado antes do device?</p>
+</div></section>
+</section><section id="4-referências">
+<h2><span class="num">PARTE 4</span>Referências</h2>
+<ul><li>CABRINI, Fábio Henrique. <b>FIWARE Made Simple</b>. GitHub, 2026. Disponível em: https://github.com/fabiocabrini/fiware-made-simple.</li><li>FIWARE FOUNDATION. <b>FIWARE-NGSI v2 Specification</b>. Disponível em: https://fiware.github.io/specifications/ngsiv2/stable/.</li><li>TELEFÓNICA I+D / FIWARE. <b>Orion Context Broker</b>: documentação. Disponível em: https://fiware-orion.readthedocs.io/.</li><li>TELEFÓNICA I+D / FIWARE. <b>IoT Agent for the Ultralight 2.0 protocol</b>: documentação. Disponível em: https://fiware-iotagent-ul.readthedocs.io/.</li><li>TELEFÓNICA I+D / FIWARE. <b>STH-Comet</b>: documentação. Disponível em: https://fiware-sth-comet.readthedocs.io/.</li><li>OASIS. <b>MQTT Version 3.1.1</b>. 2014. Disponível em: https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/mqtt-v3.1.1.html.</li></ul>
+</section>
+<footer>Documentação do simulador "Smart Lamp · FIWARE Made Simple" · versão 1.0.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> · parte do <a href="../../">Bits&amp;Bytes · B&amp;BLab</a>.</footer>
+</article>
+</main>
+</div>
+</body>
+</html>
