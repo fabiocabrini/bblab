@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
-<meta name="version" content="1.2.0">
+<meta name="version" content="1.3.0">
 <meta name="license" content="CC BY-NC-ND 4.0">
 
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -63,14 +63,30 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 select { border: 1px solid var(--line-strong); background: var(--panel); border-radius: 6px; padding: 6px 8px; max-width: 100%; }
 
 /* ---------- grade principal ---------- */
-.app { display: grid; grid-template-columns: minmax(300px, 350px) minmax(0, 1fr) minmax(330px, 420px); gap: 14px; align-items: start;
+.app { display: grid; grid-template-columns: minmax(300px, 350px) minmax(0, 1fr) minmax(360px, 440px); gap: 14px; align-items: start;
   padding-block: 14px 28px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-@media (max-width: 1380px) {
-  .app { grid-template-columns: minmax(300px, 350px) minmax(0, 1fr); }
-  .col-right { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); align-items: start; }
+/* a calculadora acompanha a rolagem: o aluno aperta teclas enquanto olha o firmware e a RAM */
+@media (min-width: 881px) {
+  .col-left { align-self: stretch; }
+  .calcpanel { position: sticky; top: calc(var(--toph, 56px) + 10px); max-height: calc(100vh - var(--toph, 56px) - 20px); overflow: auto; }
+}
+@media (min-width: 881px) and (max-height: 820px) { .calc { zoom: .86; } }
+@media (min-width: 881px) and (max-height: 700px) { .calc { zoom: .74; } }
+/* telas médias (notebook, projetor): calculadora | diagrama em cima, firmware e abas lado a lado embaixo */
+@media (max-width: 1700px) and (min-width: 881px) {
+  .app { grid-template-columns: minmax(290px, 340px) minmax(0, 1fr) minmax(0, 1fr); }
+  .col-mid, .col-right { display: contents; }
+  .col-left { grid-column: 1; grid-row: 1 / span 4; }
+  .p-banner { grid-column: 2 / 4; grid-row: 1; }
+  .p-diag { grid-column: 2 / 4; grid-row: 2; }
+  .p-fw { grid-column: 2; grid-row: 3; }
+  .p-mem { grid-column: 3; grid-row: 3; }
+  .p-tim { grid-column: 2 / 4; grid-row: 4; }
 }
 @media (max-width: 880px) { .app { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1100px) { .top .sep { display: none; } }
+@media (max-width: 600px) { .top { position: static; } .brand .tag { display: none; } }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
 .ph { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .ph h2 { font: 600 12px/1.2 var(--f-mono); text-transform: uppercase; letter-spacing: 0.08em; margin: 0; color: var(--muted); }
@@ -134,6 +150,12 @@ select { border: 1px solid var(--line-strong); background: var(--panel); border-
 .calc-info .row { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
 .chk { display: inline-flex; gap: 6px; align-items: center; font-size: 12.5px; cursor: pointer; }
 .resp { font: 12px var(--f-mono); color: var(--muted); }
+.keyst { display: grid; gap: 7px; padding: 8px 10px; border: 1px solid var(--act); background: var(--act-bg); border-radius: 6px; font-size: 12.5px; }
+.keyst[hidden] { display: none; }
+.keyst b { font-family: var(--f-mono); }
+.keyst .btn { justify-self: start; }
+.mpane .jump .right { margin-left: auto; }
+.mpane .log { height: 380px; }
 .resp b { color: var(--ink); }
 .cpustate { font: 600 11px var(--f-mono); padding: 3px 8px; border-radius: 99px; border: 1px solid currentColor; }
 .cpustate.on { color: var(--ok); } .cpustate.off { color: var(--act); }
@@ -152,6 +174,8 @@ select { border: 1px solid var(--line-strong); background: var(--panel); border-
 
 /* ---------- diagrama SVG ---------- */
 .diag-wrap { overflow-x: auto; padding: 4px 6px 8px; }
+.diag-hint { display: none; padding: 6px 12px 0; }
+@media (max-width: 880px) { .diag-wrap svg#diag { min-width: 820px; } .diag-hint { display: block; } }
 svg#diag { width: 100%; min-width: 640px; height: auto; display: block; font-family: var(--f-mono); }
 #diag text { fill: var(--ink); font-size: 11px; }
 #diag text.ttl { font: 600 11.5px var(--f-body); }
@@ -192,7 +216,8 @@ canvas#tim { width: 100%; height: 196px; display: block; }
 
 /* ---------- firmware ---------- */
 .tabs { display: flex; gap: 2px; }
-.tab { border: 1px solid transparent; background: none; padding: 3px 10px; border-radius: 6px; cursor: pointer; font: 600 12px var(--f-mono); color: var(--muted); }
+.tabs { flex-wrap: wrap; }
+.tab { white-space: nowrap; border: 1px solid transparent; background: none; padding: 3px 10px; border-radius: 6px; cursor: pointer; font: 600 12px var(--f-mono); color: var(--muted); }
 .tab[aria-selected="true"] { background: var(--panel-2); border-color: var(--line); color: var(--ink); }
 .filebar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--panel-2); }
 .fname { font: 11.5px var(--f-mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1 1 80px; text-align: right; }
@@ -247,6 +272,8 @@ textarea#code { border: 0; resize: none; padding: 8px 10px; background: var(--pa
 .log .w { color: var(--act); }
 .log .e { color: var(--err); }
 .log .k { color: var(--ok); font-weight: 600; }
+.log .ins.io b { color: var(--act); }
+.log.evonly .ins:not(.io) { display: none; }
 
 dialog { border: 1px solid var(--line); border-radius: 10px; padding: 0; max-width: min(900px, 94vw); width: 100%; background: var(--panel); color: var(--ink); }
 dialog::backdrop { background: rgba(10, 15, 20, .45); }
@@ -278,7 +305,7 @@ dialog::backdrop { background: rgba(10, 15, 20, .45); }
 </style>
 </head>
 <body>
-<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores">Bits&amp;Bytes · B&amp;B<b>Lab</b></a><span class="bb-sep">/</span><span class="bb-cat">Sistemas Embarcados</span><span class="bb-grow"></span><span class="bb-ver">v1.2.0</span><a class="bb-btn" href="documentacao.html" target="_blank" rel="noopener">Documentação</a></nav>
+<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores">Bits&amp;Bytes · B&amp;B<b>Lab</b></a><span class="bb-sep">/</span><span class="bb-cat">Sistemas Embarcados</span><span class="bb-grow"></span><span class="bb-ver">v1.3.0</span><a class="bb-btn" href="documentacao.html" target="_blank" rel="noopener">Documentação</a></nav>
 
 <header class="top">
   <div class="brand"><h1>Calculadora MCS-4</h1><span class="tag">4004 · 4001 · 4002 · 4003 · 1971</span></div>
@@ -308,8 +335,8 @@ dialog::backdrop { background: rgba(10, 15, 20, .45); }
 
 <main class="app">
   <!-- ======== coluna esquerda: a calculadora ======== -->
-  <section class="col">
-    <div class="panel">
+  <section class="col col-left">
+    <div class="panel calcpanel" id="calcpanel">
       <div class="ph"><h2>Calculadora</h2><div class="right"><span class="cpustate on" id="cpust">CPU rodando</span></div></div>
       <div class="calc-wrap">
         <div class="calc" id="calc">
@@ -326,37 +353,28 @@ dialog::backdrop { background: rgba(10, 15, 20, .45); }
             <label class="chk"><input type="checkbox" id="wires"> mostrar ligações</label>
             <span class="small">teclado do computador também funciona</span>
           </div>
+          <div class="keyst" id="keyst" hidden>
+            <div id="keyst-txt"></div>
+            <button type="button" class="btn sm" id="b-until"></button>
+          </div>
           <div class="resp" id="resp">Aperte uma tecla: aqui aparece quanto tempo o 4004 levou para responder.</div>
         </div>
-      </div>
-    </div>
-    <div class="panel">
-      <div class="ph"><h2>Mapa de E/S</h2></div>
-      <div class="pb map">
-        <table>
-          <tr><td>ROM 0 ▸</td><td>porta de saída → 4003: bit 0 DADO, bit 1 CP (clock), bit 2 E</td></tr>
-          <tr><td>4003 Q0–Q8</td><td>seleciona o dígito do visor (Q0 = direita)</td></tr>
-          <tr><td>4003 Q0–Q4</td><td>alimenta as linhas do teclado</td></tr>
-          <tr><td>ROM 1 ◂</td><td>porta de entrada ← colunas do teclado (RDR, KBP)</td></tr>
-          <tr><td>RAM chip 0 ▸</td><td>porta de saída → segmentos a b c d (WMP)</td></tr>
-          <tr><td>RAM chip 1 ▸</td><td>porta de saída → segmentos e f g e ponto</td></tr>
-          <tr><td>RAM banco 0</td><td>números X A B U W P R, visor D, estado V</td></tr>
-        </table>
       </div>
     </div>
   </section>
 
   <!-- ======== coluna central: sistema ======== -->
-  <section class="col">
-    <div class="panel">
+  <section class="col col-mid">
+    <div class="panel p-banner">
       <div class="banner">
         <div class="stbig" id="stbig"><span id="stname">—</span><small id="stcyc">pronto</small></div>
         <div class="bmsg" id="bmsg">A calculadora está ligando…</div>
         <div class="bsub" id="bsub">&nbsp;</div>
       </div>
     </div>
-    <div class="panel">
+    <div class="panel p-diag">
       <div class="ph"><h2>Sistema MCS-4 · diagrama de blocos</h2><div class="right small">pause e avance por fase para ver cada sinal</div></div>
+      <div class="diag-hint small">↔ arraste para o lado para ver o diagrama inteiro</div>
       <div class="diag-wrap">
 <svg id="diag" viewBox="0 0 1000 660" role="img" aria-label="Diagrama de blocos: CPU 4004, ROM 4001, RAM 4002, registrador 4003, barramento de dados e sinais de controle">
   <!-- ===== CPU ===== -->
@@ -508,15 +526,15 @@ dialog::backdrop { background: rgba(10, 15, 20, .45); }
 </svg>
       </div>
     </div>
-    <div class="panel">
+    <div class="panel p-tim">
       <div class="ph"><h2>Diagrama de tempo · últimas fases</h2><div class="right small">como um analisador lógico</div></div>
       <div class="timing"><canvas id="tim" aria-label="Diagrama de tempo dos sinais"></canvas></div>
     </div>
   </section>
 
-  <!-- ======== coluna direita: firmware, memórias, log ======== -->
+  <!-- ======== coluna direita: firmware e painel com abas (RAM, ROM, registro, mapa de E/S) ======== -->
   <section class="col col-right">
-    <div class="panel">
+    <div class="panel p-fw">
       <div class="ph"><h2>Firmware</h2>
         <div class="tabs" role="tablist">
           <button class="tab" role="tab" id="tab-list" aria-selected="true">Listagem</button>
@@ -543,21 +561,42 @@ dialog::backdrop { background: rgba(10, 15, 20, .45); }
       <div class="status-line" id="asmstat"></div>
     </div>
 
-    <div class="panel">
-      <div class="ph"><h2>RAM 4002 · banco 0</h2></div>
-      <div class="memtbl" id="ramtbl"></div>
-      <div class="pb small">Cada linha é um registrador (chip c, registrador r). Colunas 0–F: algarismos (0 = unidade); S0 = sinal, S1 = casas decimais. X é o número do visor; D guarda os códigos dos dígitos; V, as variáveis de estado.</div>
-    </div>
-
-    <div class="panel">
-      <div class="ph"><h2>ROM 4001</h2><div class="right"><label class="small" for="pagesel">chip</label><select id="pagesel"></select></div></div>
-      <div class="memtbl" id="romtbl"></div>
-      <div class="pb small">Cada chip 4001 guarda 256 bytes: uma página do firmware. Destaque = PC.</div>
-    </div>
-
-    <div class="panel">
-      <div class="ph"><h2>Registro</h2><div class="right"><button class="btn sm" id="b-clrlog">limpar</button></div></div>
-      <div class="log" id="log"></div>
+    <div class="panel p-mem" id="mempanel">
+      <div class="ph">
+        <div class="tabs" role="tablist" id="memtabs">
+          <button class="tab" role="tab" type="button" data-pane="ram" aria-selected="true">RAM 4002</button>
+          <button class="tab" role="tab" type="button" data-pane="rom" aria-selected="false">ROM 4001</button>
+          <button class="tab" role="tab" type="button" data-pane="log" aria-selected="false">Registro</button>
+          <button class="tab" role="tab" type="button" data-pane="io" aria-selected="false">Mapa de E/S</button>
+        </div>
+      </div>
+      <div class="mpane" id="mp-ram" role="tabpanel">
+        <div class="memtbl" id="ramtbl"></div>
+        <div class="pb small">Banco 0. Cada linha é um registrador (chip c, registrador r). Colunas 0–F: algarismos (0 = unidade); S0 = sinal, S1 = casas decimais. X é o número do visor; D guarda os códigos dos dígitos; V, as variáveis de estado.</div>
+      </div>
+      <div class="mpane" id="mp-rom" role="tabpanel" hidden>
+        <div class="jump"><label class="small" for="pagesel">chip</label><select id="pagesel"></select></div>
+        <div class="memtbl" id="romtbl"></div>
+        <div class="pb small">Cada chip 4001 guarda 256 bytes: uma página do firmware. Destaque = PC.</div>
+      </div>
+      <div class="mpane" id="mp-log" role="tabpanel" hidden>
+        <div class="jump"><label class="chk small"><input type="checkbox" id="logall"> mostrar todas as instruções</label>
+          <span class="right"><button class="btn sm" id="b-clrlog" type="button">limpar</button></span></div>
+        <div class="log evonly" id="log"></div>
+      </div>
+      <div class="mpane" id="mp-io" role="tabpanel" hidden>
+        <div class="pb map">
+        <table>
+          <tr><td>ROM 0 ▸</td><td>porta de saída → 4003: bit 0 DADO, bit 1 CP (clock), bit 2 E</td></tr>
+          <tr><td>4003 Q0–Q8</td><td>seleciona o dígito do visor (Q0 = direita)</td></tr>
+          <tr><td>4003 Q0–Q4</td><td>alimenta as linhas do teclado</td></tr>
+          <tr><td>ROM 1 ◂</td><td>porta de entrada ← colunas do teclado (RDR, KBP)</td></tr>
+          <tr><td>RAM chip 0 ▸</td><td>porta de saída → segmentos a b c d (WMP)</td></tr>
+          <tr><td>RAM chip 1 ▸</td><td>porta de saída → segmentos e f g e ponto</td></tr>
+          <tr><td>RAM banco 0</td><td>números X A B U W P R, visor D, estado V</td></tr>
+        </table>
+        </div>
+      </div>
     </div>
   </section>
 </main>
@@ -586,6 +625,10 @@ dialog::backdrop { background: rgba(10, 15, 20, .45); }
       <tr><th>Q3</th><td>1</td><td>2</td><td>3</td><td>+</td></tr>
       <tr><th>Q4</th><td>±</td><td>0</td><td>,</td><td>=</td></tr></table>
 
+    <h3>Acompanhar uma tecla devagar</h3>
+    <p>Em câmera lenta (30 instruções/s ou fase a fase), uma tecla demora a fazer efeito: primeiro a varredura precisa ligar a linha dela no 4003 e só no fim da varredura o firmware salta para <b>TECLA</b>; depois vêm centenas de instruções até o visor mudar. O quadro amarelo embaixo da calculadora mostra em que ponto a tecla está, e o botão <b>Avançar até o firmware achar a tecla</b> pula a espera e para exatamente em <b>TECLA</b>. A partir daí, avance por <b>Instrução</b>, ou use <b>Avançar até terminar a tecla</b>. A calculadora fica fixa na tela enquanto você rola até o firmware e a RAM; na aba <b>Registro</b>, o filtro mostra só os eventos (teclas, 4003, avisos) ou todas as instruções.</p>
+    <h3>A chave OFF/ON</h3>
+    <p>Desligada, os chips ficam sem alimentação: a CPU para, a RAM 4002 e o 4003 perdem o conteúdo (são memórias voláteis) e as teclas não respondem. Ao ligar, o 4004 começa no endereço 0x000 (rotina <b>INICIO</b>), que zera a RAM e acende o 0. O botão <b>Reiniciar</b> e o bloco RESET do diagrama fazem o mesmo de uma vez, sem desligar.</p>
     <h3>Os números (BCD com vírgula)</h3>
     <p>Cada registrador do 4002 tem 16 caracteres de 4 bits e 4 de status: cabe um número inteiro. Os caracteres 0–15 guardam os algarismos em BCD (o 0 é a unidade), o status 0 guarda o sinal e o status 1 o número de casas decimais <i>d</i>. Assim 3,25 vira algarismos 325 com d = 2. Os resultados são arredondados para 8 algarismos, o tamanho do visor.</p>
     <table><tr><th>Registrador</th><th>Uso</th></tr>
@@ -1653,6 +1696,8 @@ const FIRMWARE = "; ============================================================
   let fileName = null;
   let codeLabels = [];                      // [endereço, nome] dos rótulos de código
   let resp = null;                          // medição do tempo de resposta da tecla
+  let kt = null;                            // tecla acompanhada: { lab, st: 'wait' (esperando a varredura) | 'busy' (firmware tratando) }
+  let handledCur = null;                    // tecla do hardware que o firmware já tratou (ainda pode estar apertada)
   const pressedUi = new Set();              // teclas seguradas com o mouse/dedo
 
   // ------------------------- construção do SVG -------------------------
@@ -1736,9 +1781,10 @@ const FIRMWARE = "; ============================================================
   function pressKey(label, held) {
     if (!powered) { offNote(); return; }
     HW.press(hw, label, held);
+    if (!kt) kt = { lab: label, st: 'wait' };
     const p = HW.find(label);
     addLog('k', `Tecla ${esc(label)} apertada: linha Q${p.r}, coluna b${p.c}`);
-    if (!running) addLog('w', 'A CPU está parada: o firmware só vê a tecla quando você executar ou avançar as fases (a varredura precisa passar pela linha Q' + p.r + ').');
+    if (!running) addLog('w', 'A CPU está parada: o firmware só vê a tecla quando a varredura ligar a linha Q' + p.r + '. Use Executar, Fase ou o botão "Avançar até o firmware achar a tecla".');
     render();
   }
   function renderCalc(v, fast) {
@@ -1753,6 +1799,54 @@ const FIRMWARE = "; ============================================================
     $('lcd').setAttribute('aria-label', 'visor: ' + HW.text(hw));
     const cur = hw.cur;
     document.querySelectorAll('#keys .k').forEach(b => b.classList.toggle('down', pressedUi.has(b.dataset.k) || !!(cur && cur.down && cur.label === b.dataset.k)));
+  }
+
+  // aviso embaixo da calculadora: onde está a tecla apertada (útil em câmera lenta)
+  function renderKeyst(fast) {
+    const box = $('keyst');
+    const show = powered && loaded && kt && !fast;
+    box.hidden = !show;
+    if (!show) return;
+    if (kt.st === 'wait') {  // a próxima tecla que o hardware apresenta ao firmware
+      const pend = hw.cur && hw.cur !== handledCur ? hw.cur : hw.queue[0];
+      if (pend) kt.lab = pend.label;
+    }
+    const p = HW.find(kt.lab) || { r: 0, c: 0 };
+    const qk = hw.e && hw.q ? 'Q' + (hw.q.toString(2).length - 1) : 'nenhuma saída';
+    if (kt.st === 'wait' && S.pc === asm.sym.TECLA) {
+      $('keyst-txt').innerHTML = `A varredura achou a tecla <b>${esc(kt.lab)}</b>: o PC está em <b>TECLA</b>. Avance por <b>Instrução</b> para ver o salto pela tabela (JIN) até a rotina da tecla.`;
+      $('b-until').textContent = '⏭ Avançar até terminar a tecla';
+    } else if (kt.st === 'wait') {
+      $('keyst-txt').innerHTML = `Tecla <b>${esc(kt.lab)}</b> apertada (linha Q${p.r}, coluna b${p.c}). O 4003 está em <b>${qk}</b>: o firmware só vê a tecla quando a varredura ligar a linha <b>Q${p.r}</b> e, no fim da varredura, salta para <b>TECLA</b>.`;
+      $('b-until').textContent = '⏭ Avançar até o firmware achar a tecla';
+    } else {
+      const rt = routineOf(S.pc);
+      $('keyst-txt').innerHTML = `O firmware está tratando a tecla <b>${esc(kt.lab)}</b>: agora na rotina <b>${esc(rt || '?')}</b> (PC ${h3(S.pc)}). Quando voltar a <b>VARRE</b>, o visor mostra o resultado.`;
+      $('b-until').textContent = '⏭ Avançar até terminar a tecla';
+    }
+  }
+  // roda rápido até o firmware achar a tecla (PC = TECLA) ou terminar de tratá-la (volta a VARRE)
+  function runUntilKey() {
+    if (!powered) return offNote();
+    if (!loaded || !kt) return;
+    pause();
+    const busy = kt.st === 'busy' || S.pc === asm.sym.TECLA, c0 = S.cycles;
+    let n = 0, back = false;
+    if (trace && ph < trace.phases.length - 1) { trace = null; ph = -1; }  // termina a instrução em andamento
+    while (S.cycles - c0 < 3e6) {
+      doStep(false); n++;
+      if (!busy && S.pc === asm.sym.TECLA) break;
+      // terminou a tecla (voltou a VARRE): roda mais uma varredura inteira para o visor mostrar o resultado
+      if (busy && !resp && !back) { back = true; continue; }
+      if (back && S.pc === asm.sym.VARRE) break;
+      if (bps.has(S.pc)) { addLog('w', `● Ponto de parada em ${h3(S.pc)}.`); break; }
+    }
+    trace = null; ph = -1; hwPre = null;
+    const ms = ((S.cycles - c0) * 10.8 / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+    addLog('a', busy ? `Avançou ${n.toLocaleString('pt-BR')} instruções (${ms} ms no chip real): a tecla terminou e o firmware fez mais uma varredura completa, que acende o resultado no visor.`
+                     : `Avançou ${n.toLocaleString('pt-BR')} instruções (${ms} ms no chip real): o PC chegou a TECLA. Avance por Instrução para ver o tratamento da tecla.`);
+    lastListCur = null;
+    render();
   }
 
   // ------------------------------ RAM / ROM ------------------------------
@@ -1875,11 +1969,12 @@ const FIRMWARE = "; ============================================================
     if (logBuf.length > 300) logBuf = logBuf.slice(-300);
     el.insertAdjacentHTML('beforeend', logBuf.join(''));
     logBuf = [];
-    while (el.childElementCount > 300) el.firstChild.remove();
+    while (el.childElementCount > 400) (el.querySelector('.ins:not(.io)') || el.firstElementChild).remove();  // corta primeiro as instruções comuns
     el.scrollTop = el.scrollHeight;
   }
   function logInstr(t) {
-    addLog('', `<span class="a">${C.hex(t.addr, 3)}</span> <span class="i">${esc(t.text)}</span> ${esc(t.desc)}${t.hwNote ? ' <b>→ ' + esc(t.hwNote) + '</b>' : ''}`);
+    const io = t.hwNote && (/subida de CP/.test(t.hwNote) || /\(tecla /.test(t.hwNote));  // eventos que aparecem mesmo no filtro
+    addLog(io ? 'ins io' : 'ins', `<span class="a">${C.hex(t.addr, 3)}</span> <span class="i">${esc(t.text)}</span> ${esc(t.desc)}${t.hwNote ? ' <b>→ ' + esc(t.hwNote) + '</b>' : ''}`);
     if (t.warn) addLog('w', '⚠ ' + esc(t.warn));
   }
 
@@ -1890,6 +1985,7 @@ const FIRMWARE = "; ============================================================
       const r = S.R[14], c = S.R[15] - 1;
       const lab = HW.KEYS[r] && HW.KEYS[r][c];
       resp = { c0: S.cycles - 1, lab };
+      kt = { lab, st: 'busy' };
       if (!running || !['real', 'x10', 'max'].includes($('speed').value))
         addLog('a', `Firmware achou a tecla na varredura: linha R14 = ${r}, coluna R15 − 1 = ${c} (${esc(lab || '?')}) → salta pela tabela em ${h3(0x100 + r * 16 + c * 2)}`);
     } else if (t.addr === asm.sym.VARRE && resp) {
@@ -1897,6 +1993,8 @@ const FIRMWARE = "; ============================================================
       $('resp').innerHTML = `Tecla <b>${esc(resp.lab || '?')}</b>: o 4004 levou <b>${n.toLocaleString('pt-BR')}</b> ciclos = <b>${ms.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} ms</b> no chip real, da detecção até voltar à varredura.`;
       addLog('a', `Tecla ${esc(resp.lab || '?')} tratada em ${n.toLocaleString('pt-BR')} ciclos (${ms.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} ms a 740 kHz)`);
       resp = null;
+      handledCur = hw.cur;
+      kt = hw.queue.length ? { lab: hw.queue[0].label, st: 'wait' } : null;
     }
   }
 
@@ -1904,7 +2002,7 @@ const FIRMWARE = "; ============================================================
   function hardReset(silent) {
     C.reset(S);
     hw = HW.create(S);
-    trace = null; ph = -1; hwPre = null; hist = []; lastIR = null; lastTmp = 0; skipBp = false; resp = null;
+    trace = null; ph = -1; hwPre = null; hist = []; lastIR = null; lastTmp = 0; skipBp = false; resp = null; kt = null; handledCur = null;
     if (!silent) addLog('a', '— Calculadora reiniciada: CPU, RAM e 4003 zerados (PC = 0x000) —');
   }
   // chave OFF/ON: desligada, os chips ficam sem alimentação (CPU parada, RAM e visor apagados)
@@ -2261,6 +2359,7 @@ const FIRMWARE = "; ============================================================
 
     // calculadora
     renderCalc(hv, fast);
+    renderKeyst(fast);
 
     // tabela da RAM
     for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let i = 0; i < 20; i++) {
@@ -2302,6 +2401,16 @@ const FIRMWARE = "; ============================================================
     $('b-run').addEventListener('click', run);
     $('speed').addEventListener('change', () => { accum = 0; render(); });
     $('b-clrlog').addEventListener('click', () => { $('log').innerHTML = ''; });
+    $('logall').addEventListener('change', e => { const l = $('log'); l.classList.toggle('evonly', !e.target.checked); l.scrollTop = l.scrollHeight; });
+    $('b-until').addEventListener('click', runUntilKey);
+    document.querySelectorAll('#memtabs .tab').forEach(t => t.addEventListener('click', () => {
+      document.querySelectorAll('#memtabs .tab').forEach(o => o.setAttribute('aria-selected', o === t ? 'true' : 'false'));
+      document.querySelectorAll('#mempanel .mpane').forEach(pn => { pn.hidden = pn.id !== 'mp-' + t.dataset.pane; });
+      if (t.dataset.pane === 'log') { const l = $('log'); l.scrollTop = l.scrollHeight; }
+    }));
+    const top = document.querySelector('.top');
+    const setTop = () => document.documentElement.style.setProperty('--toph', top.offsetHeight + 'px');
+    setTop(); if (window.ResizeObserver) new ResizeObserver(setTop).observe(top);
     $('tab-list').addEventListener('click', () => showTab('list'));
     $('tab-edit').addEventListener('click', () => showTab('edit'));
     $('jumpsel').addEventListener('change', e => { const ln = +e.target.value; const row = ln && $('L' + ln); if (row) { $('follow').checked = false; scrollRow(row, true); } e.target.value = ''; });
@@ -2363,6 +2472,7 @@ const FIRMWARE = "; ============================================================
       let txt = mk[1]; try { txt = decodeURIComponent(txt); } catch (e) { /* usa como veio */ }
       const ks = (txt.match(/AC|⌫|[0-9,+−×÷=%±*x\/.nbc-]/g) || []).map(k => ASCII[k] || k);
       ks.forEach(k => HW.press(hw, k, false));
+      if (ks.length) kt = { lab: ks[0], st: 'wait' };
       if (ks.length) addLog('a', `Teclas do link: ${esc(ks.join(' '))}`);
     }
   }
@@ -2370,6 +2480,6 @@ const FIRMWARE = "; ============================================================
 })();
 
 </script>
-<footer class="bb-foot">Simulador · versão 1.2.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> (uso livre com crédito ao autor, sem fins comerciais e sem modificações) · <a href="../../">Bits&amp;Bytes · B&amp;BLab</a></footer>
+<footer class="bb-foot">Simulador · versão 1.3.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> (uso livre com crédito ao autor, sem fins comerciais e sem modificações) · <a href="../../">Bits&amp;Bytes · B&amp;BLab</a></footer>
 </body>
 </html>

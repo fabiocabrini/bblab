@@ -3,6 +3,17 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 O portal tem a sua própria versão e cada simulador também (mostrada na barra do topo e no rodapé dele).
 
+## [1.2.3] — 2026-12-08
+
+### Sistemas Embarcados
+- Calculadora MCS-4 — 1.3.0: interface revisada para o aluno acompanhar uma tecla do começo ao fim.
+  - A calculadora fica fixa na tela ao rolar; em notebooks e projetores, firmware e RAM aparecem lado a lado logo abaixo do diagrama.
+  - RAM, ROM, Registro e Mapa de E/S passam a ficar em abas ao lado do firmware.
+  - Quadro que mostra em que ponto está a tecla apertada e botões "Avançar até o firmware achar a tecla" e "Avançar até terminar a tecla".
+  - Registro com filtro (só eventos ou todas as instruções); os eventos de teclado e do 4003 ficam destacados.
+  - No celular, o diagrama rola para o lado em tamanho legível; ajuda explica a chave OFF/ON e o acompanhamento em câmera lenta.
+  - Experimento 3 reescrito com o botão novo (corrige a ordem de `KBP` e `TECLA`).
+
 ## [1.2.2] — 2026-12-08
 
 ### Sistemas Embarcados
