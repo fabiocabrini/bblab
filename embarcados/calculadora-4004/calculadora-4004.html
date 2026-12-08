@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
-<meta name="version" content="1.0.0">
+<meta name="version" content="1.1.0">
 <meta name="license" content="CC BY-NC-ND 4.0">
 
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Calculadora MCS-4 · simulador do Intel 4004</title>
-<meta name="claude:search" content="Simulador educacional de uma calculadora de quatro operações feita com os chips Intel 4004, 4001, 4002 e 4003. Teclado no estilo da calculadora de celular, visor de 7 segmentos e diagrama da arquitetura com fases do ciclo de máquina. Mostra o firmware em assembly, que pode ser editado e montado, e roda passo a passo ou em tempo real.">
+<meta name="claude:search" content="Simulador educacional de uma calculadora de quatro operações feita com os chips Intel 4004, 4001, 4002 e 4003. Visual de calculadora de bolso retrô, com caixa preta, visor de LED vermelho de 7 segmentos e teclado no estilo da calculadora de celular e diagrama da arquitetura com fases do ciclo de máquina. Mostra o firmware em assembly, que pode ser editado e montado, e roda passo a passo ou em tempo real.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
@@ -81,33 +81,51 @@ select { border: 1px solid var(--line-strong); background: var(--panel); border-
 
 /* ---------- calculadora ---------- */
 .calc-wrap { padding: 14px; display: grid; gap: 10px; justify-items: center; }
-.calc { width: 100%; max-width: 318px; background: #1f1f21; border-radius: 26px; padding: 14px 14px 16px; box-shadow: 0 10px 30px rgba(0,0,0,.25), inset 0 0 0 1px rgba(255,255,255,.06); }
-.lcd { position: relative; display: flex; justify-content: flex-end; align-items: flex-end; gap: 3px; padding: 26px 6px 6px; min-height: 92px; }
-.dg { position: relative; width: 26px; display: grid; justify-items: center; gap: 4px; }
-.dg svg { width: 26px; height: 46px; display: block; overflow: visible; }
-.dg .s { fill: rgba(255,255,255,.07); }
-.dg .s.on { fill: #f4f4f4; }
-.dg .dp { fill: rgba(255,255,255,.07); }
-.dg .dp.on { fill: #f4f4f4; }
+.calc { width: 100%; max-width: 318px; background: #1b1b1c; border-radius: 16px 16px 26px 26px; padding: 15px 14px 14px; border: 1px solid #000;
+  box-shadow: 0 10px 30px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.06); }
+.cal-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 2px 12px; }
+.plate { display: grid; grid-template-columns: auto auto; column-gap: 9px; row-gap: 3px; align-items: baseline; background: #262628; border: 1px solid #3c3c3f; border-radius: 4px; padding: 6px 10px 5px; }
+.plate .logo { font: 700 18px/1 var(--f-display); color: #eceef1; letter-spacing: .01em; }
+.plate .logo b { color: #f0b03a; font-weight: 700; }
+.plate .mod { font: 400 10.5px/1 var(--f-mono); color: #9aa1aa; }
+.plate .by { grid-column: 1 / -1; font: 400 10px/1 var(--f-mono); color: #8a919a; letter-spacing: .02em; }
+.pwr { display: flex; align-items: center; gap: 6px; background: none; border: 0; padding: 4px 0; cursor: pointer; font: 400 10.5px var(--f-mono); color: #9aa1aa; }
+.pwr i { display: inline-block; width: 32px; height: 14px; background: #000; border-radius: 2px; position: relative; box-shadow: inset 0 0 0 1px #333; }
+.pwr i::after { content: ""; position: absolute; right: 2px; top: 2px; width: 13px; height: 10px; background: #5a5a5e; border-radius: 1px; transition: right .15s; }
+.pwr.off i::after { right: 17px; }
+.pwr:focus-visible { outline: 2px solid #f0b03a; outline-offset: 2px; border-radius: 3px; }
+.bezel { background: #0c0c0d; border-radius: 6px; padding: 6px 7px 7px; border: 1px solid #333; }
+.lcd { position: relative; display: flex; justify-content: flex-end; align-items: flex-end; gap: 3px; padding: 22px 6px 7px; min-height: 84px; background: #2a0606; border-radius: 4px; }
+.dg { position: relative; width: 24px; display: grid; justify-items: center; gap: 4px; }
+.dg svg { width: 24px; height: 40px; display: block; overflow: visible; }
+.dg .s, .dg .dp { fill: #4a0c0c; }
+.dg .s.on, .dg .dp.on { fill: #ff2a2a; }
 .dg .qmark { width: 5px; height: 5px; border-radius: 50%; background: transparent; }
-.dg.act .qmark { background: #ff9f0a; box-shadow: 0 0 6px #ff9f0a; }
-.dg .qlab { position: absolute; top: -18px; font: 9.5px var(--f-mono); color: rgba(255,255,255,.45); display: none; }
+.dg.act .qmark { background: #f0b03a; box-shadow: 0 0 6px #f0b03a; }
+.dg .pos, .dg .qlab { position: absolute; top: -17px; font: 10px var(--f-mono); color: #c3a7a7; }
+.dg .qlab { display: none; color: #f0b03a; }
 .calc.wires .dg .qlab { display: block; }
-.lcd .q9 { align-self: center; font: 9.5px var(--f-mono); color: rgba(255,255,255,.35); writing-mode: vertical-rl; transform: rotate(180deg); margin-left: 2px; display: none; }
+.calc.wires .dg .pos { display: none; }
+.lcd .q9 { align-self: center; font: 9.5px var(--f-mono); color: #c38787; writing-mode: vertical-rl; transform: rotate(180deg); margin-left: 2px; display: none; }
 .calc.wires .lcd .q9 { display: block; }
-.keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 8px; }
-.k { position: relative; aspect-ratio: 1; border: 0; border-radius: 50%; cursor: pointer; color: #fff; font: 500 27px/1 var(--f-body);
-  display: grid; place-items: center; user-select: none; -webkit-user-select: none; touch-action: manipulation; transition: filter .08s, transform .08s; }
-.k.num { background: #5b5b5f; }
-.k.fn { background: #8b8b90; }
-.k.op { background: #ff9f0a; font-size: 30px; }
-.k.sm { font-size: 22px; }
-.k:hover { filter: brightness(1.12); }
-.k.down { filter: brightness(1.55); transform: scale(.96); }
-.k.op.down { background: #ffd08a; filter: none; }
-.k .wl { position: absolute; bottom: 6%; font: 600 8.5px var(--f-mono); color: rgba(255,255,255,.75); display: none; letter-spacing: .02em; }
+.keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; background: #141415; border-radius: 8px; padding: 10px; }
+.k { position: relative; height: 52px; border: 0; border-radius: 10px; background: #09090a; padding: 7px 6px; cursor: pointer;
+  display: grid; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.k .cap { display: grid; place-items: center; border-radius: 999px; font: 500 21px/1 var(--f-body); transition: transform .06s, filter .06s;
+  box-shadow: inset 0 -2px 0 rgba(0,0,0,.25); }
+.k.num .cap { background: #dfe3ea; color: #20242b; }
+.k.op .cap { background: #2f8fdc; color: #fff; font-size: 23px; }
+.k.clr .cap { background: #c9252b; color: #fff; }
+.k.fn .cap { background: #4a4a4e; color: #f0f0f0; }
+.k.sm .cap { font-size: 17px; }
+.k:hover .cap { filter: brightness(1.08); }
+.k.down .cap { filter: brightness(1.3); transform: translateY(1px) scale(.96); box-shadow: none; }
+.k:focus-visible { outline: 2px solid #f0b03a; outline-offset: 1px; }
+.k .wl { position: absolute; left: 0; right: 0; bottom: 1px; text-align: center; font: 600 8.5px var(--f-mono); color: #aab2bc; display: none; letter-spacing: .02em; }
+.calc.wires .k { padding-bottom: 13px; height: 58px; }
 .calc.wires .k .wl { display: block; }
-.k svg { width: 30px; height: 30px; }
+.k svg { width: 22px; height: 22px; }
+.cal-foot { margin-top: 10px; text-align: center; font: 400 10.5px var(--f-mono); color: #6f757d; }
 .calc-info { width: 100%; max-width: 318px; display: grid; gap: 6px; }
 .calc-info .row { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
 .chk { display: inline-flex; gap: 6px; align-items: center; font-size: 12.5px; cursor: pointer; }
@@ -256,7 +274,7 @@ dialog::backdrop { background: rgba(10, 15, 20, .45); }
 </style>
 </head>
 <body>
-<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores">Bits&amp;Bytes · B&amp;B<b>Lab</b></a><span class="bb-sep">/</span><span class="bb-cat">Sistemas Embarcados</span><span class="bb-grow"></span><span class="bb-ver">v1.0.0</span><a class="bb-btn" href="documentacao.html" target="_blank" rel="noopener">Documentação</a></nav>
+<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores">Bits&amp;Bytes · B&amp;B<b>Lab</b></a><span class="bb-sep">/</span><span class="bb-cat">Sistemas Embarcados</span><span class="bb-grow"></span><span class="bb-ver">v1.1.0</span><a class="bb-btn" href="documentacao.html" target="_blank" rel="noopener">Documentação</a></nav>
 
 <header class="top">
   <div class="brand"><h1>Calculadora MCS-4</h1><span class="tag">4004 · 4001 · 4002 · 4003 · 1971</span></div>
@@ -291,8 +309,13 @@ dialog::backdrop { background: rgba(10, 15, 20, .45); }
       <div class="ph"><h2>Calculadora</h2><div class="right"><span class="cpustate on" id="cpust">CPU rodando</span></div></div>
       <div class="calc-wrap">
         <div class="calc" id="calc">
-          <div class="lcd" id="lcd" aria-live="polite" aria-label="visor"></div>
+          <div class="cal-top">
+            <div class="plate"><span class="logo">B&amp;B<b>Lab</b></span><span class="mod">MCS-4 · 4004</span><span class="by">by Cabrini</span></div>
+            <button type="button" class="pwr" id="pwr" title="Chave liga/desliga: reinicia CPU, RAM e 4003">off <i></i> on</button>
+          </div>
+          <div class="bezel"><div class="lcd" id="lcd" aria-live="polite" aria-label="visor"></div></div>
           <div class="keys" id="keys"></div>
+          <div class="cal-foot">4004 · 4001 · 4002 · 4003 · 1971</div>
         </div>
         <div class="calc-info">
           <div class="row">
@@ -1685,17 +1708,18 @@ const FIRMWARE = "; ============================================================
       d.appendChild(s);
       const qm = document.createElement('span'); qm.className = 'qmark'; d.appendChild(qm);
       const ql = document.createElement('span'); ql.className = 'qlab'; ql.textContent = 'Q' + k; d.appendChild(ql);
+      if (k < HW.NDIG - 1) { const po = document.createElement('span'); po.className = 'pos'; po.textContent = k + 1; d.appendChild(po); }  // numeração impressa na moldura
       lcd.appendChild(d);
       digEls[k] = { el: d, segs, last: -1 };
     }
     const keys = $('keys');
-    const cls = l => ['⌫', 'AC', '%'].includes(l) ? 'fn' : ['÷', '×', '−', '+', '='].includes(l) ? 'op' : 'num';
+    const cls = l => ['⌫', 'AC'].includes(l) ? 'clr' : ['%', '±'].includes(l) ? 'fn' : ['÷', '×', '−', '+', '='].includes(l) ? 'op' : 'num';
     HW.KEYS.forEach((row, r) => row.forEach((l, c) => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'k ' + cls(l) + (l === '±' || l === 'AC' ? ' sm' : ''); b.dataset.k = l;
       b.setAttribute('aria-label', { '⌫': 'apagar', 'AC': 'limpar tudo', '%': 'porcentagem', '÷': 'dividir', '×': 'multiplicar', '−': 'subtrair', '+': 'somar', '=': 'igual', '±': 'trocar sinal', ',': 'vírgula' }[l] || l);
-      b.innerHTML = (l === '⌫' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M8.5 5H20a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H8.5L3 12z"/><path d="M11.5 9.5l5 5M16.5 9.5l-5 5" stroke-linecap="round"/></svg>'
-                     : l === '±' ? '<span style="font-size:20px">+/−</span>' : esc(l)) + `<span class="wl">Q${r}·b${c}</span>`;
+      b.innerHTML = '<span class="cap">' + (l === '⌫' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M8.5 5H20a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H8.5L3 12z"/><path d="M11.5 9.5l5 5M16.5 9.5l-5 5" stroke-linecap="round"/></svg>'
+                     : l === '±' ? '+/−' : esc(l)) + `</span><span class="wl">Q${r}·b${c}</span>`;
       b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture && b.setPointerCapture(e.pointerId); pressedUi.add(l); pressKey(l, true); });
       const up = () => { if (pressedUi.delete(l)) { HW.release(hw); render(); } };
       b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
@@ -2266,6 +2290,10 @@ const FIRMWARE = "; ============================================================
     ed.addEventListener('dragleave', () => ed.classList.remove('drop'));
     ed.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files[0]; ed.classList.remove('drop'); if (f) { e.preventDefault(); openAsmFile(f); } });
     $('u-test').addEventListener('click', () => { S.test ^= 1; addLog('a', `Pino TEST = ${S.test} (o firmware da calculadora não usa)`); render(); });
+    $('pwr').addEventListener('click', () => {  // chave liga/desliga da calculadora = RESET
+      const p = $('pwr'); p.classList.add('off'); setTimeout(() => p.classList.remove('off'), 350);
+      const r = running; pause(); hardReset(); if (r) run(); render();
+    });
     $('u-reset').addEventListener('click', () => { const r = running; pause(); hardReset(); if (r) run(); render(); });
     ['u-test', 'u-reset'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $(id).dispatchEvent(new Event('click')); } }));
     $('errs').addEventListener('click', e => { const d = e.target.closest('[data-ln]'); if (d) selectLine(+d.dataset.ln); });
@@ -2320,6 +2348,6 @@ const FIRMWARE = "; ============================================================
 })();
 
 </script>
-<footer class="bb-foot">Simulador · versão 1.0.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> (uso livre com crédito ao autor, sem fins comerciais e sem modificações) · <a href="../../">Bits&amp;Bytes · B&amp;BLab</a></footer>
+<footer class="bb-foot">Simulador · versão 1.1.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> (uso livre com crédito ao autor, sem fins comerciais e sem modificações) · <a href="../../">Bits&amp;Bytes · B&amp;BLab</a></footer>
 </body>
 </html>

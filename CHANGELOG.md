@@ -3,6 +3,11 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 O portal tem a sua própria versão e cada simulador também (mostrada na barra do topo e no rodapé dele).
 
+## [1.2.1] — 2026-12-08
+
+### Sistemas Embarcados
+- Calculadora MCS-4 — 1.1.0: visual de calculadora de bolso retrô B&BLab (caixa preta, visor de LED vermelho, teclas ovais, chave OFF/ON que reinicia a calculadora). Operações e firmware sem mudança.
+
 ## [1.2.0] — 2026-12-08
 
 ### Sistemas Embarcados

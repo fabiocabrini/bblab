@@ -23,7 +23,7 @@ Cada simulador é um arquivo HTML único, sem instalação, e vem com documenta�
 | Simulador | Versão | Abrir | Documentação |
 |---|---|---|---|
 | Intel 4004 · O primeiro microprocessador | 1.0.0 | [abrir](https://fabiocabrini.github.io/bblab/embarcados/intel-4004/simulador-4004.html) | [documentação](https://fabiocabrini.github.io/bblab/embarcados/intel-4004/manual-4004.html) |
-| Calculadora MCS-4 · 4004, 4001, 4002 e 4003 | 1.0.0 | [abrir](https://fabiocabrini.github.io/bblab/embarcados/calculadora-4004/calculadora-4004.html) | [documentação](https://fabiocabrini.github.io/bblab/embarcados/calculadora-4004/documentacao.html) |
+| Calculadora MCS-4 · 4004, 4001, 4002 e 4003 | 1.1.0 | [abrir](https://fabiocabrini.github.io/bblab/embarcados/calculadora-4004/calculadora-4004.html) | [documentação](https://fabiocabrini.github.io/bblab/embarcados/calculadora-4004/documentacao.html) |
 | C · Operadores bit a bit (ENADE 2023) | 1.0.0 | [abrir](https://fabiocabrini.github.io/bblab/embarcados/bitwise/simulador_bitwise.html) | [documentação](https://fabiocabrini.github.io/bblab/embarcados/bitwise/documentacao.html) |
 
 ### Sinais e Sistemas
