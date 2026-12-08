@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
-<meta name="version" content="1.1.0">
+<meta name="version" content="1.2.0">
 <meta name="license" content="CC BY-NC-ND 4.0">
 
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -93,6 +93,10 @@ select { border: 1px solid var(--line-strong); background: var(--panel); border-
 .pwr i { display: inline-block; width: 32px; height: 14px; background: #000; border-radius: 2px; position: relative; box-shadow: inset 0 0 0 1px #333; }
 .pwr i::after { content: ""; position: absolute; right: 2px; top: 2px; width: 13px; height: 10px; background: #5a5a5e; border-radius: 1px; transition: right .15s; }
 .pwr.off i::after { right: 17px; }
+.calc.off .lcd { background: #1c0505; }
+.calc.off .dg .s, .calc.off .dg .dp { fill: #300808; }
+.calc.off .dg .qmark { visibility: hidden; }
+.calc.off .k { cursor: default; }
 .pwr:focus-visible { outline: 2px solid #f0b03a; outline-offset: 2px; border-radius: 3px; }
 .bezel { background: #0c0c0d; border-radius: 6px; padding: 6px 7px 7px; border: 1px solid #333; }
 .lcd { position: relative; display: flex; justify-content: flex-end; align-items: flex-end; gap: 3px; padding: 22px 6px 7px; min-height: 84px; background: #2a0606; border-radius: 4px; }
@@ -274,12 +278,12 @@ dialog::backdrop { background: rgba(10, 15, 20, .45); }
 </style>
 </head>
 <body>
-<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores">Bits&amp;Bytes · B&amp;B<b>Lab</b></a><span class="bb-sep">/</span><span class="bb-cat">Sistemas Embarcados</span><span class="bb-grow"></span><span class="bb-ver">v1.1.0</span><a class="bb-btn" href="documentacao.html" target="_blank" rel="noopener">Documentação</a></nav>
+<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores">Bits&amp;Bytes · B&amp;B<b>Lab</b></a><span class="bb-sep">/</span><span class="bb-cat">Sistemas Embarcados</span><span class="bb-grow"></span><span class="bb-ver">v1.2.0</span><a class="bb-btn" href="documentacao.html" target="_blank" rel="noopener">Documentação</a></nav>
 
 <header class="top">
   <div class="brand"><h1>Calculadora MCS-4</h1><span class="tag">4004 · 4001 · 4002 · 4003 · 1971</span></div>
   <div class="ctrls">
-    <button class="btn" id="b-reset" title="Desliga e liga a calculadora: reinicia CPU, RAM e 4003 (tecla R)">Reiniciar</button>
+    <button class="btn" id="b-reset" title="Reinicia a calculadora: CPU, RAM e 4003 voltam ao zero (tecla R)">Reiniciar</button>
     <button class="btn" id="b-phase" title="Avança uma fase do clock (tecla F)">Fase<kbd>F</kbd></button>
     <button class="btn" id="b-instr" title="Executa até o fim da instrução (tecla I)">Instrução<kbd>I</kbd></button>
     <button class="btn primary run" id="b-run" title="Executar / pausar (barra de espaço)">▶ Executar</button>
@@ -310,8 +314,8 @@ dialog::backdrop { background: rgba(10, 15, 20, .45); }
       <div class="calc-wrap">
         <div class="calc" id="calc">
           <div class="cal-top">
-            <div class="plate"><span class="logo">B&amp;B<b>Lab</b></span><span class="mod">MCS-4 · 4004</span><span class="by">by Cabrini</span></div>
-            <button type="button" class="pwr" id="pwr" title="Chave liga/desliga: reinicia CPU, RAM e 4003">off <i></i> on</button>
+            <div class="plate"><span class="logo">B&amp;B<b>Lab</b></span><span class="mod">4004</span><span class="by">by Cabrini</span></div>
+            <button type="button" class="pwr" id="pwr" role="switch" aria-checked="true" aria-label="Chave liga/desliga da calculadora" title="Liga e desliga a calculadora: desligada, a CPU para e a RAM e o visor se apagam">off <i></i> on</button>
           </div>
           <div class="bezel"><div class="lcd" id="lcd" aria-live="polite" aria-label="visor"></div></div>
           <div class="keys" id="keys"></div>
@@ -435,7 +439,7 @@ dialog::backdrop { background: rgba(10, 15, 20, .45); }
   <path class="ctlw" id="w-test" d="M180 159 H210"/>
 
   <g data-u="reset" class="click" id="u-reset" role="button" tabindex="0" aria-label="Reiniciar a CPU"><rect class="box" x="16" y="204" width="164" height="50" rx="6"/>
-    <text class="ttl" x="26" y="223">RESET</text><text class="sub" x="26" y="242">clique: desliga e liga</text></g>
+    <text class="ttl" x="26" y="223">RESET</text><text class="sub" x="26" y="242">clique: reinicia a CPU</text></g>
   <path class="ctlw" id="w-reset" d="M180 229 H210"/>
 
   <g class="legend">
@@ -1643,6 +1647,7 @@ const FIRMWARE = "; ============================================================
   let asm = null, loaded = false, dirty = false;
   let trace = null, ph = -1, hwPre = null;   // instrução em andamento, fase atual, hardware antes dela
   let running = false, rafId = 0, lastT = 0, accum = 0, skipBp = false;
+  let powered = true;                        // chave OFF/ON da calculadora
   const bps = new Set();
   let hist = [], lastIR = null, lastTmp = 0, logBuf = [];
   let fileName = null;
@@ -1720,7 +1725,7 @@ const FIRMWARE = "; ============================================================
       b.setAttribute('aria-label', { '⌫': 'apagar', 'AC': 'limpar tudo', '%': 'porcentagem', '÷': 'dividir', '×': 'multiplicar', '−': 'subtrair', '+': 'somar', '=': 'igual', '±': 'trocar sinal', ',': 'vírgula' }[l] || l);
       b.innerHTML = '<span class="cap">' + (l === '⌫' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M8.5 5H20a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H8.5L3 12z"/><path d="M11.5 9.5l5 5M16.5 9.5l-5 5" stroke-linecap="round"/></svg>'
                      : l === '±' ? '+/−' : esc(l)) + `</span><span class="wl">Q${r}·b${c}</span>`;
-      b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture && b.setPointerCapture(e.pointerId); pressedUi.add(l); pressKey(l, true); });
+      b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture && b.setPointerCapture(e.pointerId); if (!powered) { offNote(); return; } pressedUi.add(l); pressKey(l, true); });
       const up = () => { if (pressedUi.delete(l)) { HW.release(hw); render(); } };
       b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
       b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); pressKey(l, false); } });
@@ -1729,6 +1734,7 @@ const FIRMWARE = "; ============================================================
     $('wires').addEventListener('change', e => $('calc').classList.toggle('wires', e.target.checked));
   }
   function pressKey(label, held) {
+    if (!powered) { offNote(); return; }
     HW.press(hw, label, held);
     const p = HW.find(label);
     addLog('k', `Tecla ${esc(label)} apertada: linha Q${p.r}, coluna b${p.c}`);
@@ -1901,6 +1907,19 @@ const FIRMWARE = "; ============================================================
     trace = null; ph = -1; hwPre = null; hist = []; lastIR = null; lastTmp = 0; skipBp = false; resp = null;
     if (!silent) addLog('a', '— Calculadora reiniciada: CPU, RAM e 4003 zerados (PC = 0x000) —');
   }
+  // chave OFF/ON: desligada, os chips ficam sem alimentação (CPU parada, RAM e visor apagados)
+  function offNote() { addLog('w', 'A calculadora está desligada: ligue a chave OFF/ON.'); render(); return false; }
+  function setPower(on) {
+    const b = $('pwr');
+    pause();
+    hardReset(true);                 // sem energia a RAM e o 4003 perdem tudo; ao ligar, o 4004 parte do PC = 0x000
+    powered = on;
+    b.classList.toggle('off', !on); b.setAttribute('aria-checked', on ? 'true' : 'false');
+    $('calc').classList.toggle('off', !on);
+    if (on) { addLog('a', '— Calculadora ligada: o 4004 começa no endereço 0x000 e o firmware zera a RAM —'); run(); }
+    else addLog('a', '— Calculadora desligada: CPU parada, RAM e visor apagados —');
+    render();
+  }
   function notLoaded() { $('bmsg').textContent = 'O firmware tem erros e não foi gravado na ROM. Corrija as linhas marcadas e clique em Montar.'; return false; }
   function doStep(withTrace) {
     if (withTrace) hwPre = HW.snap(hw);
@@ -1914,6 +1933,7 @@ const FIRMWARE = "; ============================================================
     return t;
   }
   function stepPhase() {
+    if (!powered) return offNote();
     if (!loaded) return notLoaded();
     if (!trace || ph >= trace.phases.length - 1) {
       if (running && bps.has(S.pc) && !skipBp) { pause(`● Ponto de parada em ${h3(S.pc)}${routineOf(S.pc) ? ' (' + routineOf(S.pc) + ')' : ''}. Use Fase/Instrução ou Executar para continuar.`); return false; }
@@ -1928,6 +1948,7 @@ const FIRMWARE = "; ============================================================
     return true;
   }
   function stepInstr() {
+    if (!powered) return offNote();
     if (!loaded) return notLoaded();
     if (trace && ph < trace.phases.length - 1) { while (ph < trace.phases.length - 1) stepPhase(); return true; }
     if (!stepPhase()) return false;
@@ -1970,6 +1991,7 @@ const FIRMWARE = "; ============================================================
   }
   function run() {
     if (running) { pause(); render(); return; }
+    if (!powered) { offNote(); return; }
     if (!loaded) { notLoaded(); return; }
     running = true; skipBp = true; accum = 0; lastT = performance.now();
     $('b-run').textContent = '❚❚ Pausar';
@@ -2006,7 +2028,7 @@ const FIRMWARE = "; ============================================================
     }
     for (const a of [...bps]) if (!asm.addrLine[a]) bps.delete(a);
     buildListing(); renderGutter();
-    if (asm.ok) run();               // firmware novo na ROM: a calculadora liga
+    if (asm.ok && powered) run();    // firmware novo na ROM: a calculadora volta a rodar (se estiver ligada)
     render();
   }
 
@@ -2130,7 +2152,7 @@ const FIRMWARE = "; ============================================================
 
     // estado da CPU
     const cs = $('cpust');
-    cs.textContent = running ? (fast ? 'CPU rodando' : 'CPU em câmera lenta') : 'CPU pausada';
+    cs.textContent = !powered ? 'desligada' : running ? (fast ? 'CPU rodando' : 'CPU em câmera lenta') : 'CPU pausada';
     cs.className = 'cpustate ' + (running ? 'on' : 'off');
 
     // banner
@@ -2141,6 +2163,9 @@ const FIRMWARE = "; ============================================================
       const parts = [`Instrução em <b>${h3(trace.addr)}</b>${routineOf(trace.addr) ? ' (' + esc(routineOf(trace.addr)) + ')' : ''}: <b>${esc(trace.text)}</b> (byte${trace.two ? 's' : ''} ${C.hex(trace.b1, 2)}${trace.two ? ' ' + C.hex(trace.b2, 2) : ''})`];
       if (!pre && !p.msg.includes(trace.desc)) parts.push(esc(trace.desc));
       $('bsub').innerHTML = parts.join(' · ');
+    } else if (!powered) {
+      setText('bmsg', 'A calculadora está desligada: os chips estão sem alimentação. Ligue a chave OFF/ON da calculadora.');
+      $('bsub').innerHTML = 'Ao ligar, o 4004 começa no endereço <b>0x000</b> (rotina <b>INICIO</b>), que zera a RAM e acende o 0.';
     } else if (loaded) {
       const sp = $('speed').value;
       setText('bmsg', fast ? `Executando ${sp === 'real' ? 'em tempo real: 740 kHz, cerca de 92 mil ciclos de máquina por segundo' : sp === 'x10' ? '10 vezes mais rápido que o 4004 real' : 'o mais rápido possível'}. Use a calculadora; pause para acompanhar fase a fase.`
@@ -2290,10 +2315,7 @@ const FIRMWARE = "; ============================================================
     ed.addEventListener('dragleave', () => ed.classList.remove('drop'));
     ed.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files[0]; ed.classList.remove('drop'); if (f) { e.preventDefault(); openAsmFile(f); } });
     $('u-test').addEventListener('click', () => { S.test ^= 1; addLog('a', `Pino TEST = ${S.test} (o firmware da calculadora não usa)`); render(); });
-    $('pwr').addEventListener('click', () => {  // chave liga/desliga da calculadora = RESET
-      const p = $('pwr'); p.classList.add('off'); setTimeout(() => p.classList.remove('off'), 350);
-      const r = running; pause(); hardReset(); if (r) run(); render();
-    });
+    $('pwr').addEventListener('click', () => setPower(!powered));
     $('u-reset').addEventListener('click', () => { const r = running; pause(); hardReset(); if (r) run(); render(); });
     ['u-test', 'u-reset'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $(id).dispatchEvent(new Event('click')); } }));
     $('errs').addEventListener('click', e => { const d = e.target.closest('[data-ln]'); if (d) selectLine(+d.dataset.ln); });
@@ -2348,6 +2370,6 @@ const FIRMWARE = "; ============================================================
 })();
 
 </script>
-<footer class="bb-foot">Simulador · versão 1.1.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> (uso livre com crédito ao autor, sem fins comerciais e sem modificações) · <a href="../../">Bits&amp;Bytes · B&amp;BLab</a></footer>
+<footer class="bb-foot">Simulador · versão 1.2.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> (uso livre com crédito ao autor, sem fins comerciais e sem modificações) · <a href="../../">Bits&amp;Bytes · B&amp;BLab</a></footer>
 </body>
 </html>

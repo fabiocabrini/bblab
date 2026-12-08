@@ -3,6 +3,11 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 O portal tem a sua própria versão e cada simulador também (mostrada na barra do topo e no rodapé dele).
 
+## [1.2.2] — 2026-12-08
+
+### Sistemas Embarcados
+- Calculadora MCS-4 — 1.2.0: a chave OFF/ON funciona de verdade (desligada, a CPU para, a RAM e o visor se apagam e as teclas não respondem; ao ligar, o 4004 recomeça do endereço 0x000). Plaqueta só com "B&BLab 4004 · by Cabrini".
+
 ## [1.2.1] — 2026-12-08
 
 ### Sistemas Embarcados
