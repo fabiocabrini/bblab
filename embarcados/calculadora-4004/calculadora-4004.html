@@ -1,0 +1,2325 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
+<meta name="version" content="1.0.0">
+<meta name="license" content="CC BY-NC-ND 4.0">
+
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calculadora MCS-4 · simulador do Intel 4004</title>
+<meta name="claude:search" content="Simulador educacional de uma calculadora de quatro operações feita com os chips Intel 4004, 4001, 4002 e 4003. Teclado no estilo da calculadora de celular, visor de 7 segmentos e diagrama da arquitetura com fases do ciclo de máquina. Mostra o firmware em assembly, que pode ser editado e montado, e roda passo a passo ou em tempo real.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: barra de controle fixa; três colunas (calculadora | sistema MCS-4 | firmware e memórias). */
+:root {
+  --bg: #e8ecf0; --panel: #ffffff; --panel-2: #f3f5f8; --ink: #17202b; --muted: #5a6573;
+  --line: #d3d9e1; --line-strong: #8d98a7; --die: #f7f8fa; --hi: #1f6fe0; --lo: #a3adba; --z: #d2453a;
+  --act: #d9920f; --act-bg: #fff2d2; --cur: #fff0c2; --ok: #18794e; --err: #b42318; --err-bg: #fde8e6;
+  --led-off: #e9d3d1; --btn: #17202b; --btn-ink: #ffffff;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1318; --panel: #151c24; --panel-2: #1b242e; --ink: #e5eaf0; --muted: #94a0ae;
+    --line: #29343f; --line-strong: #5d6b7a; --die: #111820; --hi: #4f9cff; --lo: #4b5663;
+    --z: #ff6f62; --act: #f0b03a; --act-bg: #3a2b0e; --cur: #3a3212; --ok: #4cc38a; --err: #ff8a7f;
+    --err-bg: #3b1a17; --led-off: #3a2323; --btn: #e5eaf0; --btn-ink: #0e1318; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1318; --panel: #151c24; --panel-2: #1b242e; --ink: #e5eaf0; --muted: #94a0ae;
+  --line: #29343f; --line-strong: #5d6b7a; --die: #111820; --hi: #4f9cff; --lo: #4b5663;
+  --z: #ff6f62; --act: #f0b03a; --act-bg: #3a2b0e; --cur: #3a3212; --ok: #4cc38a; --err: #ff8a7f;
+  --err-bg: #3b1a17; --led-off: #3a2323; --btn: #e5eaf0; --btn-ink: #0e1318; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 var(--f-body); }
+button, select, input, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
+
+/* ---------- barra superior ---------- */
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--panel); }
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line);
+  padding-block: 10px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.brand { display: flex; align-items: baseline; gap: 10px; margin-right: auto; }
+.brand h1 { font: 700 20px/1 var(--f-display); margin: 0; letter-spacing: -0.01em; }
+.brand .tag { font: 500 11px/1 var(--f-mono); color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+.ctrls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.btn { border: 1px solid var(--line-strong); background: var(--panel); border-radius: 6px; padding: 6px 11px; cursor: pointer; font-weight: 500; white-space: nowrap; }
+.btn:hover { background: var(--panel-2); }
+.btn.primary { background: var(--btn); color: var(--btn-ink); border-color: var(--btn); }
+.btn.primary:hover { opacity: .9; }
+.btn.run { min-width: 104px; }
+.btn kbd { font: 11px var(--f-mono); color: var(--muted); margin-left: 4px; }
+.btn.primary kbd { color: inherit; opacity: .7; }
+.btn.sm { padding: 3px 9px; font-size: 12.5px; }
+.sep { width: 1px; height: 24px; background: var(--line); }
+select { border: 1px solid var(--line-strong); background: var(--panel); border-radius: 6px; padding: 6px 8px; max-width: 100%; }
+
+/* ---------- grade principal ---------- */
+.app { display: grid; grid-template-columns: minmax(300px, 350px) minmax(0, 1fr) minmax(330px, 420px); gap: 14px; align-items: start;
+  padding-block: 14px 28px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+@media (max-width: 1380px) {
+  .app { grid-template-columns: minmax(300px, 350px) minmax(0, 1fr); }
+  .col-right { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); align-items: start; }
+}
+@media (max-width: 880px) { .app { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+.ph { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.ph h2 { font: 600 12px/1.2 var(--f-mono); text-transform: uppercase; letter-spacing: 0.08em; margin: 0; color: var(--muted); }
+.ph .right { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+.pb { padding: 10px 12px; }
+.small { font-size: 12px; color: var(--muted); }
+.mono { font-family: var(--f-mono); }
+
+/* ---------- calculadora ---------- */
+.calc-wrap { padding: 14px; display: grid; gap: 10px; justify-items: center; }
+.calc { width: 100%; max-width: 318px; background: #1f1f21; border-radius: 26px; padding: 14px 14px 16px; box-shadow: 0 10px 30px rgba(0,0,0,.25), inset 0 0 0 1px rgba(255,255,255,.06); }
+.lcd { position: relative; display: flex; justify-content: flex-end; align-items: flex-end; gap: 3px; padding: 26px 6px 6px; min-height: 92px; }
+.dg { position: relative; width: 26px; display: grid; justify-items: center; gap: 4px; }
+.dg svg { width: 26px; height: 46px; display: block; overflow: visible; }
+.dg .s { fill: rgba(255,255,255,.07); }
+.dg .s.on { fill: #f4f4f4; }
+.dg .dp { fill: rgba(255,255,255,.07); }
+.dg .dp.on { fill: #f4f4f4; }
+.dg .qmark { width: 5px; height: 5px; border-radius: 50%; background: transparent; }
+.dg.act .qmark { background: #ff9f0a; box-shadow: 0 0 6px #ff9f0a; }
+.dg .qlab { position: absolute; top: -18px; font: 9.5px var(--f-mono); color: rgba(255,255,255,.45); display: none; }
+.calc.wires .dg .qlab { display: block; }
+.lcd .q9 { align-self: center; font: 9.5px var(--f-mono); color: rgba(255,255,255,.35); writing-mode: vertical-rl; transform: rotate(180deg); margin-left: 2px; display: none; }
+.calc.wires .lcd .q9 { display: block; }
+.keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 8px; }
+.k { position: relative; aspect-ratio: 1; border: 0; border-radius: 50%; cursor: pointer; color: #fff; font: 500 27px/1 var(--f-body);
+  display: grid; place-items: center; user-select: none; -webkit-user-select: none; touch-action: manipulation; transition: filter .08s, transform .08s; }
+.k.num { background: #5b5b5f; }
+.k.fn { background: #8b8b90; }
+.k.op { background: #ff9f0a; font-size: 30px; }
+.k.sm { font-size: 22px; }
+.k:hover { filter: brightness(1.12); }
+.k.down { filter: brightness(1.55); transform: scale(.96); }
+.k.op.down { background: #ffd08a; filter: none; }
+.k .wl { position: absolute; bottom: 6%; font: 600 8.5px var(--f-mono); color: rgba(255,255,255,.75); display: none; letter-spacing: .02em; }
+.calc.wires .k .wl { display: block; }
+.k svg { width: 30px; height: 30px; }
+.calc-info { width: 100%; max-width: 318px; display: grid; gap: 6px; }
+.calc-info .row { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
+.chk { display: inline-flex; gap: 6px; align-items: center; font-size: 12.5px; cursor: pointer; }
+.resp { font: 12px var(--f-mono); color: var(--muted); }
+.resp b { color: var(--ink); }
+.cpustate { font: 600 11px var(--f-mono); padding: 3px 8px; border-radius: 99px; border: 1px solid currentColor; }
+.cpustate.on { color: var(--ok); } .cpustate.off { color: var(--act); }
+.map { font-size: 12.5px; }
+.map table { border-collapse: collapse; width: 100%; }
+.map td { padding: 4px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.map td:first-child { font-family: var(--f-mono); font-size: 11.5px; white-space: nowrap; color: var(--muted); }
+
+/* ---------- banner de fase ---------- */
+.banner { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; padding: 12px 14px; align-items: start; }
+.stbig { grid-row: span 2; font: 700 28px/1 var(--f-display); min-width: 64px; text-align: center; padding: 8px 6px; border-radius: 8px; background: var(--act-bg); color: var(--ink); border: 1px solid var(--act); }
+.stbig small { display: block; font: 500 10px/1.2 var(--f-mono); color: var(--muted); margin-top: 4px; letter-spacing: 0.04em; }
+.bmsg { font-size: 14.5px; font-weight: 500; min-height: 2.6em; }
+.bsub { font-size: 12.5px; color: var(--muted); }
+.bsub b { color: var(--ink); font-family: var(--f-mono); font-weight: 600; }
+
+/* ---------- diagrama SVG ---------- */
+.diag-wrap { overflow-x: auto; padding: 4px 6px 8px; }
+svg#diag { width: 100%; min-width: 640px; height: auto; display: block; font-family: var(--f-mono); }
+#diag text { fill: var(--ink); font-size: 11px; }
+#diag text.ttl { font: 600 11.5px var(--f-body); }
+#diag text.sub, #diag text.lab { fill: var(--muted); font-size: 9.5px; }
+#diag text.big { font-size: 20px; font-weight: 600; }
+#diag text.val { font-size: 13px; font-weight: 600; }
+#diag text.chip { font: 700 13px var(--f-display); }
+#diag .cpu { fill: var(--die); stroke: var(--ink); stroke-width: 2; }
+#diag .box { fill: var(--panel); stroke: var(--line-strong); stroke-width: 1.2; transition: fill .15s, stroke .15s; }
+#diag .on > .box { fill: var(--act-bg); stroke: var(--act); stroke-width: 2.6; }
+#diag .cell { fill: var(--panel-2); stroke: var(--line); stroke-width: 1; }
+#diag .cell.on { fill: var(--act-bg); stroke: var(--act); stroke-width: 2.2; }
+#diag .cell.chg { fill: var(--cur); }
+#diag .stc { fill: var(--panel-2); stroke: var(--line-strong); stroke-width: 1; }
+#diag .stc.on { fill: var(--act); stroke: var(--act); }
+#diag .stc.past { fill: var(--act-bg); }
+#diag .stt { font-size: 10px; font-weight: 600; text-anchor: middle; }
+#diag .wire { stroke: var(--lo); stroke-width: 2; fill: none; }
+#diag .wire.hi { stroke: var(--hi); stroke-width: 3; }
+#diag .wire.z { stroke: var(--z); stroke-dasharray: 5 4; stroke-width: 1.6; opacity: .75; }
+#diag .ctlw { stroke: var(--lo); stroke-width: 1.6; fill: none; stroke-dasharray: 2 3; }
+#diag .ctlw.hi { stroke: var(--hi); stroke-width: 3; stroke-dasharray: none; }
+#diag .lane { stroke: var(--lo); stroke-width: 2.2; fill: none; }
+#diag .lane.hi { stroke: var(--hi); stroke-width: 3.4; }
+#diag .lamp { fill: var(--led-off); stroke: var(--line-strong); stroke-width: .8; }
+#diag .lamp.on { fill: var(--hi); stroke: var(--hi); }
+#diag .click { cursor: pointer; }
+#diag .click:hover > .box { stroke: var(--hi); }
+#diag .aluf { fill: var(--panel); stroke: var(--line-strong); stroke-width: 1.2; }
+#diag .on > .aluf { fill: var(--act-bg); stroke: var(--act); stroke-width: 2.6; }
+#diag .legend line { stroke-width: 3; }
+#diag .arrow { fill: var(--lo); }
+#diag .arrow.hi { fill: var(--hi); }
+
+/* ---------- diagrama de tempo ---------- */
+.timing { padding: 6px 10px 10px; }
+canvas#tim { width: 100%; height: 196px; display: block; }
+
+/* ---------- firmware ---------- */
+.tabs { display: flex; gap: 2px; }
+.tab { border: 1px solid transparent; background: none; padding: 3px 10px; border-radius: 6px; cursor: pointer; font: 600 12px var(--f-mono); color: var(--muted); }
+.tab[aria-selected="true"] { background: var(--panel-2); border-color: var(--line); color: var(--ink); }
+.filebar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--panel-2); }
+.fname { font: 11.5px var(--f-mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1 1 80px; text-align: right; }
+.editor { display: grid; grid-template-columns: auto 1fr; height: 460px; font: 12.5px/19px var(--f-mono); }
+.editor.drop { outline: 2px dashed var(--hi); outline-offset: -4px; }
+.gutter { overflow: hidden; background: var(--panel-2); border-right: 1px solid var(--line); color: var(--muted); text-align: right; user-select: none; padding: 8px 0; }
+.gutter div { padding: 0 6px 0 14px; height: 19px; position: relative; }
+.gutter div.err { color: var(--err); background: var(--err-bg); font-weight: 600; }
+textarea#code { border: 0; resize: none; padding: 8px 10px; background: var(--panel); outline: none; white-space: pre; overflow: auto; tab-size: 8; font: inherit; line-height: 19px; min-width: 0; }
+.status-line { display: flex; gap: 8px; align-items: center; padding: 7px 12px; border-top: 1px solid var(--line); font-size: 12px; min-height: 34px; flex-wrap: wrap; }
+.pill { font: 600 11px/1 var(--f-mono); padding: 4px 7px; border-radius: 99px; border: 1px solid currentColor; white-space: nowrap; }
+.pill.ok { color: var(--ok); } .pill.err { color: var(--err); } .pill.warn { color: var(--act); }
+.errs { max-height: 120px; overflow: auto; border-top: 1px solid var(--line); }
+.errs div { padding: 5px 12px; font-size: 12px; color: var(--err); cursor: pointer; border-bottom: 1px dashed var(--line); }
+.errs div:hover { background: var(--err-bg); }
+.listing { height: 460px; overflow: auto; font: 12px/18px var(--f-mono); }
+.listing table { border-collapse: collapse; width: 100%; }
+.listing td { padding: 0 6px; white-space: pre; vertical-align: top; }
+.listing tr.code { cursor: pointer; }
+.listing tr.code:hover { background: var(--panel-2); }
+.listing td.bpc { width: 16px; }
+.listing tr.bp td.bpc::before { content: "●"; color: var(--err); }
+.listing td.ad { color: var(--muted); }
+.listing td.by { color: var(--hi); }
+.listing td.sr { color: var(--ink); }
+.listing tr.cmt td.sr { color: var(--muted); }
+.listing tr.cur { background: var(--cur); }
+.listing tr.next td.ad { text-decoration: underline; }
+.jump { display: flex; gap: 6px; align-items: center; padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--panel-2); flex-wrap: wrap; }
+.jump select { padding: 3px 6px; font-size: 12.5px; }
+
+/* ---------- RAM / ROM ---------- */
+.memtbl { overflow: auto; max-height: 380px; }
+.memtbl table { border-collapse: collapse; font: 11.5px/1 var(--f-mono); width: 100%; }
+.memtbl th { font-weight: 500; color: var(--muted); padding: 3px 2px; position: sticky; top: 0; background: var(--panel); }
+.memtbl td { text-align: center; padding: 3px 1px; border: 1px solid transparent; }
+.memtbl td.rl { color: var(--muted); text-align: left; padding-right: 6px; white-space: nowrap; }
+.memtbl td.rl b { color: var(--ink); display: inline-block; min-width: 12px; }
+.memtbl td.stv { color: var(--hi); }
+.memtbl td.zero { color: var(--muted); opacity: .55; }
+.memtbl td.sel { border-color: var(--act); }
+.memtbl td.wr { background: var(--act-bg); color: var(--ink); opacity: 1; font-weight: 600; }
+.memtbl td.pc { background: var(--act); color: var(--btn-ink); opacity: 1; font-weight: 600; }
+.memtbl td.prog { color: var(--ink); opacity: 1; }
+.memtbl tr.chipsep td { border-top: 1px solid var(--line); }
+
+/* ---------- log ---------- */
+.log { height: 220px; overflow: auto; font: 11.5px/1.45 var(--f-mono); padding: 6px 10px; }
+.log div { padding: 2px 0; border-bottom: 1px dashed var(--line); }
+.log .a { color: var(--muted); }
+.log .i { color: var(--hi); font-weight: 600; }
+.log .w { color: var(--act); }
+.log .e { color: var(--err); }
+.log .k { color: var(--ok); font-weight: 600; }
+
+dialog { border: 1px solid var(--line); border-radius: 10px; padding: 0; max-width: min(900px, 94vw); width: 100%; background: var(--panel); color: var(--ink); }
+dialog::backdrop { background: rgba(10, 15, 20, .45); }
+.isa, .help { max-height: 72vh; overflow: auto; }
+.isa table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.isa th, .isa td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.isa td:nth-child(-n+3) { font-family: var(--f-mono); white-space: nowrap; }
+.isa th { position: sticky; top: 0; background: var(--panel-2); font: 600 11px var(--f-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.isa .ex { font-size: 12.5px; color: var(--muted); padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.help { padding: 6px 20px 18px; font-size: 14px; }
+.help h3 { font: 600 15px var(--f-display); margin: 18px 0 6px; }
+.help p, .help li { max-width: 72ch; }
+.help table { border-collapse: collapse; font-size: 13px; margin: 6px 0; }
+.help td, .help th { border: 1px solid var(--line); padding: 4px 8px; text-align: left; }
+.help th { background: var(--panel-2); font-weight: 600; }
+.help code { font: 12.5px var(--f-mono); background: var(--panel-2); padding: 1px 4px; border-radius: 3px; }
+.help .kt td { text-align: center; font-family: var(--f-mono); min-width: 38px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+<style id="bb-css">
+.bb-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px max(16px,env(safe-area-inset-left,0px));background:#0f141b;color:#e6ebf1;
+  font:500 13px/1.3 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;position:relative;z-index:1000}
+.bb-bar a{color:inherit;text-decoration:none}.bb-home{font-weight:700;letter-spacing:.01em}.bb-home b{color:#f0b03a}
+.bb-sep,.bb-cat,.bb-ver{color:#9aa6b4}.bb-grow{flex:1}.bb-ver{font:12px ui-monospace,Menlo,Consolas,monospace}
+.bb-btn{border:1px solid #f0b03a;color:#f0b03a!important;padding:4px 11px;border-radius:6px;font-weight:600}
+.bb-btn:hover{background:#f0b03a;color:#0f141b!important}
+.bb-foot{text-align:center;font:12px/1.6 "IBM Plex Sans",system-ui,sans-serif;color:#7d8896;padding:18px 16px 30px}
+.bb-foot a{color:inherit}
+</style>
+</head>
+<body>
+<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores">Bits&amp;Bytes · B&amp;B<b>Lab</b></a><span class="bb-sep">/</span><span class="bb-cat">Sistemas Embarcados</span><span class="bb-grow"></span><span class="bb-ver">v1.0.0</span><a class="bb-btn" href="documentacao.html" target="_blank" rel="noopener">Documentação</a></nav>
+
+<header class="top">
+  <div class="brand"><h1>Calculadora MCS-4</h1><span class="tag">4004 · 4001 · 4002 · 4003 · 1971</span></div>
+  <div class="ctrls">
+    <button class="btn" id="b-reset" title="Desliga e liga a calculadora: reinicia CPU, RAM e 4003 (tecla R)">Reiniciar</button>
+    <button class="btn" id="b-phase" title="Avança uma fase do clock (tecla F)">Fase<kbd>F</kbd></button>
+    <button class="btn" id="b-instr" title="Executa até o fim da instrução (tecla I)">Instrução<kbd>I</kbd></button>
+    <button class="btn primary run" id="b-run" title="Executar / pausar (barra de espaço)">▶ Executar</button>
+    <select id="speed" title="Velocidade da CPU">
+      <option value="real" selected>Tempo real · 740 kHz</option>
+      <option value="x10">10× mais rápido</option>
+      <option value="max">Máxima</option>
+      <option value="i500">500 instruções/s</option>
+      <option value="i30">30 instruções/s</option>
+      <option value="p100">100 fases/s</option>
+      <option value="p16">16 fases/s</option>
+      <option value="p4">4 fases/s</option>
+      <option value="p1">1 fase/s</option>
+    </select>
+  </div>
+  <div class="sep"></div>
+  <div class="ctrls">
+    <button class="btn" id="b-help">Como funciona</button>
+    <button class="btn" id="b-isa">Instruções</button>
+  </div>
+</header>
+
+<main class="app">
+  <!-- ======== coluna esquerda: a calculadora ======== -->
+  <section class="col">
+    <div class="panel">
+      <div class="ph"><h2>Calculadora</h2><div class="right"><span class="cpustate on" id="cpust">CPU rodando</span></div></div>
+      <div class="calc-wrap">
+        <div class="calc" id="calc">
+          <div class="lcd" id="lcd" aria-live="polite" aria-label="visor"></div>
+          <div class="keys" id="keys"></div>
+        </div>
+        <div class="calc-info">
+          <div class="row">
+            <label class="chk"><input type="checkbox" id="wires"> mostrar ligações</label>
+            <span class="small">teclado do computador também funciona</span>
+          </div>
+          <div class="resp" id="resp">Aperte uma tecla: aqui aparece quanto tempo o 4004 levou para responder.</div>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="ph"><h2>Mapa de E/S</h2></div>
+      <div class="pb map">
+        <table>
+          <tr><td>ROM 0 ▸</td><td>porta de saída → 4003: bit 0 DADO, bit 1 CP (clock), bit 2 E</td></tr>
+          <tr><td>4003 Q0–Q8</td><td>seleciona o dígito do visor (Q0 = direita)</td></tr>
+          <tr><td>4003 Q0–Q4</td><td>alimenta as linhas do teclado</td></tr>
+          <tr><td>ROM 1 ◂</td><td>porta de entrada ← colunas do teclado (RDR, KBP)</td></tr>
+          <tr><td>RAM chip 0 ▸</td><td>porta de saída → segmentos a b c d (WMP)</td></tr>
+          <tr><td>RAM chip 1 ▸</td><td>porta de saída → segmentos e f g e ponto</td></tr>
+          <tr><td>RAM banco 0</td><td>números X A B U W P R, visor D, estado V</td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======== coluna central: sistema ======== -->
+  <section class="col">
+    <div class="panel">
+      <div class="banner">
+        <div class="stbig" id="stbig"><span id="stname">—</span><small id="stcyc">pronto</small></div>
+        <div class="bmsg" id="bmsg">A calculadora está ligando…</div>
+        <div class="bsub" id="bsub">&nbsp;</div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="ph"><h2>Sistema MCS-4 · diagrama de blocos</h2><div class="right small">pause e avance por fase para ver cada sinal</div></div>
+      <div class="diag-wrap">
+<svg id="diag" viewBox="0 0 1000 660" role="img" aria-label="Diagrama de blocos: CPU 4004, ROM 4001, RAM 4002, registrador 4003, barramento de dados e sinais de controle">
+  <!-- ===== CPU ===== -->
+  <rect class="cpu" x="210" y="14" width="774" height="368" rx="10"/>
+  <text class="chip" x="226" y="34">Intel 4004 · CPU</text>
+  <text class="sub" x="380" y="34">2.300 transistores · 16 pinos</text>
+
+  <!-- ACC -->
+  <g data-u="acc"><rect class="box" x="226" y="46" width="126" height="50" rx="5"/>
+    <text class="lab" x="234" y="59">ACUMULADOR (ACC)</text>
+    <rect class="lamp" id="acc-b3" x="234" y="70" width="14" height="18" rx="2"/><rect class="lamp" id="acc-b2" x="251" y="70" width="14" height="18" rx="2"/>
+    <rect class="lamp" id="acc-b1" x="268" y="70" width="14" height="18" rx="2"/><rect class="lamp" id="acc-b0" x="285" y="70" width="14" height="18" rx="2"/>
+    <text class="big" id="v-acc" x="312" y="88">0</text></g>
+  <g data-u="cy"><rect class="box" x="226" y="104" width="60" height="42" rx="5"/>
+    <text class="lab" x="233" y="117">CARRY</text><text class="val" id="v-cy" x="250" y="138">0</text></g>
+  <g data-u="tmp"><rect class="box" x="292" y="104" width="60" height="42" rx="5"/>
+    <text class="lab" x="299" y="117">TEMP</text><text class="val" id="v-tmp" x="316" y="138">0</text></g>
+  <!-- ULA -->
+  <g data-u="alu"><polygon class="aluf" points="372,46 418,46 427,62 436,46 482,46 464,146 390,146"/>
+    <text class="ttl" x="427" y="96" text-anchor="middle">ULA</text>
+    <text class="val" id="v-alu" x="427" y="122" text-anchor="middle">—</text></g>
+  <!-- IR + decodificador -->
+  <g data-u="ir"><rect class="box" x="500" y="46" width="176" height="50" rx="5"/>
+    <text class="lab" x="508" y="59">REGISTRADOR DE INSTRUÇÃO</text>
+    <text class="sub" x="508" y="86">OPR</text><text class="val" id="v-opr" x="534" y="87">—</text>
+    <text class="sub" x="592" y="86">OPA</text><text class="val" id="v-opa" x="618" y="87">—</text></g>
+  <g data-u="dec"><rect class="box" x="500" y="104" width="176" height="42" rx="5"/>
+    <text class="lab" x="508" y="117">DECODIFICADOR</text><text class="val" id="v-dec" x="508" y="138">—</text></g>
+  <!-- temporização e controle -->
+  <g data-u="ctl"><rect class="box" x="694" y="46" width="274" height="100" rx="5"/>
+    <text class="lab" x="702" y="59">TEMPORIZAÇÃO E CONTROLE · 8 FASES</text>
+    <g id="states"></g>
+    <text class="sub" id="v-cyc" x="702" y="124">ciclo de máquina —</text>
+    <text class="sub" id="v-sync" x="702" y="138">SYNC: —</text></g>
+
+  <!-- barramento interno -->
+  <text class="lab" x="560" y="159">BARRAMENTO INTERNO · 4 BITS</text>
+  <line class="wire" id="ib0" x1="226" y1="164" x2="968" y2="164"/>
+  <line class="wire" id="ib1" x1="226" y1="168" x2="968" y2="168"/>
+  <line class="wire" id="ib2" x1="226" y1="172" x2="968" y2="172"/>
+  <line class="wire" id="ib3" x1="226" y1="176" x2="968" y2="176"/>
+  <path class="ctlw" id="st-tmp" d="M322 146 V164"/><path class="ctlw" id="st-alu" d="M427 146 V164"/>
+  <path class="ctlw" id="st-dec" d="M588 146 V164"/><path class="ctlw" id="st-idx" d="M390 176 V196"/>
+  <path class="ctlw" id="st-stk" d="M676 176 V196"/><path class="ctlw" id="st-iob" d="M880 176 V196"/>
+  <path class="ctlw" id="st-acc" d="M352 71 H372"/>
+
+  <!-- registradores de índice -->
+  <g data-u="idx"><rect class="box" x="226" y="196" width="330" height="172" rx="5"/>
+    <text class="lab" x="234" y="210">REGISTRADORES DE ÍNDICE · 16 × 4 BITS (8 PARES)</text>
+    <g id="regs"></g></g>
+  <!-- pilha -->
+  <g data-u="stk"><rect class="box" x="572" y="196" width="208" height="172" rx="5"/>
+    <text class="lab" x="580" y="210">PILHA DE ENDEREÇOS · PC + 3 NÍVEIS</text>
+    <g id="stack"></g></g>
+  <!-- buffer de E/S -->
+  <g data-u="iob"><rect class="box" x="796" y="196" width="172" height="84" rx="5"/>
+    <text class="lab" x="804" y="210">BUFFER DE E/S</text>
+    <text class="sub" x="804" y="234">último SRC</text><text class="val" id="v-src" x="880" y="235">0x00</text>
+    <text class="sub" x="804" y="256">banco RAM (DCL)</text><text class="val" id="v-bank" x="910" y="257">0</text>
+    <text class="sub" id="v-srcd" x="804" y="272">chip 0 · reg 0 · car 0</text></g>
+  <!-- contadores -->
+  <g><rect class="box" x="796" y="290" width="140" height="78" rx="5"/>
+    <text class="lab" x="804" y="304">CONTADORES</text>
+    <text class="sub" x="804" y="322">instruções</text><text class="val" id="v-instrs" x="880" y="323">0</text>
+    <text class="sub" x="804" y="340">ciclos</text><text class="val" id="v-cycles" x="880" y="341">0</text>
+    <text class="sub" x="804" y="360">tempo real</text><text class="val" id="v-time" x="866" y="361">0 µs</text></g>
+
+  <!-- ===== lado esquerdo: clock, TEST, RESET, legenda ===== -->
+  <g data-u="clk"><rect class="box" x="16" y="24" width="164" height="82" rx="6"/>
+    <text class="ttl" x="26" y="42">Gerador de clock</text>
+    <text class="sub" x="26" y="57">2 fases (φ1, φ2) · 740 kHz</text>
+    <path class="ctlw hi" d="M26 96 h8 v-12 h8 v12 h28 v-12 h8 v12 h28 v-12 h8 v12 h20" style="stroke-dasharray:none;stroke-width:1.6"/>
+    <path class="ctlw" d="M26 96 h28 v-12 h8 v12 h28 v-12 h8 v12 h28 v-12 h8 v12" style="stroke-dasharray:none;stroke-width:1.2;transform:translateY(0px)"/></g>
+  <path class="ctlw" id="w-phi1" d="M180 56 H210"/><path class="ctlw" id="w-phi2" d="M180 74 H210"/>
+  <text class="lab" x="184" y="52">φ1</text><text class="lab" x="184" y="70">φ2</text>
+
+  <g data-u="test" class="click" id="u-test" role="button" tabindex="0" aria-label="Alternar o pino TEST"><rect class="box" x="16" y="130" width="164" height="58" rx="6"/>
+    <text class="ttl" x="26" y="149">Pino TEST</text><text class="sub" x="26" y="178">não usado pela calculadora</text>
+    <text class="big" id="v-test" x="150" y="172">0</text></g>
+  <path class="ctlw" id="w-test" d="M180 159 H210"/>
+
+  <g data-u="reset" class="click" id="u-reset" role="button" tabindex="0" aria-label="Reiniciar a CPU"><rect class="box" x="16" y="204" width="164" height="50" rx="6"/>
+    <text class="ttl" x="26" y="223">RESET</text><text class="sub" x="26" y="242">clique: desliga e liga</text></g>
+  <path class="ctlw" id="w-reset" d="M180 229 H210"/>
+
+  <g class="legend">
+    <text class="lab" x="16" y="282">LEGENDA</text>
+    <line x1="16" y1="298" x2="44" y2="298" style="stroke:var(--hi)"/><text class="sub" x="52" y="301">bit 1 · sinal ativo</text>
+    <line x1="16" y1="316" x2="44" y2="316" style="stroke:var(--lo)"/><text class="sub" x="52" y="319">bit 0 · inativo</text>
+    <line x1="16" y1="334" x2="44" y2="334" style="stroke:var(--z);stroke-dasharray:5 4;stroke-width:1.6"/><text class="sub" x="52" y="337">Z · barramento livre</text>
+    <rect x="16" y="346" width="28" height="14" rx="3" style="fill:var(--act-bg);stroke:var(--act);stroke-width:2"/><text class="sub" x="52" y="357">bloco trabalhando</text>
+  </g>
+
+  <!-- ===== sinais de controle CPU → memórias ===== -->
+  <path class="ctlw" id="w-sync" d="M250 382 V470 M250 458 H420 V470"/>
+  <path class="ctlw" id="w-cmrom" d="M282 382 V470"/>
+  <path class="ctlw" id="w-cmram" d="M500 382 V470"/>
+  <text class="lab" x="254" y="397">SYNC</text>
+  <text class="lab" x="286" y="397">CM-ROM</text>
+  <text class="lab" x="504" y="397" id="v-cmram">CM-RAM</text>
+
+  <!-- ===== barramento de dados externo ===== -->
+  <line class="wire z" id="xb0" x1="40" y1="410" x2="968" y2="410"/>
+  <line class="wire z" id="xb1" x1="40" y1="416" x2="968" y2="416"/>
+  <line class="wire z" id="xb2" x1="40" y1="422" x2="968" y2="422"/>
+  <line class="wire z" id="xb3" x1="40" y1="428" x2="968" y2="428"/>
+  <text class="lab" x="14" y="413">D0</text><text class="lab" x="14" y="431">D3</text>
+  <path class="ctlw" id="tap-cpu" d="M952 280 V410"/>
+  <path class="ctlw" id="tap-rom" d="M150 428 V470"/>
+  <path class="ctlw" id="tap-ram" d="M540 428 V470"/>
+  <text class="val" id="v-xbus" x="770" y="449" text-anchor="middle">D3–D0 = Z (livre)</text>
+
+  <!-- ===== ROM 4001 ===== -->
+  <g data-u="rom"><rect class="box" x="40" y="470" width="260" height="116" rx="6"/>
+    <text class="chip" x="52" y="490">ROM 4001</text><text class="sub" x="128" y="490">firmware · 7 chips</text>
+    <text class="sub" x="52" y="510">endereço</text><text class="val" id="v-rom-addr" x="116" y="511">0x000</text>
+    <text class="sub" x="176" y="510">chip</text><text class="val" id="v-rom-chip" x="206" y="511">0</text>
+    <text class="sub" x="52" y="528">byte</text><text class="val" id="v-rom-data" x="116" y="529">0x00</text>
+    <text class="sub" x="160" y="528" id="v-rom-dis">—</text>
+    <text class="sub" x="52" y="552">porta ROM 0 ▸ 4003</text><text class="val" id="v-p0" x="196" y="553">0000</text>
+    <text class="sub" x="52" y="572">porta ROM 1 ◂ teclado</text><text class="val" id="v-p1" x="196" y="573">0000</text></g>
+  <!-- ===== RAM 4002 ===== -->
+  <g data-u="ram"><rect class="box" x="320" y="470" width="240" height="116" rx="6"/>
+    <text class="chip" x="332" y="490">RAM 4002</text><text class="sub" x="408" y="490">números · 4 chips</text>
+    <text class="sub" x="332" y="510">SRC</text><text class="val" id="v-ram-sel" x="362" y="511">c0 r0 car 0</text>
+    <text class="sub" x="332" y="528">valor</text><text class="val" id="v-ram-val" x="372" y="529">0</text>
+    <text class="sub" x="404" y="528">status</text><text class="val" id="v-ram-st" x="448" y="529">0 0 0 0</text>
+    <text class="sub" x="332" y="552">porta c0 ▸ a b c d</text><text class="val" id="v-pr0" x="476" y="553">0000</text>
+    <text class="sub" x="332" y="572">porta c1 ▸ e f g dp</text><text class="val" id="v-pr1" x="476" y="573">0000</text></g>
+  <!-- ===== 4003 ===== -->
+  <g data-u="sr"><rect class="box" x="580" y="470" width="404" height="116" rx="6"/>
+    <text class="chip" x="592" y="490">4003</text><text class="sub" x="630" y="490">registrador de deslocamento · 10 bits · fora do barramento</text>
+    <text class="sub" x="592" y="512">DADO</text><rect class="lamp" id="sr-d" x="626" y="502" width="12" height="12" rx="2"/>
+    <text class="sub" x="648" y="512">CP</text><rect class="lamp" id="sr-cp" x="666" y="502" width="12" height="12" rx="2"/>
+    <text class="sub" x="688" y="512">E</text><rect class="lamp" id="sr-e" x="700" y="502" width="12" height="12" rx="2"/>
+    <text class="sub" x="730" y="512" id="v-sr-q">Q = 0000000000</text>
+    <g id="srq"></g>
+    <text class="sub" x="592" y="578">Q0–Q8 ▸ dígitos do visor · Q0–Q4 ▸ linhas do teclado</text></g>
+
+  <!-- ===== fios de E/S (portas) ===== -->
+  <path class="lane" id="ln-4003" d="M110 586 V604 H640 V586"/>
+  <text class="lab" x="300" y="600">porta ROM 0 → 4003 (DADO, CP, E)</text>
+  <path class="lane" id="ln-seg" d="M440 586 V626 H984"/>
+  <polygon class="arrow" id="ar-seg" points="984,621 994,626 984,631"/>
+  <text class="lab" x="690" y="621">portas da RAM → segmentos (a–g, ponto)</text>
+  <path class="lane" id="ln-kbd" d="M994 648 H70 V586"/>
+  <polygon class="arrow" id="ar-kbd" points="65,596 70,586 75,596"/>
+  <text class="lab" x="690" y="643">colunas do teclado → porta ROM 1</text>
+</svg>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="ph"><h2>Diagrama de tempo · últimas fases</h2><div class="right small">como um analisador lógico</div></div>
+      <div class="timing"><canvas id="tim" aria-label="Diagrama de tempo dos sinais"></canvas></div>
+    </div>
+  </section>
+
+  <!-- ======== coluna direita: firmware, memórias, log ======== -->
+  <section class="col col-right">
+    <div class="panel">
+      <div class="ph"><h2>Firmware</h2>
+        <div class="tabs" role="tablist">
+          <button class="tab" role="tab" id="tab-list" aria-selected="true">Listagem</button>
+          <button class="tab" role="tab" id="tab-edit" aria-selected="false">Editar fonte</button>
+        </div>
+        <div class="right"><span id="dirty" class="pill warn" hidden>alterado</span></div></div>
+      <div id="pane-list">
+        <div class="jump"><label class="small" for="jumpsel">ir para</label><select id="jumpsel"></select>
+          <label class="chk small"><input type="checkbox" id="follow" checked> seguir o PC</label></div>
+        <div class="listing" id="listing"></div>
+      </div>
+      <div id="pane-edit" hidden>
+        <div class="filebar">
+          <button class="btn sm primary" id="b-asm" type="button" title="Montar o firmware e gravar na ROM (Ctrl+Enter)">Montar</button>
+          <button class="btn sm" id="b-orig" type="button" title="Volta ao firmware original">Original</button>
+          <button class="btn sm" id="b-open" type="button">Abrir .asm</button>
+          <button class="btn sm" id="b-save" type="button" title="Salvar (Ctrl+S)">Salvar</button>
+          <span class="fname" id="fname"></span>
+          <input type="file" id="f-asm" accept=".asm,.s,.a04,.txt,text/plain" hidden>
+        </div>
+        <div class="editor" id="editor"><div class="gutter" id="gutter"></div><textarea id="code" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Código assembly do firmware"></textarea></div>
+        <div class="errs" id="errs" hidden></div>
+      </div>
+      <div class="status-line" id="asmstat"></div>
+    </div>
+
+    <div class="panel">
+      <div class="ph"><h2>RAM 4002 · banco 0</h2></div>
+      <div class="memtbl" id="ramtbl"></div>
+      <div class="pb small">Cada linha é um registrador (chip c, registrador r). Colunas 0–F: algarismos (0 = unidade); S0 = sinal, S1 = casas decimais. X é o número do visor; D guarda os códigos dos dígitos; V, as variáveis de estado.</div>
+    </div>
+
+    <div class="panel">
+      <div class="ph"><h2>ROM 4001</h2><div class="right"><label class="small" for="pagesel">chip</label><select id="pagesel"></select></div></div>
+      <div class="memtbl" id="romtbl"></div>
+      <div class="pb small">Cada chip 4001 guarda 256 bytes: uma página do firmware. Destaque = PC.</div>
+    </div>
+
+    <div class="panel">
+      <div class="ph"><h2>Registro</h2><div class="right"><button class="btn sm" id="b-clrlog">limpar</button></div></div>
+      <div class="log" id="log"></div>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlg-isa">
+  <div class="ph"><h2>Conjunto de instruções do 4004</h2><div class="right"><button class="btn" id="b-isa-close">Fechar</button></div></div>
+  <div class="isa">
+    <div class="ex">Rr = registrador R0–R15 · Pp = par P0–P7 (P0 = R0R1, P1 = R2R3 …) · n = número 0–15 · byte = 0–255 · ACC = acumulador · CY = carry (vai-um). Números: 12, 0x0C, $0C ou 0Ch. Comentários começam com ponto e vírgula. Rótulos terminam com dois-pontos.</div>
+    <table><thead><tr><th>Instrução</th><th>Operandos</th><th>Código</th><th>O que faz</th></tr></thead><tbody id="isa-body"></tbody></table>
+  </div>
+</dialog>
+
+<dialog id="dlg-help">
+  <div class="ph"><h2>Como funciona a calculadora MCS-4</h2><div class="right"><button class="btn" id="b-help-close">Fechar</button></div></div>
+  <div class="help">
+    <h3>A ideia</h3>
+    <p>Uma calculadora de verdade montada só com os chips da família MCS-4 de 1971: a CPU <b>4004</b>, a ROM <b>4001</b> com o programa, a RAM <b>4002</b> com os números e o registrador de deslocamento <b>4003</b>, que multiplica as saídas. Não existe "calculadora" escondida em JavaScript: cada tecla, cada dígito aceso e cada conta são feitos pelo firmware em assembly do 4004, que você vê e pode alterar na aba <b>Editar fonte</b>.</p>
+
+    <h3>O visor e o teclado (multiplexação)</h3>
+    <p>Com 4 bits por porta, não dá para ligar 9 dígitos × 8 segmentos diretamente. O firmware faz uma <b>varredura</b> sem parar: o 4003 ativa uma saída Qk por vez (um "1" que anda de Q0 a Q9 a cada pulso de clock) e, enquanto Qk está ligada, o 4004 escreve nas portas da RAM os segmentos do dígito k. Tudo acontece tão rápido (mais de 150 varreduras por segundo no 4004 real) que o olho vê todos os dígitos acesos.</p>
+    <p>As mesmas saídas Q0–Q4 alimentam as 5 linhas do teclado. Se uma tecla da linha ligada está apertada, a coluna dela aparece na porta da ROM 1. O firmware lê com <code>RDR</code> e converte com <code>KBP</code> (0001→1, 0010→2, 0100→3, 1000→4).</p>
+    <table class="kt"><tr><th></th><th>b0</th><th>b1</th><th>b2</th><th>b3</th></tr>
+      <tr><th>Q0</th><td>⌫</td><td>AC</td><td>%</td><td>÷</td></tr>
+      <tr><th>Q1</th><td>7</td><td>8</td><td>9</td><td>×</td></tr>
+      <tr><th>Q2</th><td>4</td><td>5</td><td>6</td><td>−</td></tr>
+      <tr><th>Q3</th><td>1</td><td>2</td><td>3</td><td>+</td></tr>
+      <tr><th>Q4</th><td>±</td><td>0</td><td>,</td><td>=</td></tr></table>
+
+    <h3>Os números (BCD com vírgula)</h3>
+    <p>Cada registrador do 4002 tem 16 caracteres de 4 bits e 4 de status: cabe um número inteiro. Os caracteres 0–15 guardam os algarismos em BCD (o 0 é a unidade), o status 0 guarda o sinal e o status 1 o número de casas decimais <i>d</i>. Assim 3,25 vira algarismos 325 com d = 2. Os resultados são arredondados para 8 algarismos, o tamanho do visor.</p>
+    <table><tr><th>Registrador</th><th>Uso</th></tr>
+      <tr><td>X (c0 r0)</td><td>número do visor: o que está sendo digitado ou o resultado</td></tr>
+      <tr><td>A (c0 r1)</td><td>primeiro operando de uma soma ou subtração pendente</td></tr>
+      <tr><td>B (c0 r2)</td><td>primeiro operando de uma multiplicação ou divisão pendente</td></tr>
+      <tr><td>U, W (c0 r3, c1 r0)</td><td>cópias de trabalho dos dois operandos</td></tr>
+      <tr><td>P, R (c1 r1, c1 r2)</td><td>produto/quociente e resto da divisão</td></tr>
+      <tr><td>D (c1 r3)</td><td>código de cada dígito do visor; status 0 = posição da vírgula</td></tr>
+      <tr><td>V (c3 r3)</td><td>variáveis: tecla apertada, número novo, operador pendente, erro…</td></tr></table>
+
+    <h3>As contas</h3>
+    <ul>
+      <li><b>Soma e subtração</b>: alinha as vírgulas (desloca o número com menos casas), soma algarismo por algarismo com <code>ADM</code> + <code>DAA</code> (ajuste decimal) ou subtrai em complemento de 10 com <code>TCS</code> + <code>SBM</code>.</li>
+      <li><b>Multiplicação</b>: como no papel, para cada algarismo do multiplicador desloca o produto (×10) e soma o multiplicando tantas vezes quanto o algarismo.</li>
+      <li><b>Divisão</b>: divisão longa, subtraindo o divisor do resto enquanto couber; cada contagem é um algarismo do quociente. É a conta mais lenta: até cerca de 0,3 s no 4004 real.</li>
+      <li><b>Precedência</b>: como nas calculadoras modernas, × e ÷ são feitos antes de + e −: 2 + 3 × 4 = 14.</li>
+      <li><b>%</b>: depois de + ou −, calcula a porcentagem do primeiro número (200 + 10 % = 20, e = dá 220); nos outros casos divide por 100.</li>
+      <li><b>Erro</b>: divisão por zero ou resultado com mais de 8 algarismos inteiros. Qualquer tecla recomeça.</li>
+    </ul>
+
+    <h3>O firmware em camadas (pilha de 3 níveis)</h3>
+    <p>O 4004 só guarda 3 endereços de retorno. Por isso o laço principal e o tratamento das teclas usam só <code>JUN</code> (nível 0); as rotinas das teclas são o nível 1; a aritmética (<code>ADDSUB</code>, <code>MULT</code>, <code>DIVIDE</code>) o nível 2; e as "folhas" (<code>COPY</code>, <code>SHL1</code>, <code>ADDM</code>, <code>SUBM</code>, <code>NORM</code>…) o nível 3, sem chamar ninguém. O firmware ocupa 7 chips de ROM (cerca de 1,3 KB):</p>
+    <table><tr><th>ROM</th><th>Conteúdo</th></tr>
+      <tr><td>0</td><td>partida, varredura do visor e do teclado, tabela de segmentos</td></tr>
+      <tr><td>1</td><td>tabela de saltos das teclas, algarismos, vírgula, ⌫, ±, AC</td></tr>
+      <tr><td>2</td><td>operadores, =, % e a resolução das operações pendentes</td></tr>
+      <tr><td>3</td><td>AC, número novo e montagem do visor (MKDISP)</td></tr>
+      <tr><td>4</td><td>folhas: zerar, copiar, deslocar, somar e subtrair em BCD</td></tr>
+      <tr><td>5</td><td>NORM (arredonda para 8 algarismos) e ADDSUB</td></tr>
+      <tr><td>6</td><td>MULT e DIVIDE</td></tr></table>
+
+    <h3>Experimente</h3>
+    <ul>
+      <li>Ligue <b>mostrar ligações</b> e pause: avance por fase e veja o "1" andar pelo 4003, um dígito por vez.</li>
+      <li>Faça 98765432 ÷ 1234567 = em tempo real e depois a 10×: compare o tempo de resposta.</li>
+      <li>Na listagem, ponha um ponto de parada em <code>TECLA</code> e aperte uma tecla para ver o desvio pela tabela de saltos (<code>JIN</code>).</li>
+      <li>Na aba <b>Editar fonte</b>, troque a tabela <code>SEGTAB</code> para desenhar outros símbolos, ou mude a ordem das teclas na tabela de saltos, e clique em Montar.</li>
+    </ul>
+  </div>
+</dialog>
+
+<script>
+/* =====================================================================
+   Núcleo do simulador Intel 4004 (MCS-4)
+   Cópia de ../../simulador-intel-4004/fonte/core4004.js adaptada à
+   calculadora: a porta da ROM 1 é a ÚNICA entrada (colunas do teclado);
+   as demais portas são saídas (a ROM 0 comanda o 4003).
+   - CPU 4004 com o conjunto de instruções real (46 instruções)
+   - ROM 4001 (16 chips x 256 bytes = 4 KB) com portas de E/S de 4 bits
+   - RAM 4002 (8 bancos x 4 chips x 4 registradores x 16 caracteres
+     + 4 caracteres de status) com porta de saída de 4 bits por chip
+   - Montador (assembler) de duas passagens com rótulos, EQU, ORG, DB
+   - Geração das 8 fases do ciclo de máquina (A1 A2 A3 M1 M2 X1 X2 X3)
+   ===================================================================== */
+const I4004 = (() => {
+  'use strict';
+
+  const hex = (v, n) => (v >>> 0).toString(16).toUpperCase().padStart(n, '0');
+  const h1 = v => hex(v, 1);
+  const h2 = v => '0x' + hex(v, 2);
+  const h3 = v => '0x' + hex(v, 3);
+  const bin4 = v => (v & 15).toString(2).padStart(4, '0');
+
+  const KBP = [0, 1, 2, 15, 3, 15, 15, 15, 4, 15, 15, 15, 15, 15, 15, 15];
+  // DCL: valor do ACC (0-7) -> linhas CM-RAM ativas
+  const CMRAM = [[0], [1], [2], [1, 2], [3], [1, 3], [2, 3], [1, 2, 3]];
+  // Chips de ROM cujas portas são de ENTRADA neste sistema (os demais são saída)
+  const INPUT_CHIPS = [1];
+
+  const E_NAMES = ['WRM', 'WMP', 'WRR', 'WPM', 'WR0', 'WR1', 'WR2', 'WR3',
+                   'SBM', 'RDM', 'RDR', 'ADM', 'RD0', 'RD1', 'RD2', 'RD3'];
+  const F_NAMES = ['CLB', 'CLC', 'IAC', 'CMC', 'CMA', 'RAL', 'RAR', 'TCC',
+                   'DAC', 'TCS', 'STC', 'DAA', 'KBP', 'DCL', null, null];
+  const COND_NAMES = { 1: 'TZ', 9: 'TN', 2: 'C1', 10: 'C0', 4: 'AZ', 12: 'AN' };
+  const COND_ALIASES = { TZ: 1, T0: 1, TN: 9, T1: 9, C1: 2, C: 2, CY: 2, C0: 10, NC: 10,
+                         AZ: 4, Z: 4, AN: 12, NZ: 12 };
+
+  function condText(c) {
+    const parts = [];
+    if (c & 4) parts.push('ACC = 0');
+    if (c & 2) parts.push('CY = 1');
+    if (c & 1) parts.push('TEST = 0');
+    let t = parts.length ? parts.join(' ou ') : 'nunca';
+    if (c & 8) t = parts.length ? 'NÃO (' + t + ')' : 'sempre';
+    return t;
+  }
+
+  /* ---------------------------- estado ---------------------------- */
+  const grid = n => Array.from({ length: 8 }, () =>
+    Array.from({ length: 4 }, () => Array.from({ length: 4 }, () => new Array(n).fill(0))));
+
+  function create() {
+    const s = { rom: new Uint8Array(4096), test: 0, romPort: new Array(16).fill(0) };
+    reset(s);
+    return s;
+  }
+
+  function reset(s) {
+    s.pc = 0;
+    s.A = [0, 0, 0, 0];   // 4 registradores de endereço (um deles é o PC)
+    s.sp = 0;             // qual registrador é o PC no momento
+    s.depth = 0;          // quantos níveis de pilha estão em uso (para avisos)
+    s.R = new Array(16).fill(0);
+    s.acc = 0; s.cy = 0; s.src = 0; s.bank = 0;
+    s.ram = grid(16); s.status = grid(4);
+    s.ramPort = Array.from({ length: 8 }, () => new Array(4).fill(0));
+    for (let i = 0; i < 16; i++) if (!INPUT_CHIPS.includes(i)) s.romPort[i] = 0;
+    s.cycles = 0; s.instrs = 0;
+  }
+
+  const snap = s => ({ pc: s.pc, A: s.A.slice(), sp: s.sp, depth: s.depth, R: s.R.slice(),
+                       acc: s.acc, cy: s.cy, src: s.src, bank: s.bank });
+
+  // nível k (1..3) da pilha
+  const stackLevel = (st, k) => st.A[(st.sp - k) & 3];
+
+  function isTwoByte(b) {
+    const o = b >> 4;
+    return o === 1 || o === 4 || o === 5 || o === 7 || (o === 2 && !(b & 1));
+  }
+
+  /* -------------------------- desmontador -------------------------- */
+  function disasm(b1, b2) {
+    const o = b1 >> 4, a = b1 & 15, p = a >> 1;
+    switch (o) {
+      case 0x0: return b1 === 0 ? 'NOP' : `?? ${h2(b1)}`;
+      case 0x1: return `JCN ${COND_NAMES[a] || a}, ${h2(b2)}`;
+      case 0x2: return (a & 1) ? `SRC P${p}` : `FIM P${p}, ${h2(b2)}`;
+      case 0x3: return (a & 1) ? `JIN P${p}` : `FIN P${p}`;
+      case 0x4: return `JUN ${h3((a << 8) | b2)}`;
+      case 0x5: return `JMS ${h3((a << 8) | b2)}`;
+      case 0x6: return `INC R${a}`;
+      case 0x7: return `ISZ R${a}, ${h2(b2)}`;
+      case 0x8: return `ADD R${a}`;
+      case 0x9: return `SUB R${a}`;
+      case 0xA: return `LD R${a}`;
+      case 0xB: return `XCH R${a}`;
+      case 0xC: return `BBL ${a}`;
+      case 0xD: return `LDM ${a}`;
+      case 0xE: return E_NAMES[a];
+      case 0xF: return F_NAMES[a] || `?? ${h2(b1)}`;
+    }
+  }
+
+  /* --------------------------- execução ---------------------------- */
+  function step(s, trace) {
+    const addr = s.pc, b1 = s.rom[addr], o = b1 >> 4, a = b1 & 15, p = a >> 1;
+    const two = isTwoByte(b1);
+    const pc1 = (addr + 1) & 0xFFF;
+    const b2 = two ? s.rom[pc1] : 0;
+    const pcN = (addr + (two ? 2 : 1)) & 0xFFF;
+    const pre = trace ? snap(s) : null;
+    const R = s.R;
+    const I = { addr, b1, b2, two, text: disasm(b1, b2), desc: '', units: [], cells: [], alu: '',
+                tmp: null, io: null, srcOut: null, fin: null, mem: null, warn: null, halt: false,
+                ibus: true, b2What: '' };
+    let pc = pcN;
+    const pv = q => (R[2 * q] << 4) | R[2 * q + 1];
+    const setPair = (q, v) => { R[2 * q] = (v >> 4) & 15; R[2 * q + 1] = v & 15; };
+    const rc = (q) => [`r${2 * q}`, `r${2 * q + 1}`];
+
+    switch (o) {
+      case 0x0:
+        I.desc = b1 === 0 ? 'Nenhuma operação: a CPU só gasta um ciclo de máquina.'
+                          : `Código ${h2(b1)} não existe no 4004: tratado como NOP.`;
+        I.units = ['ctl']; I.ibus = false;
+        break;
+
+      case 0x1: { // JCN
+        const t = (pcN & 0xF00) | b2;
+        const j0 = ((a & 4) && s.acc === 0) || ((a & 2) && s.cy === 1) || ((a & 1) && s.test === 0);
+        const j = (a & 8) ? !j0 : !!j0;
+        I.desc = `Salto condicional. Condição "${condText(a)}" é ${j ? 'VERDADEIRA → salta para ' + h3(t) : 'FALSA → segue para a próxima instrução'}.`;
+        if (j) pc = t;
+        I.units = ['ctl', 'dec', 'stk']; I.cells = ['stk-pc']; I.ibus = false;
+        I.b2What = 'É o endereço de destino (8 bits) dentro da mesma página.';
+        break;
+      }
+
+      case 0x2:
+        if (!(a & 1)) { // FIM
+          setPair(p, b2);
+          I.desc = `Carrega o byte ${h2(b2)} no par P${p}: R${2 * p} = ${b2 >> 4}, R${2 * p + 1} = ${b2 & 15}.`;
+          I.units = ['ir', 'idx']; I.cells = rc(p);
+          I.b2What = `É o dado que vai para o par P${p}.`;
+        } else { // SRC
+          s.src = pv(p); I.srcOut = s.src;
+          I.desc = `Envia o par P${p} = ${h2(s.src)} como endereço de E/S → RAM: chip ${s.src >> 6}, registrador ${(s.src >> 4) & 3}, caractere ${s.src & 15} · porta da ROM ${s.src >> 4}.`;
+          I.units = ['idx', 'iob']; I.cells = rc(p);
+        }
+        break;
+
+      case 0x3:
+        if (!(a & 1)) { // FIN
+          const fa = (pc1 & 0xF00) | pv(0);
+          const v = s.rom[fa];
+          setPair(p, v); I.fin = { addr: fa, byte: v };
+          I.desc = `Lê a tabela na ROM: endereço ${h3(fa)} (página atual + R0R1) contém ${h2(v)} → P${p} (R${2 * p} = ${v >> 4}, R${2 * p + 1} = ${v & 15}).`;
+          I.units = ['idx', 'rom']; I.cells = ['r0', 'r1', ...rc(p)];
+          pc = pc1;
+        } else { // JIN
+          const t = (pc1 & 0xF00) | pv(p);
+          pc = t;
+          I.desc = `Salto indireto: vai para ${h3(t)} (página atual + valor de P${p}).`;
+          I.units = ['idx', 'stk']; I.cells = [...rc(p), 'stk-pc'];
+        }
+        break;
+
+      case 0x4: { // JUN
+        const t = (a << 8) | b2;
+        pc = t;
+        I.desc = `Salto incondicional para ${h3(t)}.`;
+        if (t === addr) { I.halt = true; I.desc += ' O destino é a própria instrução: o programa fica parado aqui (fim).'; }
+        I.units = ['stk', 'ir']; I.cells = ['stk-pc'];
+        I.b2What = 'Junto com OPA forma o endereço de destino de 12 bits.';
+        break;
+      }
+
+      case 0x5: { // JMS
+        const t = (a << 8) | b2;
+        if (s.depth >= 3) I.warn = 'Estouro da pilha! O 4004 só guarda 3 endereços de retorno: o mais antigo foi perdido.';
+        s.A[s.sp] = pcN; s.sp = (s.sp + 1) & 3; s.depth = Math.min(3, s.depth + 1);
+        pc = t;
+        I.desc = `Chama a sub-rotina em ${h3(t)}. O endereço de retorno ${h3(pcN)} é guardado na pilha.`;
+        I.units = ['stk', 'ir']; I.cells = ['stk-pc', 'stk-1'];
+        I.b2What = 'Junto com OPA forma o endereço da sub-rotina (12 bits).';
+        break;
+      }
+
+      case 0x6: { // INC
+        const old = R[a]; R[a] = (old + 1) & 15;
+        I.desc = `R${a} ← R${a} + 1 = ${old} + 1 = ${R[a]}${old === 15 ? ' (deu a volta: 15 + 1 = 0; o carry não muda)' : ''}.`;
+        I.units = ['idx', 'alu']; I.alu = '+1'; I.cells = [`r${a}`];
+        break;
+      }
+
+      case 0x7: { // ISZ
+        const old = R[a]; R[a] = (old + 1) & 15;
+        const t = (pcN & 0xF00) | b2;
+        const j = R[a] !== 0;
+        if (j) pc = t;
+        I.desc = `R${a} ← ${old} + 1 = ${R[a]}. ${j ? 'Diferente de 0 → salta para ' + h3(t) + '.' : 'Chegou a 0 → sai do laço.'}`;
+        I.units = ['idx', 'alu', 'stk']; I.alu = '+1'; I.cells = [`r${a}`, 'stk-pc'];
+        I.b2What = 'É o endereço de destino (8 bits) dentro da mesma página.';
+        break;
+      }
+
+      case 0x8: { // ADD
+        const x = s.acc, y = R[a], c = s.cy, r = x + y + c;
+        s.acc = r & 15; s.cy = r >> 4;
+        I.desc = `ACC ← ACC + R${a} + CY = ${x} + ${y} + ${c} = ${r} → ACC = ${s.acc}, CY = ${s.cy}${s.cy ? ' (passou de 15: vai-um)' : ''}.`;
+        I.units = ['idx', 'tmp', 'alu', 'acc', 'cy']; I.alu = '+'; I.tmp = y; I.cells = [`r${a}`];
+        break;
+      }
+
+      case 0x9: { // SUB
+        const x = s.acc, y = R[a], c = s.cy, r = x + (~y & 15) + (c ? 0 : 1);
+        s.acc = r & 15; s.cy = r >> 4;
+        I.desc = `ACC ← ACC − R${a} − CY = ${x} − ${y} − ${c} = ${x - y - c} → ACC = ${s.acc}, CY = ${s.cy} (${s.cy ? 'não houve empréstimo' : 'houve empréstimo: resultado negativo, deu a volta'}).`;
+        I.units = ['idx', 'tmp', 'alu', 'acc', 'cy']; I.alu = '−'; I.tmp = y; I.cells = [`r${a}`];
+        break;
+      }
+
+      case 0xA: // LD
+        I.desc = `ACC ← R${a} = ${R[a]} (R${a} continua valendo ${R[a]}).`;
+        s.acc = R[a];
+        I.units = ['idx', 'acc']; I.cells = [`r${a}`];
+        break;
+
+      case 0xB: { // XCH
+        const t = R[a]; R[a] = s.acc; s.acc = t;
+        I.desc = `Troca ACC e R${a}: agora R${a} = ${R[a]} e ACC = ${s.acc}.`;
+        I.units = ['idx', 'acc', 'tmp']; I.cells = [`r${a}`];
+        break;
+      }
+
+      case 0xC: { // BBL
+        if (s.depth === 0) I.warn = 'BBL sem JMS: a pilha estava vazia, o retorno vai para um endereço qualquer.';
+        s.sp = (s.sp - 1) & 3; s.depth = Math.max(0, s.depth - 1);
+        pc = s.A[s.sp];
+        s.acc = a;
+        I.desc = `Retorna da sub-rotina para ${h3(pc)} (endereço tirado da pilha) e coloca ${a} no ACC.`;
+        I.units = ['stk', 'acc', 'ir']; I.cells = ['stk-pc'];
+        break;
+      }
+
+      case 0xD: // LDM
+        s.acc = a;
+        I.desc = `ACC ← ${a} (${bin4(a)} em binário). O número vem dentro da própria instrução.`;
+        I.units = ['ir', 'acc'];
+        break;
+
+      case 0xE: { // E/S e RAM
+        const bk = s.bank, chip = s.src >> 6, reg = (s.src >> 4) & 3, ch = s.src & 15, rchip = s.src >> 4;
+        const M = s.ram[bk][chip][reg], ST = s.status[bk][chip][reg];
+        const where = `RAM (banco ${bk}, chip ${chip}, reg ${reg}, car. ${ch})`;
+        const swhere = `status ${a & 3} da RAM (banco ${bk}, chip ${chip}, reg ${reg})`;
+        switch (a) {
+          case 0x0: { const old = M[ch]; M[ch] = s.acc;
+            I.mem = { k: 'ram', bk, chip, reg, i: ch, old, val: s.acc };
+            I.io = { dir: 'out', to: 'ram', v: s.acc };
+            I.desc = `Escreve o ACC (${s.acc}) na ${where}.`; break; }
+          case 0x1: { const old = s.ramPort[bk][chip]; s.ramPort[bk][chip] = s.acc;
+            I.mem = { k: 'ramport', bk, chip, old, val: s.acc };
+            I.io = { dir: 'out', to: 'ram', v: s.acc };
+            I.desc = `Escreve o ACC (${bin4(s.acc)}) na porta de saída do chip ${chip} da RAM (banco ${bk}).`; break; }
+          case 0x2: {
+            I.io = { dir: 'out', to: 'rom', v: s.acc };
+            if (INPUT_CHIPS.includes(rchip)) {
+              I.warn = `A porta da ROM ${rchip} é de ENTRADA (teclado): WRR não muda nada nela.`;
+              I.desc = `Tenta escrever ${bin4(s.acc)} na porta da ROM ${rchip}, mas ela é de entrada.`;
+            } else {
+              const old = s.romPort[rchip]; s.romPort[rchip] = s.acc;
+              I.mem = { k: 'romport', chip: rchip, old, val: s.acc };
+              I.desc = `Escreve o ACC (${bin4(s.acc)}) na porta de saída da ROM ${rchip}.`;
+            }
+            break; }
+          case 0x3:
+            I.io = { dir: 'out', to: 'ram', v: s.acc };
+            I.desc = 'WPM grava em RAM de programa (placa de desenvolvimento). Não é usada neste simulador: nada acontece.'; break;
+          case 0x4: case 0x5: case 0x6: case 0x7: { const n = a - 4, old = ST[n]; ST[n] = s.acc;
+            I.mem = { k: 'status', bk, chip, reg, i: n, old, val: s.acc };
+            I.io = { dir: 'out', to: 'ram', v: s.acc };
+            I.desc = `Escreve o ACC (${s.acc}) no caractere de ${swhere}.`; break; }
+          case 0x8: { const m = M[ch], x = s.acc, c = s.cy, r = x + (~m & 15) + (c ? 0 : 1);
+            s.acc = r & 15; s.cy = r >> 4;
+            I.io = { dir: 'in', from: 'ram', v: m, alu: true }; I.alu = '−'; I.tmp = m;
+            I.desc = `ACC ← ACC − RAM − CY = ${x} − ${m} − ${c} → ACC = ${s.acc}, CY = ${s.cy} (${s.cy ? 'sem empréstimo' : 'com empréstimo'}). RAM lida em ${where}.`; break; }
+          case 0x9:
+            s.acc = M[ch];
+            I.io = { dir: 'in', from: 'ram', v: s.acc };
+            I.desc = `ACC ← ${where} = ${s.acc}.`; break;
+          case 0xA: {
+            const v = s.romPort[rchip];
+            if (!INPUT_CHIPS.includes(rchip)) I.warn = `A porta da ROM ${rchip} é de SAÍDA: a leitura devolve o último valor escrito. O teclado está na porta da ROM 1.`;
+            s.acc = v;
+            I.io = { dir: 'in', from: 'rom', v };
+            I.desc = `ACC ← porta da ROM ${rchip} = ${bin4(v)} (${v}).`; break; }
+          case 0xB: { const m = M[ch], x = s.acc, c = s.cy, r = x + m + c;
+            s.acc = r & 15; s.cy = r >> 4;
+            I.io = { dir: 'in', from: 'ram', v: m, alu: true }; I.alu = '+'; I.tmp = m;
+            I.desc = `ACC ← ACC + RAM + CY = ${x} + ${m} + ${c} = ${r} → ACC = ${s.acc}, CY = ${s.cy}. RAM lida em ${where}.`; break; }
+          default: { const n = a - 12;
+            s.acc = ST[n];
+            I.io = { dir: 'in', from: 'ram', v: s.acc };
+            I.desc = `ACC ← caractere de status ${n} da RAM (banco ${bk}, chip ${chip}, reg ${reg}) = ${s.acc}.`; }
+        }
+        break;
+      }
+
+      case 0xF: { // operações com o acumulador
+        const x = s.acc, c = s.cy;
+        I.units = ['acc', 'alu', 'cy']; I.ibus = false;
+        switch (a) {
+          case 0x0: s.acc = 0; s.cy = 0; I.desc = 'Zera o ACC e o carry (ACC = 0, CY = 0).'; I.alu = '0'; break;
+          case 0x1: s.cy = 0; I.desc = 'Zera o carry (CY = 0).'; I.units = ['cy']; break;
+          case 0x2: { const r = x + 1; s.acc = r & 15; s.cy = r >> 4; I.alu = '+1';
+            I.desc = `ACC ← ACC + 1 = ${x} + 1 → ACC = ${s.acc}, CY = ${s.cy}.`; break; }
+          case 0x3: s.cy = c ^ 1; I.desc = `Inverte o carry: CY = ${c} → ${s.cy}.`; I.units = ['cy']; break;
+          case 0x4: s.acc = (~x) & 15; I.alu = 'NÃO';
+            I.desc = `Inverte todos os bits do ACC: ${bin4(x)} → ${bin4(s.acc)}.`; break;
+          case 0x5: s.acc = ((x << 1) | c) & 15; s.cy = x >> 3; I.alu = 'ROT←';
+            I.desc = `Gira à esquerda passando pelo carry: CY,ACC = ${c},${bin4(x)} → ${s.cy},${bin4(s.acc)} (é como multiplicar por 2).`; break;
+          case 0x6: s.acc = (x >> 1) | (c << 3); s.cy = x & 1; I.alu = 'ROT→';
+            I.desc = `Gira à direita passando pelo carry: ACC,CY = ${bin4(x)},${c} → ${bin4(s.acc)},${s.cy} (é como dividir por 2).`; break;
+          case 0x7: s.acc = c; s.cy = 0; I.desc = `ACC ← CY = ${c}; depois CY = 0.`; break;
+          case 0x8: { const r = x + 15; s.acc = r & 15; s.cy = r >> 4; I.alu = '−1';
+            I.desc = `ACC ← ACC − 1 = ${x} − 1 → ACC = ${s.acc}, CY = ${s.cy} (${s.cy ? 'sem empréstimo' : 'era 0: deu a volta para 15'}).`; break; }
+          case 0x9: s.acc = c ? 10 : 9; s.cy = 0;
+            I.desc = `ACC ← ${c ? '10 (porque CY = 1)' : '9 (porque CY = 0)'}; CY = 0. Usado na subtração decimal.`; break;
+          case 0xA: s.cy = 1; I.desc = 'Liga o carry (CY = 1).'; I.units = ['cy']; break;
+          case 0xB: {
+            if (x > 9 || c) { const r = x + 6; s.acc = r & 15; if (r > 15) s.cy = 1;
+              I.desc = `Ajuste decimal: ACC = ${x}${c ? ' com CY = 1' : ' é maior que 9'} → soma 6 → ACC = ${s.acc}, CY = ${s.cy}.`;
+            } else I.desc = `Ajuste decimal: ACC = ${x} já é um dígito decimal válido e CY = 0, nada muda.`;
+            I.alu = '+6?'; break; }
+          case 0xC: s.acc = KBP[x]; I.alu = 'KBP';
+            I.desc = `Converte código de teclado: ${bin4(x)} → ${s.acc}${s.acc === 15 && x !== 15 ? ' (mais de uma tecla: erro = 15)' : ''}.`; break;
+          case 0xD: s.bank = x & 7; I.units = ['acc', 'iob'];
+            I.desc = `Escolhe o banco de RAM ${s.bank} (linhas CM-RAM ${CMRAM[s.bank].join('+')}) para as próximas instruções de RAM.`; break;
+          default: I.desc = `Código ${h2(b1)} não existe no 4004: tratado como NOP.`; I.units = ['ctl'];
+        }
+        break;
+      }
+    }
+
+    s.pc = pc;
+    s.cycles += (two || I.fin) ? 2 : 1;
+    s.instrs++;
+    if (trace) { I.pre = pre; I.phases = buildPhases(I, pre, s); }
+    return I;
+  }
+
+  /* --------------------- fases do ciclo de máquina --------------------- */
+  function buildPhases(I, pre, post) {
+    const P = [];
+    const lines = CMRAM[pre.bank];
+    const cm = on => [0, 1, 2, 3].map(i => !!on && lines.includes(i));
+    const base = { bus: null, dir: '', peers: [], cmrom: false, cmram: [false, false, false, false],
+                   sync: false, view: 'pre', units: [], cells: [], ibus: false, alu: '', tmp: null, ir: undefined };
+    const add = o => P.push(Object.assign({}, base, o));
+    const isIO = (I.b1 >> 4) === 0xE;
+    const ncyc = (I.two || I.fin) ? 2 : 1;
+    const A = I.addr, p = (I.b1 & 15) >> 1;
+
+    const addrPh = (cyc, a, pcShow, what, fromIdx) => {
+      const u = fromIdx ? ['idx', 'iob', 'rom'] : ['stk', 'iob', 'rom'];
+      const c = fromIdx ? ['r0', 'r1'] : ['stk-pc'];
+      const ir = cyc === 1 ? undefined : { opr: I.b1 >> 4, opa: I.b1 & 15 };
+      add({ st: 'A1', cyc, bus: a & 15, dir: 'CPU → ROM', peers: ['rom'], pc: pcShow, units: u, cells: c, ir,
+            msg: `A1 · ${what}: a CPU envia o endereço ${h3(a)} em 3 pedaços de 4 bits. Pedaço 1 (bits 0–3) = ${bin4(a)}.` });
+      add({ st: 'A2', cyc, bus: (a >> 4) & 15, dir: 'CPU → ROM', peers: ['rom'], pc: pcShow, units: u, cells: c, ir,
+            msg: `A2 · Pedaço 2 do endereço (bits 4–7) = ${bin4(a >> 4)}.` });
+      add({ st: 'A3', cyc, bus: (a >> 8) & 15, dir: 'CPU → ROM', peers: ['rom'], pc: pcShow, units: u, cells: c, ir, cmrom: true,
+            msg: `A3 · Pedaço 3 (bits 8–11) = ${bin4(a >> 8)}. A linha CM-ROM fica ativa e o chip de ROM ${a >> 8} se prepara para responder.` });
+    };
+
+    // ---- ciclo 1: busca da instrução ----
+    addrPh(1, A, A, 'Busca da instrução');
+    add({ st: 'M1', cyc: 1, bus: I.b1 >> 4, dir: 'ROM → CPU', peers: ['rom'], pc: (A + 1) & 0xFFF,
+          units: ['rom', 'iob', 'ir'], ibus: true, ir: { opr: I.b1 >> 4, opa: null },
+          msg: `M1 · A ROM devolve a metade alta do byte ${h2(I.b1)}: OPR = ${bin4(I.b1 >> 4)}. É o código da operação. (O PC já avançou.)` });
+    add({ st: 'M2', cyc: 1, bus: I.b1 & 15, dir: 'ROM → CPU', peers: ['rom'], pc: (A + 1) & 0xFFF,
+          units: ['rom', 'iob', 'ir', 'dec'], ibus: true, ir: { opr: I.b1 >> 4, opa: I.b1 & 15 },
+          cmrom: isIO, cmram: cm(isIO),
+          msg: `M2 · A ROM devolve a metade baixa: OPA = ${bin4(I.b1)}. O decodificador reconhece "${I.text.split(',')[0].split(' ')[0]}".` +
+               (isIO ? ' É uma instrução de E/S: CM-ROM e CM-RAM avisam os chips.' : '') });
+
+    const irFull = { opr: I.b1 >> 4, opa: I.b1 & 15 };
+    if (ncyc === 2) {
+      add({ st: 'X1', cyc: 1, pc: (A + 1) & 0xFFF, units: ['ir', 'dec', 'ctl'], ir: irFull,
+            msg: `X1 · ${I.fin ? 'FIN precisa de 2 ciclos de máquina' : 'Instrução de 2 bytes'}: a CPU guarda OPR/OPA e se prepara para o 2º ciclo.` });
+      add({ st: 'X2', cyc: 1, pc: (A + 1) & 0xFFF, units: ['ctl'], ir: irFull, msg: 'X2 · Aguardando o 2º ciclo de máquina (o barramento externo fica livre).' });
+      add({ st: 'X3', cyc: 1, pc: (A + 1) & 0xFFF, units: ['ctl'], ir: irFull, sync: true, msg: 'X3 · A CPU gera SYNC: começa o 2º ciclo de máquina.' });
+      if (I.fin) {
+        const fa = I.fin.addr, v = I.fin.byte;
+        addrPh(2, fa, (A + 1) & 0xFFF, 'FIN busca o dado da tabela (endereço = página atual + R0R1)', true);
+        add({ st: 'M1', cyc: 2, bus: v >> 4, dir: 'ROM → CPU', peers: ['rom'], pc: (A + 1) & 0xFFF, ir: irFull,
+              units: ['rom', 'iob', 'idx'], ibus: true, cells: [`r${2 * p}`],
+              msg: `M1 · A ROM devolve a metade alta do dado (${h2(v)}): ${bin4(v >> 4)} → vai para R${2 * p}.` });
+        add({ st: 'M2', cyc: 2, bus: v & 15, dir: 'ROM → CPU', peers: ['rom'], pc: (A + 1) & 0xFFF, ir: irFull,
+              units: ['rom', 'iob', 'idx'], ibus: true, cells: [`r${2 * p + 1}`],
+              msg: `M2 · Metade baixa do dado: ${bin4(v)} → vai para R${2 * p + 1}.` });
+      } else {
+        const a2 = (A + 1) & 0xFFF;
+        addrPh(2, a2, a2, 'Busca do 2º byte');
+        add({ st: 'M1', cyc: 2, bus: I.b2 >> 4, dir: 'ROM → CPU', peers: ['rom'], pc: (A + 2) & 0xFFF, ir: irFull,
+              units: ['rom', 'iob', 'ctl'], ibus: true,
+              msg: `M1 · A ROM devolve a metade alta do 2º byte (${h2(I.b2)}): ${bin4(I.b2 >> 4)}.` });
+        add({ st: 'M2', cyc: 2, bus: I.b2 & 15, dir: 'ROM → CPU', peers: ['rom'], pc: (A + 2) & 0xFFF, ir: irFull,
+              units: ['rom', 'iob', 'ctl'], ibus: true,
+              msg: `M2 · Metade baixa do 2º byte: ${bin4(I.b2)}. ${I.b2What}` });
+      }
+    }
+
+    // ---- fases de execução do último ciclo ----
+    const cyc = ncyc, pcF = post.pc, ir = irFull;
+    if (I.srcOut !== null) {
+      const v = I.srcOut;
+      add({ st: 'X1', cyc, pc: pcF, view: 'post', units: ['idx', 'iob'], cells: I.cells, ibus: true, ir,
+            msg: `X1 · SRC: o par P${p} (= ${h2(v)}) vai para o buffer de E/S.` });
+      add({ st: 'X2', cyc, pc: pcF, view: 'post', bus: v >> 4, dir: 'CPU → RAM e ROM', peers: ['rom', 'ram'],
+            cmrom: true, cmram: cm(true), units: ['idx', 'iob', 'rom', 'ram'], cells: I.cells, ir,
+            msg: `X2 · Metade alta do endereço (${bin4(v >> 4)}) no barramento, com CM-ROM e CM-RAM ativos: escolhe o chip ${v >> 6} e o registrador ${(v >> 4) & 3} da RAM, e a porta da ROM ${v >> 4}.` });
+      add({ st: 'X3', cyc, pc: pcF, view: 'post', bus: v & 15, dir: 'CPU → RAM', peers: ['ram'], sync: true,
+            units: ['idx', 'iob', 'ram'], cells: I.cells, ir,
+            msg: `X3 · Metade baixa (${bin4(v)}) = caractere ${v & 15}. Os chips guardam esse endereço para as próximas instruções de E/S. SYNC.` });
+    } else if (I.io) {
+      const io = I.io;
+      add({ st: 'X1', cyc, pc: pcF, view: 'pre', units: ['dec', 'ctl'], ir,
+            msg: 'X1 · A CPU prepara a transferência de E/S com o chip já escolhido pelo último SRC.' });
+      if (io.dir === 'out') {
+        const tgt = io.to === 'rom' ? 'ROM' : 'RAM';
+        add({ st: 'X2', cyc, pc: pcF, view: 'post', bus: io.v, dir: `CPU → ${tgt}`, peers: [io.to],
+              units: ['acc', 'iob', io.to], ibus: true, ir, msg: `X2 · ${I.desc}` });
+      } else {
+        const srcN = io.from === 'rom' ? 'ROM' : 'RAM';
+        add({ st: 'X2', cyc, pc: pcF, view: 'post', bus: io.v, dir: `${srcN} → CPU`, peers: [io.from],
+              units: [io.from, 'iob', 'acc', ...(io.alu ? ['tmp', 'alu', 'cy'] : [])], ibus: true, ir,
+              alu: I.alu, tmp: I.tmp, msg: `X2 · ${I.desc}` });
+      }
+      add({ st: 'X3', cyc, pc: pcF, view: 'post', sync: true, ir, units: [], msg: 'X3 · Fim do ciclo de máquina. A CPU gera SYNC.' });
+    } else {
+      add({ st: 'X1', cyc, pc: pcF, view: 'post', units: I.units, cells: I.cells, ibus: I.ibus, ir,
+            alu: I.alu, tmp: I.tmp, msg: `X1 · Executa ${I.text}: ${I.desc}` });
+      add({ st: 'X2', cyc, pc: pcF, view: 'post', units: I.units, cells: I.cells, ir, alu: I.alu, tmp: I.tmp,
+            msg: 'X2 · Execução interna: o barramento externo fica livre (Z).' });
+      add({ st: 'X3', cyc, pc: pcF, view: 'post', sync: true, ir, units: [],
+            msg: 'X3 · Fim do ciclo de máquina. A CPU gera SYNC: o próximo ciclo vai começar.' });
+    }
+    return P;
+  }
+
+  /* ---------------------------- montador ---------------------------- */
+  const MN = {
+    NOP: [0x00, ''], WRM: [0xE0, ''], WMP: [0xE1, ''], WRR: [0xE2, ''], WPM: [0xE3, ''],
+    WR0: [0xE4, ''], WR1: [0xE5, ''], WR2: [0xE6, ''], WR3: [0xE7, ''], SBM: [0xE8, ''],
+    RDM: [0xE9, ''], RDR: [0xEA, ''], ADM: [0xEB, ''], RD0: [0xEC, ''], RD1: [0xED, ''],
+    RD2: [0xEE, ''], RD3: [0xEF, ''], CLB: [0xF0, ''], CLC: [0xF1, ''], IAC: [0xF2, ''],
+    CMC: [0xF3, ''], CMA: [0xF4, ''], RAL: [0xF5, ''], RAR: [0xF6, ''], TCC: [0xF7, ''],
+    DAC: [0xF8, ''], TCS: [0xF9, ''], STC: [0xFA, ''], DAA: [0xFB, ''], KBP: [0xFC, ''],
+    DCL: [0xFD, ''],
+    INC: [0x60, 'r'], ADD: [0x80, 'r'], SUB: [0x90, 'r'], LD: [0xA0, 'r'], XCH: [0xB0, 'r'],
+    BBL: [0xC0, 'd'], LDM: [0xD0, 'd'],
+    SRC: [0x21, 'p'], FIN: [0x30, 'p'], JIN: [0x31, 'p'], FIM: [0x20, 'pd'],
+    JCN: [0x10, 'ca'], ISZ: [0x70, 'ra'], JUN: [0x40, 'A'], JMS: [0x50, 'A'], HLT: [0x40, 'H']
+  };
+  const SIZE = { '': 1, r: 1, d: 1, p: 1, pd: 2, ca: 2, ra: 2, A: 2, H: 2 };
+  const ARGC = { '': 0, r: 1, d: 1, p: 1, pd: 2, ca: 2, ra: 2, A: 1, H: 0 };
+
+  class AsmError extends Error {}
+
+  function stripComment(line) {
+    let out = '', q = false;
+    for (const ch of line) {
+      if (ch === "'") q = !q;
+      if (ch === ';' && !q) break;
+      out += ch;
+    }
+    return out;
+  }
+
+  function splitArgs(s) {
+    const out = []; let cur = '', q = false;
+    for (const ch of s) {
+      if (ch === "'") q = !q;
+      if (ch === ',' && !q) { out.push(cur.trim()); cur = ''; } else cur += ch;
+    }
+    if (cur.trim() !== '' || out.length) out.push(cur.trim());
+    return out;
+  }
+
+  // avaliador de expressões: números, rótulos, * ou $ (endereço atual), + - ( )
+  function evaluate(expr, cur, sym, strict) {
+    const src = expr.trim();
+    if (!src) throw new AsmError('falta um valor');
+    let i = 0;
+    const peek = () => { while (src[i] === ' ' || src[i] === '\t') i++; return src[i]; };
+    const parseTerm = () => {
+      const c = peek();
+      if (c === '-') { i++; return -parseTerm(); }
+      if (c === '+') { i++; return parseTerm(); }
+      if (c === '(') { i++; const v = parseExpr(); if (peek() !== ')') throw new AsmError('falta ")"'); i++; return v; }
+      const rest = src.slice(i);
+      let m;
+      if ((m = /^'(.)'/.exec(rest))) { i += m[0].length; return m[1].charCodeAt(0); }
+      if ((m = /^0x([0-9a-f]+)/i.exec(rest))) { i += m[0].length; return parseInt(m[1], 16); }
+      if ((m = /^\$([0-9a-f]+)/i.exec(rest))) { i += m[0].length; return parseInt(m[1], 16); }
+      if ((m = /^0b([01]+)/i.exec(rest))) { i += m[0].length; return parseInt(m[1], 2); }
+      if ((m = /^%([01]+)/.exec(rest))) { i += m[0].length; return parseInt(m[1], 2); }
+      if ((m = /^([0-9][0-9a-f]*)h\b/i.exec(rest))) { i += m[0].length; return parseInt(m[1], 16); }
+      if ((m = /^[0-9]+/.exec(rest))) {
+        if (/^[0-9]+[a-z_]/i.test(rest)) throw new AsmError(`número inválido "${rest.split(/[\s+\-()]/)[0]}" (hexadecimal: use 0x1F, $1F ou 1Fh)`);
+        i += m[0].length; return parseInt(m[0], 10);
+      }
+      if (c === '*' || c === '$') { i++; return cur; }
+      if ((m = /^[A-Za-z_][A-Za-z0-9_]*/.exec(rest))) {
+        i += m[0].length;
+        const k = m[0].toUpperCase();
+        if (k in sym) return sym[k];
+        if (/^R\d{1,2}$/.test(k) || /^P[0-7]$/.test(k)) throw new AsmError(`"${m[0]}" é um registrador; aqui era esperado um número ou rótulo`);
+        if (strict) throw new AsmError(`rótulo "${m[0]}" não foi definido`);
+        return 0;
+      }
+      throw new AsmError(`não entendi "${rest}"`);
+    };
+    const parseExpr = () => {
+      let v = parseTerm();
+      for (;;) {
+        const c = peek();
+        if (c === '+') { i++; v += parseTerm(); }
+        else if (c === '-') { i++; v -= parseTerm(); }
+        else return v;
+      }
+    };
+    const v = parseExpr();
+    if (peek() !== undefined) throw new AsmError(`sobrou "${src.slice(i)}" no fim do valor`);
+    return v;
+  }
+
+  function range(v, lo, hi, what) {
+    if (v < lo || v > hi) throw new AsmError(`${what} deve estar entre ${lo} e ${hi} (recebi ${v})`);
+    return v;
+  }
+
+  function parseReg(s, sym) {
+    const m = /^R(\d{1,2})$/i.exec(s.trim());
+    if (m) return range(parseInt(m[1], 10), 0, 15, 'o registrador');
+    if (/^P[0-7]$/i.test(s.trim())) throw new AsmError(`"${s}" é um par; esta instrução usa um registrador (R0 a R15)`);
+    return range(evaluate(s, 0, sym, true), 0, 15, 'o registrador');
+  }
+
+  function parsePair(s, sym) {
+    const t = s.trim();
+    let m;
+    if ((m = /^P([0-7])$/i.exec(t))) return +m[1];
+    if ((m = /^([0-7])P$/i.exec(t))) return +m[1];
+    if ((m = /^R(\d{1,2})R(\d{1,2})$/i.exec(t))) {
+      const x = +m[1], y = +m[2];
+      if (x % 2 || y !== x + 1 || x > 14) throw new AsmError(`"${t}" não é um par válido (use R0R1, R2R3, ... ou P0 a P7)`);
+      return x / 2;
+    }
+    if (/^R\d{1,2}$/i.test(t)) throw new AsmError(`"${t}" é um registrador; esta instrução usa um par (P0 a P7)`);
+    return range(evaluate(t, 0, sym, true), 0, 7, 'o par');
+  }
+
+  function parseCond(s, sym) {
+    const k = s.trim().toUpperCase();
+    if (k in COND_ALIASES) return COND_ALIASES[k];
+    return range(evaluate(s, 0, sym, true), 0, 15, 'a condição');
+  }
+
+  function assemble(text) {
+    const lines = text.split(/\r?\n/);
+    const sym = {}, errors = [], items = [];
+    let pc = 0;
+
+    // ---- passagem 1: endereços e rótulos ----
+    lines.forEach((raw, idx) => {
+      const ln = idx + 1;
+      let s = stripComment(raw).trim();
+      const it = { ln, raw, addr: null, label: null, op: null, args: [], size: 0 };
+      items.push(it);
+      try {
+        if (!s) return;
+        let m = /^([A-Za-z_][A-Za-z0-9_]*)\s*(?:EQU\b|=)\s*(.*)$/i.exec(s);
+        if (m && !(m[1].toUpperCase() in MN)) {
+          const k = m[1].toUpperCase();
+          if (k in sym) throw new AsmError(`o nome "${m[1]}" já foi definido`);
+          sym[k] = evaluate(m[2], pc, sym, true);
+          it.op = 'EQU';
+          return;
+        }
+        m = /^([A-Za-z_][A-Za-z0-9_]*)\s*:/.exec(s);
+        if (m) {
+          const k = m[1].toUpperCase();
+          if (k in MN) throw new AsmError(`"${m[1]}" é o nome de uma instrução; escolha outro nome de rótulo`);
+          if (/^R\d{1,2}$/.test(k) || /^P[0-7]$/.test(k)) throw new AsmError(`"${m[1]}" é nome de registrador; escolha outro nome de rótulo`);
+          if (k in sym) throw new AsmError(`o rótulo "${m[1]}" já foi definido`);
+          sym[k] = pc; it.label = m[1];
+          s = s.slice(m[0].length).trim();
+        }
+        if (!s) { it.addr = pc; return; }
+        m = /^(\*=|[A-Za-z_][A-Za-z0-9_]*)\s*(.*)$/.exec(s);
+        if (!m) throw new AsmError(`não entendi "${s}"`);
+        let op = m[1].toUpperCase(), rest = m[2];
+        if (op === '*=') op = 'ORG';
+        it.op = op; it.args = rest.trim() ? splitArgs(rest) : [];
+        if (op === 'ORG') {
+          if (it.args.length !== 1) throw new AsmError('ORG precisa de um endereço');
+          pc = range(evaluate(it.args[0], pc, sym, true), 0, 4095, 'o endereço');
+          it.addr = pc; return;
+        }
+        if (op === 'END') { it.addr = pc; return; }
+        it.addr = pc;
+        if (op === 'DB' || op === 'DATA' || op === 'BYTE') {
+          if (!it.args.length) throw new AsmError('DB precisa de pelo menos um valor');
+          let n = 0;
+          for (const a of it.args) n += /^'.{2,}'$/.test(a) ? a.length - 2 : 1;
+          it.size = n;
+        } else if (op in MN) {
+          it.size = SIZE[MN[op][1]];
+        } else {
+          throw new AsmError(`instrução desconhecida "${m[1]}"`);
+        }
+        pc += it.size;
+        if (pc > 4096) throw new AsmError('o programa passou do fim da ROM (4096 bytes)');
+      } catch (e) {
+        if (e instanceof AsmError) errors.push({ ln, msg: e.message }); else throw e;
+      }
+    });
+
+    // ---- passagem 2: código de máquina ----
+    const rom = new Uint8Array(4096);
+    const used = new Uint8Array(4096);
+    const listing = [];
+    const addrLine = {};
+    let maxAddr = 0;
+    for (const it of items) {
+      const entry = { ln: it.ln, addr: it.addr, bytes: [], src: it.raw };
+      listing.push(entry);
+      if (!it.op || it.op === 'EQU' || it.op === 'ORG' || it.op === 'END' || errors.some(e => e.ln === it.ln)) continue;
+      try {
+        const A = it.addr;
+        let bytes = [];
+        if (it.op === 'DB' || it.op === 'DATA' || it.op === 'BYTE') {
+          for (const a of it.args) {
+            if (/^'.{2,}'$/.test(a)) for (const ch of a.slice(1, -1)) bytes.push(ch.charCodeAt(0) & 255);
+            else bytes.push(range(evaluate(a, A, sym, true), 0, 255, 'o byte'));
+          }
+        } else {
+          const [base, kind] = MN[it.op];
+          const args = it.args;
+          if (args.length !== ARGC[kind]) {
+            const exp = { '': 'nenhum operando', r: '1 operando (registrador R0–R15)', d: '1 operando (número de 0 a 15)',
+                          p: '1 operando (par P0–P7)', pd: '2 operandos (par, byte)', ca: '2 operandos (condição, rótulo)',
+                          ra: '2 operandos (registrador, rótulo)', A: '1 operando (endereço/rótulo)', H: 'nenhum operando' }[kind];
+            throw new AsmError(`${it.op} espera ${exp}, mas recebeu ${args.length}`);
+          }
+          const samePage = (t) => {
+            const pg = (A + 2) & 0xF00;
+            if ((t & 0xF00) !== pg) throw new AsmError(`destino ${h3(t)} fora da página ${h3(pg)}: ${it.op} só salta dentro da mesma página de 256 bytes (use JUN)`);
+            return t & 0xFF;
+          };
+          switch (kind) {
+            case '': bytes = [base]; break;
+            case 'r': bytes = [base | parseReg(args[0], sym)]; break;
+            case 'd': bytes = [base | range(evaluate(args[0], A, sym, true), 0, 15, 'o número')]; break;
+            case 'p': bytes = [base | (parsePair(args[0], sym) << 1)]; break;
+            case 'pd': bytes = [base | (parsePair(args[0], sym) << 1), range(evaluate(args[1], A, sym, true), 0, 255, 'o byte')]; break;
+            case 'ca': bytes = [base | parseCond(args[0], sym), samePage(range(evaluate(args[1], A, sym, true), 0, 4095, 'o endereço'))]; break;
+            case 'ra': bytes = [base | parseReg(args[0], sym), samePage(range(evaluate(args[1], A, sym, true), 0, 4095, 'o endereço'))]; break;
+            case 'A': { const t = range(evaluate(args[0], A, sym, true), 0, 4095, 'o endereço'); bytes = [base | (t >> 8), t & 255]; break; }
+            case 'H': bytes = [0x40 | (A >> 8), A & 255]; break;
+          }
+        }
+        bytes.forEach((b, k) => {
+          const ad = A + k;
+          if (used[ad]) throw new AsmError(`o endereço ${h3(ad)} já foi usado por outra linha (confira os ORG)`);
+          used[ad] = 1; rom[ad] = b; maxAddr = Math.max(maxAddr, ad + 1);
+        });
+        entry.bytes = bytes;
+        if (!(it.op === 'DB' || it.op === 'DATA' || it.op === 'BYTE')) addrLine[A] = it.ln;
+      } catch (e) {
+        if (e instanceof AsmError) errors.push({ ln: it.ln, msg: e.message }); else throw e;
+      }
+    }
+    errors.sort((x, y) => x.ln - y.ln);
+    return { ok: errors.length === 0, rom, listing, errors, sym, addrLine, size: used.reduce((x, y) => x + y, 0), maxAddr };
+  }
+
+  /* --------------------- tabela de referência --------------------- */
+  const ISA = [
+    ['NOP', '', '00', 'Não faz nada (gasta 1 ciclo).'],
+    ['JCN', 'cond, rótulo', '1C AA', 'Salta se a condição for verdadeira (mesma página). TZ: TEST=0 · TN: TEST=1 · C1: CY=1 · C0: CY=0 · AZ: ACC=0 · AN: ACC≠0.'],
+    ['FIM', 'Pp, byte', '2(2p) DD', 'Carrega um byte no par Pp (R alto recebe a metade alta).'],
+    ['SRC', 'Pp', '2(2p+1)', 'Envia Pp como endereço de E/S: escolhe chip/registrador/caractere da RAM e a porta da ROM.'],
+    ['FIN', 'Pp', '3(2p)', 'Lê na ROM o byte do endereço (página atual + R0R1) e coloca em Pp.'],
+    ['JIN', 'Pp', '3(2p+1)', 'Salta para (página atual + Pp).'],
+    ['JUN', 'rótulo', '4A AA', 'Salta para qualquer endereço (12 bits).'],
+    ['JMS', 'rótulo', '5A AA', 'Chama sub-rotina: guarda o retorno na pilha (3 níveis).'],
+    ['INC', 'Rr', '6r', 'Rr ← Rr + 1 (não mexe no carry).'],
+    ['ISZ', 'Rr, rótulo', '7r AA', 'Rr ← Rr + 1; se Rr ≠ 0 salta (mesma página). Ótima para laços.'],
+    ['ADD', 'Rr', '8r', 'ACC ← ACC + Rr + CY.'],
+    ['SUB', 'Rr', '9r', 'ACC ← ACC − Rr − CY. Depois: CY = 1 se NÃO houve empréstimo.'],
+    ['LD', 'Rr', 'Ar', 'ACC ← Rr.'],
+    ['XCH', 'Rr', 'Br', 'Troca ACC e Rr.'],
+    ['BBL', 'n', 'Cn', 'Retorna da sub-rotina e coloca n no ACC.'],
+    ['LDM', 'n', 'Dn', 'ACC ← n (0 a 15).'],
+    ['WRM', '', 'E0', 'RAM (endereço do último SRC) ← ACC.'],
+    ['WMP', '', 'E1', 'Porta de saída do chip de RAM ← ACC.'],
+    ['WRR', '', 'E2', 'Porta da ROM ← ACC.'],
+    ['WPM', '', 'E3', 'Escrita em RAM de programa (não usada aqui).'],
+    ['WR0–WR3', '', 'E4–E7', 'Caractere de status 0–3 da RAM ← ACC.'],
+    ['SBM', '', 'E8', 'ACC ← ACC − RAM − CY.'],
+    ['RDM', '', 'E9', 'ACC ← RAM.'],
+    ['RDR', '', 'EA', 'ACC ← porta da ROM (teclado na ROM 1).'],
+    ['ADM', '', 'EB', 'ACC ← ACC + RAM + CY.'],
+    ['RD0–RD3', '', 'EC–EF', 'ACC ← caractere de status 0–3 da RAM.'],
+    ['CLB', '', 'F0', 'ACC ← 0 e CY ← 0.'],
+    ['CLC', '', 'F1', 'CY ← 0.'],
+    ['IAC', '', 'F2', 'ACC ← ACC + 1 (CY recebe o vai-um).'],
+    ['CMC', '', 'F3', 'Inverte o carry.'],
+    ['CMA', '', 'F4', 'Inverte os 4 bits do ACC.'],
+    ['RAL', '', 'F5', 'Gira ACC à esquerda passando pelo CY (×2).'],
+    ['RAR', '', 'F6', 'Gira ACC à direita passando pelo CY (÷2).'],
+    ['TCC', '', 'F7', 'ACC ← CY; CY ← 0.'],
+    ['DAC', '', 'F8', 'ACC ← ACC − 1 (CY = 0 se era 0).'],
+    ['TCS', '', 'F9', 'ACC ← 9 (CY=0) ou 10 (CY=1); CY ← 0. Para subtração decimal.'],
+    ['STC', '', 'FA', 'CY ← 1.'],
+    ['DAA', '', 'FB', 'Ajuste decimal: se ACC > 9 ou CY = 1, soma 6 (e liga CY se passar de 15).'],
+    ['KBP', '', 'FC', 'Teclado: 0→0, 1→1, 2→2, 4→3, 8→4, outros → 15.'],
+    ['DCL', '', 'FD', 'Escolhe o banco de RAM (ACC 0–7).'],
+    ['HLT', '', '4A AA', 'Pseudo-instrução deste montador: JUN para si mesma (fim do programa).'],
+    ['ORG', 'endereço', '—', 'Diretiva: o código seguinte começa nesse endereço.'],
+    ['DB', 'b1, b2, …', '—', 'Diretiva: grava bytes de dados na ROM.'],
+    ['EQU', 'NOME EQU valor', '—', 'Diretiva: dá um nome a um número.']
+  ];
+
+  /* ------------------ desmontagem para código-fonte ------------------ */
+  // Converte o conteúdo da ROM em assembly que este montador aceita e que,
+  // montado de novo, gera exatamente os mesmos bytes.
+  const VALID = b => !((b >= 0x01 && b <= 0x0F) || b === 0xFE || b === 0xFF);
+
+  function toSource(rom, title) {
+    let end = 4096;
+    while (end > 0 && rom[end - 1] === 0) end--;
+    const head = [`; ${title || 'Programa importado'}`,
+      '; Desmontado automaticamente pelo simulador. Rótulos L### marcam destinos de salto.',
+      '; Atenção: tabelas de dados também aparecem como instruções (os bytes são os mesmos).', ''];
+    if (!end) return head.concat(['        HLT             ; a ROM estava vazia', '']).join('\n');
+
+    // 1ª passagem: onde começa cada instrução e para onde os saltos vão
+    const items = [], starts = new Set(), targets = new Set();
+    let a = 0;
+    while (a < end) {
+      if (rom[a] === 0) { // pula sequências longas de zeros com ORG
+        let z = a; while (z < end && rom[z] === 0) z++;
+        if (z - a >= 8) { items.push({ org: z }); a = z; continue; }
+      }
+      const b = rom[a];
+      let len = VALID(b) && isTwoByte(b) ? 2 : 1;
+      if (a + len > 4096) len = 1;
+      const it = { a, b, b2: len === 2 ? rom[a + 1] : 0, len, db: !VALID(b) || (isTwoByte(b) && len === 1) };
+      const o = b >> 4;
+      if (!it.db && (o === 1 || o === 7)) it.t = ((a + 2) & 0xF00) | it.b2;
+      if (!it.db && (o === 4 || o === 5)) it.t = ((b & 15) << 8) | it.b2;
+      if (it.t !== undefined && !(o === 4 && it.t === a)) targets.add(it.t); // HLT (salto para si) não precisa de rótulo
+      items.push(it); starts.add(a);
+      a += len;
+    }
+    const lab = t => (starts.has(t) ? 'L' + hex(t, 3) : h3(t));
+
+    // 2ª passagem: texto
+    const out = head.slice();
+    for (const it of items) {
+      if (it.org !== undefined) { out.push('', `        ORG ${h3(it.org)}`); continue; }
+      const { b, b2 } = it, o = b >> 4, x = b & 15, p = x >> 1;
+      let ins;
+      if (it.db) ins = `DB ${h2(b)}`;
+      else switch (o) {
+        case 0x1: ins = `JCN ${COND_NAMES[x] || x}, ${lab(it.t)}`; break;
+        case 0x2: ins = (x & 1) ? `SRC P${p}` : `FIM P${p}, ${h2(b2)}`; break;
+        case 0x4: ins = it.t === it.a ? 'HLT' : `JUN ${lab(it.t)}`; break;
+        case 0x5: ins = `JMS ${lab(it.t)}`; break;
+        case 0x7: ins = `ISZ R${x}, ${lab(it.t)}`; break;
+        default: ins = disasm(b, b2);
+      }
+      const label = targets.has(it.a) ? ('L' + hex(it.a, 3) + ':') : '';
+      const bytes = it.len === 2 ? `${hex(b, 2)} ${hex(b2, 2)}` : hex(b, 2);
+      out.push(`${label.padEnd(8)}${ins.padEnd(18)}; ${hex(it.a, 3)}: ${bytes}`);
+    }
+    return out.join('\n') + '\n';
+  }
+
+  /* ------------- leitura de imagens binárias (bin, Intel HEX, texto) ------------- */
+  function parseImage(data, name) {
+    const rom = new Uint8Array(4096), used = new Uint8Array(4096), errors = [];
+    const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
+    const ext = ((name || '').match(/\.([a-z0-9]+)$/i) || [, ''])[1].toLowerCase();
+    let isText;
+    if (['bin', 'rom', 'obj', 'img'].includes(ext)) isText = false;
+    else if (['hex', 'ihx', 'ihex', 'txt', 'asm'].includes(ext)) isText = true;
+    else { // sem extensão conhecida: texto se não houver caracteres de controle
+      isText = bytes.length > 0;
+      for (let i = 0; i < bytes.length && isText; i++) { const c = bytes[i]; if (c < 32 && c !== 9 && c !== 10 && c !== 13) isText = false; }
+    }
+    const put = (ad, v, ln) => {
+      if (ad > 4095) { errors.push(`${ln ? 'Linha ' + ln + ': ' : ''}endereço ${h3(ad)} passa do fim da ROM (0xFFF).`); return false; }
+      rom[ad] = v; used[ad] = 1; return true;
+    };
+    let format;
+    if (!isText) {
+      format = 'binário';
+      if (bytes.length > 4096) errors.push(`O arquivo tem ${bytes.length} bytes; a ROM do 4004 tem só 4096.`);
+      for (let i = 0; i < Math.min(4096, bytes.length); i++) put(i, bytes[i]);
+    } else {
+      const text = typeof TextDecoder !== 'undefined' ? new TextDecoder().decode(bytes) : String.fromCharCode.apply(null, bytes);
+      const lines = text.split(/\r?\n/);
+      if (lines.some(l => l.trim().startsWith(':'))) {
+        format = 'Intel HEX';
+        let base = 0;
+        lines.forEach((raw, i) => {
+          const l = raw.trim(), ln = i + 1;
+          if (!l || errors.length > 20) return;
+          if (!/^:([0-9A-Fa-f]{2})+$/.test(l)) { errors.push(`Linha ${ln}: registro Intel HEX inválido.`); return; }
+          const rb = l.slice(1).match(/../g).map(h => parseInt(h, 16));
+          const n = rb[0];
+          if (rb.length !== n + 5) { errors.push(`Linha ${ln}: tamanho do registro não confere.`); return; }
+          if (rb.reduce((s, v) => s + v, 0) & 255) { errors.push(`Linha ${ln}: soma de verificação (checksum) errada.`); return; }
+          const ad = (rb[1] << 8) | rb[2], type = rb[3];
+          if (type === 0) for (let k = 0; k < n; k++) put(base + ad + k, rb[4 + k], ln);
+          else if (type === 2) base = ((rb[4] << 8) | rb[5]) << 4;
+          else if (type === 4) base = ((rb[4] << 8) | rb[5]) << 16;
+        });
+      } else {
+        format = 'texto hexadecimal';
+        let ad = 0;
+        lines.forEach((raw, i) => {
+          const ln = i + 1;
+          let l = raw.replace(/[;#].*$/, '').trim();
+          if (!l) return;
+          const m = /^(?:0x|\$)?([0-9A-Fa-f]{1,3})h?\s*:\s*/.exec(l);
+          if (m) { ad = parseInt(m[1], 16); l = l.slice(m[0].length); }
+          for (let tok of l.split(/[\s,]+/).filter(Boolean)) {
+            tok = tok.replace(/^(0x|\$)/i, '').replace(/h$/i, '');
+            if (!/^([0-9A-Fa-f]{2})+$/.test(tok) && !/^[0-9A-Fa-f]$/.test(tok)) { errors.push(`Linha ${ln}: "${tok}" não é um byte em hexadecimal.`); return; }
+            const pairs = tok.length === 1 ? [tok] : tok.match(/../g);
+            for (const h of pairs) { if (!put(ad, parseInt(h, 16), ln)) return; ad++; }
+          }
+        });
+      }
+    }
+    const count = used.reduce((s, v) => s + v, 0);
+    if (!count && !errors.length) errors.push(`Nenhum byte encontrado em "${name || 'arquivo'}".`);
+    return { rom, used, count, format, errors };
+  }
+
+  return { create, reset, step, assemble, disasm, isTwoByte, stackLevel, snap, ISA, CMRAM, INPUT_CHIPS,
+           hex, h2, h3, bin4, condText, toSource, parseImage };
+})();
+if (typeof module !== 'undefined') module.exports = I4004;
+
+</script>
+<script>
+/* =====================================================================
+   Hardware da calculadora ao redor do 4004
+   - 4003: registrador de deslocamento de 10 bits (entrada serial,
+     saídas paralelas Q0–Q9). Entradas ligadas à porta da ROM 0:
+     bit 0 = DADO, bit 1 = CP (desloca na subida), bit 2 = E (saídas ligadas)
+   - Visor: 9 dígitos de 7 segmentos multiplexados. O dígito k acende
+     quando Qk = 1; os segmentos vêm das portas dos chips 0 e 1 da RAM.
+     Persistência da visão: cada dígito mostra os segmentos que ficaram
+     acesos durante a sua última janela de seleção (de um deslocamento
+     do 4003 ao seguinte); o apagamento entre dígitos não aparece.
+   - Teclado: matriz 5 × 4. Linhas = Q0–Q4; colunas → porta da ROM 1.
+   ===================================================================== */
+const CALCHW = (() => {
+  'use strict';
+  const KEYS = [['⌫', 'AC', '%', '÷'], ['7', '8', '9', '×'], ['4', '5', '6', '−'], ['1', '2', '3', '+'], ['±', '0', ',', '=']];
+  const NDIG = 9;          // dígitos do visor (Q0–Q8); Q9 não tem dígito
+  const SEGNAMES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'dp'];
+
+  function create(S) {
+    const h = { S, q: 0, data: 0, cp: 0, e: 0, out: 0, segs: 0, digits: new Array(NDIG).fill(0), win: new Array(NDIG).fill(0),
+                frames: 0, queue: [], cur: null, lines: 0, lastRead: null };
+    update(h);
+    return h;
+  }
+
+  // onde está a tecla
+  function find(label) {
+    for (let r = 0; r < 5; r++) { const c = KEYS[r].indexOf(label); if (c >= 0) return { r, c }; }
+    return null;
+  }
+
+  // segmentos que estão nos fios agora (portas da RAM, banco 0)
+  const segLines = S => (S.ramPort[0][0] & 15) | ((S.ramPort[0][1] & 15) << 4);
+
+  // aplica o estado: dígitos selecionados acumulam os segmentos; colunas do teclado
+  function update(h) {
+    const S = h.S;
+    h.segs = segLines(S);
+    if (h.e) for (let k = 0; k < NDIG; k++) if ((h.q >> k) & 1) h.win[k] |= h.segs;
+    let lines = 0;
+    const c = h.cur;
+    if (h.e && c && c.down && ((h.q >> c.r) & 1)) lines |= 1 << c.c;
+    h.lines = lines;
+    S.romPort[1] = lines;
+  }
+
+  // máquina de estados das teclas: cada tecla fica apertada por pelo menos
+  // 3 varreduras e solta por 2, para o firmware ver as duas coisas
+  function frameTick(h) {
+    h.frames++;
+    const c = h.cur;
+    if (!c) { if (h.queue.length) { h.cur = Object.assign(h.queue.shift(), { down: true, n: 0 }); } return; }
+    c.n++;
+    if (c.down) { if (c.n >= 3 && !c.held) { c.down = false; c.n = 0; } }
+    else if (c.n >= 2) { h.cur = null; if (h.queue.length) h.cur = Object.assign(h.queue.shift(), { down: true, n: 0 }); }
+  }
+
+  // chamado depois de cada instrução do 4004; devolve uma nota (ou null)
+  function afterStep(h, t) {
+    const m = t.mem;
+    let note = null;
+    if (m && m.k === 'romport' && m.chip === 0) {
+      const v = m.val, cp = (v >> 1) & 1;
+      h.data = v & 1; h.e = (v >> 2) & 1;
+      if (cp && !h.cp) {
+        h.out = (h.q >> 9) & 1;
+        const old = h.q;
+        h.q = ((h.q << 1) | h.data) & 0x3FF;
+        for (let k = 0; k < NDIG; k++) {
+          const was = (old >> k) & 1, now = (h.q >> k) & 1;
+          if (was && !now) h.digits[k] = h.win[k];      // fim da janela: o dígito fica com o que acendeu
+          if (now && !was) h.win[k] = 0;                // começa uma janela nova
+        }
+        note = `4003: subida de CP, desloca. Q9…Q0 = ${qbits(h.q)}${activeText(h)}`;
+        if (h.q & 1 && h.data) frameTick(h);
+      } else note = `4003: DADO = ${h.data}, CP = ${cp}, E = ${h.e}`;
+      h.cp = cp;
+      update(h);
+    } else if (m && m.k === 'ramport' && m.bk === 0 && m.chip < 2) {
+      update(h);
+      note = `Segmentos ${m.chip === 0 ? 'a b c d' : 'e f g dp'} = ${(m.val & 15).toString(2).padStart(4, '0')}` +
+             (h.segs ? ` · acesos: ${SEGNAMES.filter((_, i) => (h.segs >> i) & 1).join(' ')}` : ' · todos apagados');
+    } else if (t.b1 === 0xEA && (h.S.src >> 4) === 1) {
+      const k = h.q.toString(2).length - 1;
+      h.lastRead = { q: h.q, v: t.io ? t.io.v : 0 };
+      note = h.e && h.q && k <= 4 ? `Teclado: linha Q${k} ligada, colunas = ${(h.lines).toString(2).padStart(4, '0')}${h.lines ? ' (tecla ' + KEYS[k][Math.log2(h.lines)] + ')' : ''}`
+                                  : 'Teclado: nenhuma linha do teclado ligada nesta posição';
+    }
+    return note;
+  }
+
+  const qbits = q => q.toString(2).padStart(10, '0');
+  function activeText(h) {
+    if (!h.q) return '';
+    const k = h.q.toString(2).length - 1;
+    const parts = [];
+    if (k < NDIG) parts.push('dígito ' + k);
+    if (k <= 4) parts.push('linha ' + k + ' do teclado');
+    return parts.length ? ` (${parts.join(' e ')})` : ' (Q9: sem dígito)';
+  }
+
+  // aperta uma tecla (fila) · held = continua apertada até release()
+  function press(h, label, held) {
+    const p = find(label); if (!p) return false;
+    h.queue.push({ r: p.r, c: p.c, label, held: !!held });
+    if (!h.cur && h.queue.length) { h.cur = Object.assign(h.queue.shift(), { down: true, n: 0 }); update(h); }
+    return true;
+  }
+  function release(h) { if (h.cur) h.cur.held = false; h.queue.forEach(k => { k.held = false; }); }
+  const idle = h => !h.cur && !h.queue.length;
+
+  // lê o visor como texto: "-12.5" (o ponto é a vírgula decimal)
+  const PAT = { 0x3F: '0', 0x06: '1', 0x5B: '2', 0x4F: '3', 0x66: '4', 0x6D: '5', 0x7D: '6', 0x07: '7', 0x7F: '8', 0x6F: '9',
+                0x00: ' ', 0x40: '-', 0x79: 'E', 0x50: 'r', 0x5C: 'o' };
+  function text(h) {
+    let s = '';
+    for (let k = NDIG - 1; k >= 0; k--) {
+      const v = h.digits[k];
+      s += (PAT[v & 0x7F] !== undefined ? PAT[v & 0x7F] : '?') + (v & 0x80 ? '.' : '');
+    }
+    return s.trim();
+  }
+  const snap = h => ({ q: h.q, data: h.data, cp: h.cp, e: h.e, segs: h.segs, lines: h.lines, digits: h.digits.slice(), win: h.win.slice() });
+
+  return { KEYS, NDIG, SEGNAMES, create, afterStep, press, release, idle, text, snap, find, qbits };
+})();
+if (typeof module !== 'undefined') module.exports = CALCHW;
+
+</script>
+<script>
+const FIRMWARE = "; ======================================================================\n;  CALCULADORA MCS-4 · firmware do Intel 4004\n;  4004 (CPU) + 4001 (ROM) + 4002 (RAM) + 4003 (registrador de 10 bits)\n;  Visor de 9 dígitos de 7 segmentos · teclado de 20 teclas (5 x 4)\n; ----------------------------------------------------------------------\n;  LIGAÇÕES (mapa de E/S)\n;   porta da ROM 0 (saída)   → 4003: bit 0 = DADO, bit 1 = CP (clock),\n;                              bit 2 = E (liga as saídas Q)\n;   4003, saídas Q0 a Q8     → dígitos do visor (Q0 = o da direita)\n;   4003, saídas Q0 a Q4     → linhas do teclado (Q0 = linha de cima)\n;   porta da ROM 1 (entrada) ← colunas do teclado (bit 0 = da esquerda)\n;   porta do chip 0 da RAM   → segmentos a b c d  (bits 0 a 3)\n;   porta do chip 1 da RAM   → segmentos e f g dp (bits 0 a 3)\n;\n;   teclado      coluna:  b0    b1    b2    b3\n;     linha Q0            ⌫     AC    %     ÷\n;     linha Q1            7     8     9     ×\n;     linha Q2            4     5     6     −\n;     linha Q3            1     2     3     +\n;     linha Q4            ±     0     ,     =\n; ----------------------------------------------------------------------\n;  NÚMEROS NA RAM: cada registrador do 4002 guarda um número\n;   caracteres 0 a 15 = algarismos BCD (o caractere 0 é a unidade)\n;   status 0 = sinal (0 = +, 1 = −) · status 1 = casas decimais (d)\n;   valor = algarismos × 10^(−d).  Ex.: 3,25 → algarismos 325 e d = 2\n;   Resultados com no máximo 8 algarismos (o tamanho do visor).\n; ----------------------------------------------------------------------\n;  A PILHA DO 4004 TEM SÓ 3 NÍVEIS. Por isso o programa é em camadas:\n;   nível 0  laço principal e tratamento das teclas (só JUN)\n;   nível 1  rotinas chamadas pelas teclas (RESOLV, MKDISP ...)\n;   nível 2  aritmética: ADDSUB, MULT, DIVIDE\n;   nível 3  folhas, que não chamam ninguém: COPY, SHL1, ADDM, NORM ...\n;  Registradores: nível 0 usa R14 e R15; níveis 1 e 2 usam R10 a R13;\n;  as folhas usam R0 R1 R3 R5 a R9. Parâmetros das folhas:\n;  R2 = registrador de RAM de origem, R4 = registrador de destino.\n; ======================================================================\n\n; ---- registradores numéricos (valor = chip × 4 + registrador) ----\nNX      EQU 0           ; X: o número do visor (digitação e resultado)\nNA      EQU 1           ; A: operando de + ou − pendente\nNB      EQU 2           ; B: operando de × ou ÷ pendente\nNU      EQU 3           ; U: 1º operando (cópia de trabalho)\nNW      EQU 4           ; W: 2º operando (cópia de trabalho)\nNP      EQU 5           ; P: produto ou quociente\nNR      EQU 6           ; R: resto da divisão\nND      EQU 7           ; D: códigos dos 10 dígitos do visor\n; ---- endereços para FIM + SRC (registrador × 16 + caractere) ----\nSX      EQU 0x00        ; X, caractere 0\nSU      EQU 0x30        ; U\nSW      EQU 0x40        ; W\nSD      EQU 0x70        ; D\n; ---- variáveis de estado (registrador 15 = chip 3, registrador 3) ----\nKEYDN   EQU 0xF0        ; 1 = havia tecla apertada na varredura anterior\nVNOVO   EQU 0xF1        ; 1 = o próximo algarismo começa um número novo\nVOPJ    EQU 0xF2        ; 1 = a última tecla foi um operador\nVVIRG   EQU 0xF3        ; 1 = a vírgula já foi digitada\nVOP1    EQU 0xF4        ; + ou − pendente (0 = nenhum, 1 = +, 2 = −)\nVOP2    EQU 0xF5        ; × ou ÷ pendente (0 = nenhum, 1 = ×, 2 = ÷)\nVERRO   EQU 0xF6        ; 1 = o visor mostra \"Erro\"\n; ---- portas ----\nP4003   EQU 0x00        ; SRC da porta da ROM 0 (entradas do 4003)\nPTECL   EQU 0x10        ; SRC da porta da ROM 1 (colunas do teclado)\nPSEG1   EQU 0x00        ; SRC da porta do chip 0 da RAM (a b c d)\nPSEG2   EQU 0x40        ; SRC da porta do chip 1 da RAM (e f g dp)\nSEGHI   EQU 0x0E        ; a tabela de segmentos fica em 0x0E0\n\n; ======================================================================\n;  PÁGINA 0 (ROM 0): partida e laço principal\n; ======================================================================\n        ORG 0x000\nINICIO: LDM 0\n        DCL                 ; banco 0 da RAM\n        LDM 0\n        XCH R4\nLIMPA:  JMS CLRN            ; zera o registrador R4 da RAM\n        INC R4\n        LD R4\n        JCN AN, LIMPA       ; repete para os 16 registradores\n        FIM P1, VNOVO\n        SRC P1\n        LDM 1\n        WRM                 ; o primeiro algarismo começa um número\n        JMS MKDISP          ; visor: 0\n\n; ---- uma varredura: acende os 10 dígitos e lê as 5 linhas do teclado ----\nVARRE:  LDM 0\n        XCH R11             ; R11 = 1 se alguma tecla foi encontrada\n        LDM 0\n        XCH R12             ; R12 = posição k (0 a 9) = saída Qk do 4003\n        LDM 6\n        XCH R13             ; contador: de 6 a 15 = 10 posições\nPOSIC:  FIM P0, PSEG1       ; 1) apaga os segmentos antes de trocar de dígito\n        SRC P0\n        LDM 0\n        WMP\n        FIM P0, PSEG2\n        SRC P0\n        WMP\n        FIM P0, P4003       ; 2) avança o 4003 uma posição\n        SRC P0\n        LD R12\n        JCN AN, DADO0\n        LDM 5               ; 0101: E = 1, CP = 0, DADO = 1 (só na posição 0)\n        JUN PULSO\nDADO0:  LDM 4               ; 0100: E = 1, CP = 0, DADO = 0\nPULSO:  WRR\n        IAC\n        IAC                 ; CP = 1: na subida do clock o 4003 desloca\n        WRR\n        DAC\n        DAC                 ; CP = 0\n        WRR\n        LDM ND              ; 3) acende o dígito k\n        XCH R2\n        LD R12\n        XCH R3\n        SRC P1              ; RAM: registrador D, caractere k\n        RDM\n        XCH R1              ; R1 = código (0-9, apagado, -, E, r, o)\n        RD0                 ; status 0 de D = posição da vírgula\n        CLC\n        SUB R12\n        JCN AN, SEMDP\n        LDM SEGHI+1         ; vírgula neste dígito: segunda metade da tabela\n        JUN TABELA\nSEMDP:  LDM SEGHI\nTABELA: XCH R0\n        FIN P0              ; P0 ← tabela: R0 = e f g dp, R1 = a b c d\n        FIM P1, PSEG1\n        SRC P1\n        LD R1\n        WMP                 ; segmentos a b c d\n        FIM P1, PSEG2\n        SRC P1\n        LD R0\n        WMP                 ; segmentos e f g dp\n        FIM P1, PTECL       ; 4) lê o teclado: a linha Qk está ligada\n        SRC P1\n        RDR                 ; colunas apertadas nesta linha\n        JCN AZ, PROX\n        KBP                 ; 0001→1, 0010→2, 0100→3, 1000→4, outras→15\n        XCH R15             ; R15 = coluna + 1\n        LD R15\n        IAC\n        JCN AZ, PROX        ; 15: duas teclas na mesma linha, ignora\n        LD R12\n        XCH R14             ; R14 = linha\n        LDM 1\n        XCH R11             ; achou uma tecla\nPROX:   INC R12\n        ISZ R13, POSIC\n        FIM P1, KEYDN       ; fim da varredura\n        SRC P1\n        LD R11\n        JCN AZ, SOLTA\n        RDM\n        JCN AN, VARRE       ; a tecla continua apertada: já foi tratada\n        LDM 1\n        WRM                 ; acabou de ser apertada: trata uma vez só\n        JUN TECLA\nSOLTA:  LDM 0\n        WRM                 ; nenhuma tecla apertada\n        JUN VARRE\n\n; ---- tabela de segmentos: byte = (e f g dp) × 16 + (a b c d) ----\n        ORG 0x0E0\nSEGTAB: DB 0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07  ; 0 1 2 3 4 5 6 7\n        DB 0x7F, 0x6F, 0x00, 0x40, 0x79, 0x50, 0x5C, 0x00  ; 8 9 _ - E r o _\n        DB 0xBF, 0x86, 0xDB, 0xCF, 0xE6, 0xED, 0xFD, 0x87  ; os mesmos com\n        DB 0xFF, 0xEF, 0x80, 0xC0, 0xF9, 0xD0, 0xDC, 0x80  ; o ponto decimal\n\n; ======================================================================\n;  PÁGINA 1 (ROM 1): teclas de digitação\n; ======================================================================\n; tabela de saltos: a linha r começa em 0x1r0, cada coluna ocupa 2 bytes\n        ORG 0x100\n        JUN T_APAGA         ; Q0: ⌫\n        JUN T_AC            ;     AC\n        JUN T_PORC          ;     %\n        JUN T_DIV           ;     ÷\n        ORG 0x110\n        JUN T_7             ; Q1: 7\n        JUN T_8             ;     8\n        JUN T_9             ;     9\n        JUN T_MUL           ;     ×\n        ORG 0x120\n        JUN T_4             ; Q2: 4\n        JUN T_5             ;     5\n        JUN T_6             ;     6\n        JUN T_SUB           ;     −\n        ORG 0x130\n        JUN T_1             ; Q3: 1\n        JUN T_2             ;     2\n        JUN T_3             ;     3\n        JUN T_ADD           ;     +\n        ORG 0x140\n        JUN T_NEG           ; Q4: ±\n        JUN T_0             ;     0\n        JUN T_VIRG          ;     ,\n        JUN T_IGUAL         ;     =\n\n; ---- R14 = linha, R15 = coluna + 1 da tecla que acabou de ser apertada ----\nTECLA:  FIM P1, VERRO\n        SRC P1\n        RDM\n        JCN AZ, TEC1\n        JMS ZERATUDO        ; depois de \"Erro\" qualquer tecla recomeça\nTEC1:   LD R15\n        DAC                 ; coluna (0 a 3)\n        CLC\n        RAL                 ; coluna × 2\n        XCH R1\n        LD R14\n        XCH R0              ; P0 = linha × 16 + coluna × 2\n        JIN P0              ; salta para a tabela acima\n\nT_0:    LDM 0\n        JUN DIGITO\nT_1:    LDM 1\n        JUN DIGITO\nT_2:    LDM 2\n        JUN DIGITO\nT_3:    LDM 3\n        JUN DIGITO\nT_4:    LDM 4\n        JUN DIGITO\nT_5:    LDM 5\n        JUN DIGITO\nT_6:    LDM 6\n        JUN DIGITO\nT_7:    LDM 7\n        JUN DIGITO\nT_8:    LDM 8\n        JUN DIGITO\nT_9:    LDM 9\nDIGITO: XCH R15             ; R15 = algarismo\n        FIM P1, VOPJ\n        SRC P1\n        LDM 0\n        WRM\n        JMS SENOVO          ; começa um número novo, se for o caso\n        FIM P1, SX+7\n        SRC P1\n        RDM\n        JCN AN, DIGFIM      ; já tem 8 algarismos: ignora\n        LDM 7\n        XCH R13\n        RD1                 ; casas decimais\n        CLC\n        SUB R13\n        JCN C1, DIGFIM      ; já tem 7 casas decimais: ignora\n        FIM P1, VVIRG\n        SRC P1\n        RDM\n        JCN AZ, DIG2\n        FIM P1, SX\n        SRC P1\n        RD1\n        IAC\n        WR1                 ; depois da vírgula: mais uma casa decimal\nDIG2:   LDM NX\n        XCH R4\n        JMS SHL1            ; X = X × 10\n        FIM P1, SX\n        SRC P1\n        LD R15\n        WRM                 ; unidade = algarismo digitado\nDIGFIM: JMS MKDISP\n        JUN VARRE\n\nT_VIRG: FIM P1, VOPJ\n        SRC P1\n        LDM 0\n        WRM\n        JMS SENOVO\n        FIM P1, VVIRG\n        SRC P1\n        LDM 1\n        WRM                 ; vírgula digitada\n        JMS MKDISP\n        JUN VARRE\n\nT_APAGA: FIM P1, VNOVO\n        SRC P1\n        RDM\n        JCN AN, APFIM       ; o visor mostra um resultado: nada a apagar\n        FIM P1, SX\n        SRC P1\n        RD1\n        JCN AZ, AP2\n        DAC\n        WR1                 ; uma casa decimal a menos\n        JUN AP3\nAP2:    FIM P1, VVIRG\n        SRC P1\n        RDM\n        JCN AZ, AP3\n        LDM 0\n        WRM                 ; apaga só a vírgula\n        JUN APFIM\nAP3:    LDM NX\n        XCH R4\n        JMS SHR1            ; X = X ÷ 10: some o último algarismo\nAPFIM:  JMS MKDISP\n        JUN VARRE\n\nT_NEG:  FIM P1, VOPJ\n        SRC P1\n        RDM\n        JCN AZ, NEG2\n        LDM 0\n        WRM                 ; logo depois de um operador: começa \"−0\"\n        JMS SENOVO\nNEG2:   FIM P1, SX\n        SRC P1\n        RD0\n        JCN AN, NEG3\n        LDM 1\n        WR0                 ; sinal = −\n        JUN NEGF\nNEG3:   LDM 0\n        WR0                 ; sinal = +\nNEGF:   JMS MKDISP\n        JUN VARRE\n\nT_AC:   JMS ZERATUDO\n        JMS MKDISP\n        JUN VARRE\n\n; ======================================================================\n;  PÁGINA 2 (ROM 2): operadores, igual e porcentagem\n;  Precedência como numa calculadora moderna: × e ÷ antes de + e −.\n;  A e VOP1 guardam a soma pendente; B e VOP2 a multiplicação pendente.\n; ======================================================================\n        ORG 0x200\nT_ADD:  LDM 1\n        JUN OPSOMA\nT_SUB:  LDM 2\nOPSOMA: XCH R14             ; R14 = operação (1 = +, 2 = −)\n        JMS TROCAOP         ; dois operadores seguidos: vale o último\n        JMS RESOLV2         ; termina o × ou ÷ pendente\n        JMS RESOLV1         ; termina o + ou − pendente\n        LDM NA\n        XCH R4\n        LDM NX\n        XCH R2\n        JMS COPY            ; A = X\n        FIM P1, VOP1\n        SRC P1\n        LD R14\n        WRM                 ; + ou − fica pendente\n        JUN OPFIM\n\nT_MUL:  LDM 1\n        JUN OPMULT\nT_DIV:  LDM 2\nOPMULT: XCH R14             ; R14 = operação (1 = ×, 2 = ÷)\n        JMS TROCAOP\n        JMS RESOLV2         ; só o × ou ÷ anterior (precedência)\n        LDM NB\n        XCH R4\n        LDM NX\n        XCH R2\n        JMS COPY            ; B = X\n        FIM P1, VOP2\n        SRC P1\n        LD R14\n        WRM                 ; × ou ÷ fica pendente\nOPFIM:  FIM P1, VNOVO\n        SRC P1\n        LDM 1\n        WRM                 ; o próximo algarismo começa um número novo\n        FIM P1, VOPJ\n        SRC P1\n        LDM 1\n        WRM                 ; a última tecla foi um operador\n        FIM P1, VVIRG\n        SRC P1\n        LDM 0\n        WRM\n        JMS MKDISP\n        JUN VARRE\n\nT_IGUAL: JMS RESOLV2\n        JMS RESOLV1\n        LDM NX\n        XCH R4\n        JMS NORM            ; ex.: \"1,50 =\" vira 1,5\nIGFIM:  FIM P1, VNOVO\n        SRC P1\n        LDM 1\n        WRM\n        FIM P1, VOPJ\n        SRC P1\n        LDM 0\n        WRM\n        FIM P1, VVIRG\n        SRC P1\n        WRM\n        JMS MKDISP\n        JUN VARRE\n\nT_PORC: FIM P1, VOP2        ; \"A + X %\" calcula X% de A; senão, X ÷ 100\n        SRC P1\n        RDM\n        JCN AN, PC2\n        FIM P1, VOP1\n        SRC P1\n        RDM\n        JCN AZ, PC2\n        LDM NU\n        XCH R4\n        LDM NA\n        XCH R2\n        JMS COPY            ; U = A\n        LDM NW\n        XCH R4\n        LDM NX\n        XCH R2\n        JMS COPY            ; W = X\n        JMS MULT            ; X = A × X\nPC2:    FIM P1, SX\n        SRC P1\n        RD1\n        IAC\n        IAC\n        WR1                 ; ÷ 100 = duas casas decimais a mais\n        LDM NX\n        XCH R4\n        JMS NORM\n        JUN IGFIM\n\n; ---- nível 1: X = B (× ou ÷) X, se houver multiplicação pendente ----\nRESOLV2: FIM P1, VOP2\n        SRC P1\n        RDM\n        JCN AZ, RV2FIM\n        LDM NU\n        XCH R4\n        LDM NB\n        XCH R2\n        JMS COPY            ; U = B\n        LDM NW\n        XCH R4\n        LDM NX\n        XCH R2\n        JMS COPY            ; W = X\n        FIM P1, VOP2\n        SRC P1\n        RDM\n        XCH R10             ; R10 = operação\n        LDM 0\n        WRM                 ; deixa de estar pendente\n        LD R10\n        RAR                 ; bit 0 → CY: 1 = ×, 0 = ÷\n        JCN C0, RV2DIV\n        JMS MULT\n        BBL 0\nRV2DIV: JMS DIVIDE\nRV2FIM: BBL 0\n\n; ---- nível 1: X = A (+ ou −) X, se houver soma pendente ----\nRESOLV1: FIM P1, VOP1\n        SRC P1\n        RDM\n        JCN AZ, RV1FIM\n        LDM NU\n        XCH R4\n        LDM NA\n        XCH R2\n        JMS COPY            ; U = A\n        LDM NW\n        XCH R4\n        LDM NX\n        XCH R2\n        JMS COPY            ; W = X\n        FIM P1, VOP1\n        SRC P1\n        RDM\n        XCH R10\n        LDM 0\n        WRM\n        LD R10\n        RAR\n        JCN C1, RV1SOM\n        FIM P1, SW          ; subtração: U − W = U + (−W)\n        SRC P1\n        RD0\n        JCN AN, RV1A\n        LDM 1\n        WR0\n        JUN RV1SOM\nRV1A:   LDM 0\n        WR0\nRV1SOM: JMS ADDSUB\nRV1FIM: BBL 0\n\n; ---- nível 1: operador logo depois de outro cancela o anterior ----\nTROCAOP: FIM P1, VOPJ\n        SRC P1\n        RDM\n        JCN AZ, TRFIM\n        FIM P1, VOP2\n        SRC P1\n        RDM\n        JCN AZ, TR1\n        LDM 0\n        WRM                 ; cancela o × ou ÷\n        BBL 0\nTR1:    FIM P1, VOP1\n        SRC P1\n        LDM 0\n        WRM                 ; cancela o + ou −\nTRFIM:  BBL 0\n\n; ======================================================================\n;  PÁGINA 3 (ROM 3): AC, número novo e montagem do visor (nível 1)\n; ======================================================================\n        ORG 0x300\n; ---- nível 1: AC (zera números e estado, menos KEYDN) ----\nZERATUDO: LDM NX\n        XCH R4\n        JMS CLRN\n        LDM NA\n        XCH R4\n        JMS CLRN\n        LDM NB\n        XCH R4\n        JMS CLRN\n        FIM P1, VNOVO\n        SRC P1\n        LDM 1\n        WRM\n        LDM 0\n        FIM P1, VOPJ\n        SRC P1\n        WRM\n        FIM P1, VVIRG\n        SRC P1\n        WRM\n        FIM P1, VOP1\n        SRC P1\n        WRM\n        FIM P1, VOP2\n        SRC P1\n        WRM\n        FIM P1, VERRO\n        SRC P1\n        WRM\n        BBL 0\n\n; ---- nível 1: se o visor mostra um resultado, começa X = 0 ----\nSENOVO: FIM P1, VNOVO\n        SRC P1\n        RDM\n        JCN AZ, SNFIM\n        LDM 0\n        WRM                 ; agora estamos digitando\n        FIM P1, VVIRG\n        SRC P1\n        WRM                 ; sem vírgula\n        LDM NX\n        XCH R4\n        JMS CLRN            ; X = 0\nSNFIM:  BBL 0\n\n; ---- nível 1: monta o visor ----\n; Converte X nos códigos D[0..9]: apaga zeros à esquerda, põe a\n; vírgula e o sinal \"−\" logo antes do primeiro algarismo.\nMKDISP: FIM P1, VERRO\n        SRC P1\n        RDM\n        JCN AZ, MD1\n        FIM P1, SD          ; \"Erro\" = o r r E nas posições 0 1 2 3\n        SRC P1\n        LDM 14\n        WRM\n        INC R3\n        SRC P1\n        LDM 13\n        WRM\n        INC R3\n        SRC P1\n        WRM\n        INC R3\n        SRC P1\n        LDM 12\n        WRM\n        LDM 10\n        XCH R13             ; posições 4 a 9 apagadas\nMDE1:   INC R3\n        SRC P1\n        LDM 10\n        WRM\n        ISZ R13, MDE1\n        LDM 15\n        WR0                 ; sem vírgula\n        BBL 0\nMD1:    FIM P1, SX\n        SRC P1\n        RD1\n        XCH R10             ; R10 = casas decimais\n        RD0\n        XCH R11             ; R11 = sinal\n        LD R10\n        JCN AN, MD3         ; d > 0: vírgula na posição d\n        FIM P1, VNOVO\n        SRC P1\n        RDM\n        JCN AN, MD2         ; resultado inteiro: sem vírgula\n        FIM P1, VVIRG\n        SRC P1\n        RDM\n        JCN AN, MD3         ; digitou \"5,\" : vírgula na posição 0\nMD2:    LDM 15\n        JUN MD4\nMD3:    LD R10\nMD4:    FIM P1, SD\n        SRC P1\n        WR0                 ; status 0 de D = posição da vírgula\n        LDM 1\n        XCH R12             ; R12 = 1 enquanto só houver zeros à esquerda\n        LDM 9\n        XCH R13             ; k = 9 (dígito da esquerda)\n        LDM 6\n        XCH R9              ; 10 posições\nMD5:    LDM NX\n        XCH R2\n        LD R13\n        XCH R3\n        SRC P1\n        RDM\n        XCH R8              ; R8 = X[k] (o código é o próprio algarismo)\n        LD R12\n        JCN AZ, MD8\n        LD R8\n        JCN AN, MD6         ; primeiro algarismo diferente de zero\n        LD R10\n        CLC\n        SUB R13             ; d − k: CY = 1 se k ≤ d\n        JCN C1, MD6         ; este zero aparece (ex.: o 0 de 0,5)\n        LDM 10\n        XCH R8              ; zero à esquerda: apagado\n        JUN MD8\nMD6:    LDM 0\n        XCH R12             ; acabaram os zeros à esquerda\n        LD R11\n        JCN AZ, MD8\n        LDM ND              ; negativo: \"−\" na posição k + 1\n        XCH R2\n        LD R13\n        IAC\n        XCH R3\n        SRC P1\n        LDM 11\n        WRM\nMD8:    LDM ND\n        XCH R2\n        LD R13\n        XCH R3\n        SRC P1\n        LD R8\n        WRM                 ; D[k] = código\n        LD R13\n        DAC\n        XCH R13\n        ISZ R9, MD5\n        BBL 0\n\n; ======================================================================\n;  PÁGINA 4 (ROM 4): folhas (nível 3). Usam R0 R1 R3 R5 R6 R7.\n;  R2 = registrador de origem, R4 = registrador de destino.\n; ======================================================================\n        ORG 0x400\n; ---- zera o registrador R4: 16 algarismos e os 4 status ----\nCLRN:   LDM 0\n        XCH R5\n        LDM 0\n        XCH R7\nCLR1:   SRC P2\n        LDM 0\n        WRM\n        INC R5\n        ISZ R7, CLR1\n        WR0\n        WR1\n        WR2\n        WR3\n        BBL 0\n\n; ---- copia o número R2 → R4 (algarismos, sinal e casas decimais) ----\nCOPY:   LDM 0\n        XCH R3\n        LDM 0\n        XCH R5\n        LDM 0\n        XCH R7\nCPY1:   SRC P1\n        RDM\n        SRC P2\n        WRM\n        INC R3\n        INC R5\n        ISZ R7, CPY1\n        SRC P1\n        RD0\n        SRC P2\n        WR0\n        SRC P1\n        RD1\n        SRC P2\n        WR1\n        BBL 0\n\n; ---- R4 = R4 × 10 (desloca para a esquerda). R6 = algarismo que saiu ----\nSHL1:   LD R4\n        XCH R0              ; P0 aponta para o mesmo registrador\n        LDM 15\n        XCH R5\n        SRC P2\n        RDM\n        XCH R6\n        LDM 14\n        XCH R1\n        LDM 1\n        XCH R7              ; 15 vezes\nSL1:    SRC P0\n        RDM                 ; algarismo i − 1 ...\n        SRC P2\n        WRM                 ; ... vai para a posição i\n        LD R1\n        DAC\n        XCH R1\n        LD R5\n        DAC\n        XCH R5\n        ISZ R7, SL1\n        SRC P2\n        LDM 0\n        WRM                 ; unidade = 0\n        BBL 0\n\n; ---- R4 = R4 ÷ 10 (desloca para a direita). R6 = algarismo que saiu ----\nSHR1:   LD R4\n        XCH R0\n        LDM 0\n        XCH R5\n        SRC P2\n        RDM\n        XCH R6\n        LDM 1\n        XCH R1\n        LDM 1\n        XCH R7\nSR1:    SRC P0\n        RDM\n        SRC P2\n        WRM\n        INC R1\n        INC R5\n        ISZ R7, SR1\n        SRC P2\n        LDM 0\n        WRM                 ; algarismo 15 = 0\n        BBL 0\n\n; ---- soma decimal: R4 = R4 + R2. ADDMN: ACC = 16 − nº de algarismos ----\nADDM:   LDM 0\nADDMN:  XCH R7\n        LDM 0\n        XCH R3\n        LDM 0\n        XCH R5\n        CLC\nAD1:    SRC P1\n        RDM\n        SRC P2\n        ADM                 ; ACC = R2[i] + R4[i] + vai-um\n        DAA                 ; ajuste decimal (passou de 9: soma 6)\n        WRM\n        INC R3\n        INC R5\n        ISZ R7, AD1\n        BBL 0\n\n; ---- subtração decimal: R4 = R4 − R2. Depois: CY = 1 se não faltou ----\nSUBM:   LDM 0\nSUBMN:  XCH R7\n        LDM 0\n        XCH R3\n        LDM 0\n        XCH R5\n        STC\nSB1:    TCS                 ; ACC = 9 ou 10 (empresta-um em complemento)\n        SRC P1\n        SBM                 ; complemento de 10 do algarismo de R2\n        CLC\n        SRC P2\n        ADM\n        DAA\n        WRM\n        INC R3\n        INC R5\n        ISZ R7, SB1\n        BBL 0\n\n; ---- testa se R4 é zero: devolve ACC = 1 (zero) ou 0 ----\nTSTZ:   LDM 0\n        XCH R5\n        LDM 0\n        XCH R7\nTZ1:    SRC P2\n        RDM\n        JCN AN, TZNAO\n        INC R5\n        ISZ R7, TZ1\n        BBL 1\nTZNAO:  BBL 0\n\n; ======================================================================\n;  PÁGINA 5 (ROM 5): NORM (folha, nível 3) e ADDSUB (nível 2)\n;  NORM normaliza o número R4:\n;   1) descarta algarismos da direita até caber em 8 algarismos com no\n;      máximo 7 casas decimais (se a parte inteira não cabe: Erro);\n;   2) arredonda pelo último algarismo descartado (≥ 5 sobe);\n;   3) tira zeros inúteis depois da vírgula; zero fica sem sinal.\n; ======================================================================\n        ORG 0x500\nNORM:   LDM 0\n        XCH R9              ; R9 = último algarismo descartado\nNM1:    LDM 8\n        XCH R5\n        LDM 8\n        XCH R7\nNM2:    SRC P2              ; algum algarismo nas posições 8 a 15?\n        RDM\n        JCN AN, NMDESC\n        INC R5\n        ISZ R7, NM2\n        LDM 0\n        XCH R5\n        SRC P2\n        RD1\n        RAL                 ; bit 3 de d → CY: d ≥ 8?\n        JCN C0, NMARR\nNMDESC: LDM 0\n        XCH R5\n        SRC P2\n        RD1\n        JCN AZ, NMEST       ; não há casa decimal para descartar: estouro\n        DAC\n        WR1                 ; d = d − 1\n        LDM 0\n        XCH R8              ; R8 = 0: voltar para NM1 guardando o algarismo\n        JUN NMDIR\nNMARR:  LDM 5               ; arredonda\n        XCH R8\n        LD R9\n        CLC\n        SUB R8\n        JCN C0, NMZER       ; descartado \u003c 5: fica como está\n        LDM 0\n        XCH R9\n        LDM 0\n        XCH R5\n        LDM 0\n        XCH R7\n        STC                 ; soma 1 na unidade\nNM3:    LDM 0\n        SRC P2\n        ADM\n        DAA\n        WRM\n        INC R5\n        ISZ R7, NM3\n        JUN NM1             ; o vai-um pode ter criado um 9º algarismo\nNMZER:  LDM 0               ; tira zeros à direita: enquanto d > 0 e unidade = 0\n        XCH R5\n        SRC P2\n        RD1\n        JCN AZ, NMSIN\n        RDM\n        JCN AN, NMSIN\n        RD1\n        DAC\n        WR1\n        LDM 1\n        XCH R8              ; R8 = 1: voltar para NMZER\n        JUN NMDIR\nNMSIN:  LDM 0               ; zero: sinal + e nenhuma casa decimal\n        XCH R5\n        LDM 0\n        XCH R7\nNM4:    SRC P2\n        RDM\n        JCN AN, NMFIM\n        INC R5\n        ISZ R7, NM4\n        SRC P2\n        LDM 0\n        WR0\n        WR1\nNMFIM:  BBL 0\nNMEST:  FIM P0, VERRO\n        SRC P0\n        LDM 1\n        WRM                 ; mais de 8 algarismos inteiros: \"Erro\"\n        BBL 0\nNMDIR:  LD R4               ; desloca R4 para a direita (÷ 10)\n        XCH R0\n        LDM 0\n        XCH R5\n        SRC P2\n        RDM\n        XCH R6              ; R6 = algarismo descartado\n        LDM 1\n        XCH R1\n        LDM 1\n        XCH R7\nNM5:    SRC P0\n        RDM\n        SRC P2\n        WRM\n        INC R1\n        INC R5\n        ISZ R7, NM5\n        SRC P2\n        LDM 0\n        WRM\n        LD R8\n        JCN AN, NMZER\n        LD R6\n        XCH R9\n        JUN NM1\n\n; ---- nível 2: X = U + W, com sinais ----\nADDSUB: FIM P5, SU          ; 1) iguala as casas decimais\n        SRC P5\n        RD1\n        XCH R12             ; R12 = casas de U\n        FIM P5, SW\n        SRC P5\n        RD1\n        XCH R13             ; R13 = casas de W\n        LD R12\n        CLC\n        SUB R13\n        JCN AZ, AS3         ; iguais\n        JCN C1, AS2         ; U tem mais: desloca W\n        LDM NU\n        XCH R4\n        JMS SHL1            ; U = U × 10 ...\n        FIM P5, SU\n        SRC P5\n        RD1\n        IAC\n        WR1                 ; ... com uma casa decimal a mais\n        JUN ADDSUB\nAS2:    LDM NW\n        XCH R4\n        JMS SHL1\n        FIM P5, SW\n        SRC P5\n        RD1\n        IAC\n        WR1\n        JUN ADDSUB\nAS3:    FIM P5, SU          ; 2) sinais\n        SRC P5\n        RD0\n        XCH R12\n        FIM P5, SW\n        SRC P5\n        RD0\n        XCH R13\n        LDM NX\n        XCH R4\n        LDM NU\n        XCH R2\n        JMS COPY            ; X = U\n        LDM NW\n        XCH R2\n        LD R12\n        CLC\n        SUB R13\n        JCN AN, AS4\n        JMS ADDM            ; sinais iguais: X = U + W\n        JUN AS5\nAS4:    JMS SUBM            ; sinais diferentes: X = U − W\n        JCN C1, AS5         ; |U| ≥ |W|: fica o sinal de U\n        JMS COPY            ; senão X = W − U, com o sinal de W\n        LDM NU\n        XCH R2\n        JMS SUBM\nAS5:    LDM NX\n        XCH R4\n        JMS NORM\n        BBL 0\n\n; ======================================================================\n;  PÁGINA 6 (ROM 6): multiplicação e divisão (nível 2)\n; ======================================================================\n        ORG 0x600\n; ---- X = U × W: soma U tantas vezes quanto cada algarismo de W ----\nMULT:   LDM NP\n        XCH R4\n        JMS CLRN            ; P = 0\n        LDM 15\n        XCH R12             ; algarismo de W, do mais significativo\n        LDM 0\n        XCH R13             ; 16 algarismos\nML1:    LDM NP\n        XCH R4\n        JMS SHL1            ; P = P × 10\n        LDM NW\n        XCH R10\n        LD R12\n        XCH R11\n        SRC P5\n        RDM                 ; ACC = W[i]\n        JCN AZ, ML3\n        CMA\n        IAC\n        XCH R10             ; contador = 16 − algarismo\n        LDM NU\n        XCH R2\nML2:    JMS ADDM            ; P = P + U\n        ISZ R10, ML2\nML3:    LD R12\n        DAC\n        XCH R12\n        ISZ R13, ML1\n        LDM NX\n        XCH R4\n        LDM NP\n        XCH R2\n        JMS COPY            ; X = P\n        FIM P5, SU\n        SRC P5\n        RD0\n        XCH R12\n        RD1\n        XCH R13\n        FIM P5, SW\n        SRC P5\n        RD0\n        CLC\n        ADD R12             ; sinal de U + sinal de W\n        RAR\n        TCC                 ; bit 0 = \"ou exclusivo\" dos sinais\n        XCH R12\n        RD1\n        CLC\n        ADD R13             ; casas decimais = dU + dW\n        XCH R13\n        FIM P5, SX\n        SRC P5\n        LD R12\n        WR0\n        LD R13\n        WR1\n        JMS NORM\n        BBL 0\n\n; ---- X = U ÷ W por divisão longa, como no papel: o resto R recebe um\n; algarismo de U por vez (depois m zeros) e o quociente Q ganha um\n; algarismo a cada passo. Q fica com 8 casas decimais e NORM arredonda.\nDIVIDE: LDM NW\n        XCH R4\n        JMS TSTZ\n        JCN AZ, DV1\n        FIM P5, VERRO       ; divisão por zero: \"Erro\"\n        SRC P5\n        LDM 1\n        WRM\n        BBL 0\nDV1:    LDM NP\n        XCH R4\n        JMS CLRN            ; Q = 0\n        LDM NR\n        XCH R4\n        JMS CLRN            ; R = 0\n        FIM P5, SU          ; m = 8 + dW − dU zeros depois de U\n        SRC P5\n        RD1\n        XCH R12\n        FIM P5, SW\n        SRC P5\n        RD1\n        XCH R13\n        LDM 8\n        CLC\n        ADD R13\n        CLC\n        SUB R12\n        XCH R13             ; R13 = m\n        LDM 0\n        XCH R12             ; fase 1: os 16 algarismos de U\n        LDM 0\n        XCH R11             ; R11 = fase (0 ou 1)\nDVP:    LDM NU\n        XCH R4\n        JMS SHL1            ; o próximo algarismo de U sai pela esquerda\n        LD R6\n        XCH R10\n        LDM NR\n        XCH R4\n        JMS SHL1            ; R = R × 10 ...\n        LDM 0\n        XCH R5\n        SRC P2\n        LD R10\n        WRM                 ; ... + algarismo\n        LDM 0\n        XCH R10             ; R10 = algarismo do quociente\n        LDM NW\n        XCH R2\nDVS:    LDM 6\n        JMS SUBMN           ; R = R − W (10 algarismos bastam)\n        JCN C0, DVV         ; ficou negativo: passou da conta\n        INC R10\n        JUN DVS\nDVV:    LDM 6\n        JMS ADDMN           ; desfaz a última subtração\n        LDM NP\n        XCH R4\n        JMS SHL1            ; Q = Q × 10 ...\n        LD R6\n        JCN AN, DVEST       ; não coube em 16 algarismos: estouro\n        LDM 0\n        XCH R5\n        SRC P2\n        LD R10\n        WRM                 ; ... + algarismo\n        ISZ R12, DVP\n        LD R11\n        JCN AN, DVFIM\n        LDM 1\n        XCH R11             ; fase 2: m zeros\n        LD R13\n        CMA\n        IAC\n        XCH R12             ; contador = 16 − m\n        JUN DVP\nDVFIM:  LDM NX\n        XCH R4\n        LDM NP\n        XCH R2\n        JMS COPY            ; X = Q\n        FIM P5, SU\n        SRC P5\n        RD0\n        XCH R12\n        FIM P5, SW\n        SRC P5\n        RD0\n        CLC\n        ADD R12\n        RAR\n        TCC                 ; sinal = \"ou exclusivo\" dos sinais\n        FIM P5, SX\n        SRC P5\n        WR0\n        LDM 8\n        WR1                 ; Q tem 8 casas decimais\n        JMS NORM\n        BBL 0\nDVEST:  FIM P5, VERRO\n        SRC P5\n        LDM 1\n        WRM\n        BBL 0\n";
+</script>
+<script>
+/* Interface da calculadora MCS-4: liga o núcleo (I4004) e o hardware (CALCHW)
+   ao diagrama, ao visor, ao teclado, à listagem e às memórias */
+(() => {
+  'use strict';
+  const C = I4004, HW = CALCHW;
+  const $ = id => document.getElementById(id);
+  const NS = 'http://www.w3.org/2000/svg';
+  const STATES = ['A1', 'A2', 'A3', 'M1', 'M2', 'X1', 'X2', 'X3'];
+  const CPS = 740000 / 8;             // ciclos de máquina por segundo no 4004 real (10,8 µs cada)
+  const h1 = v => C.hex(v, 1), h2 = C.h2, h3 = C.h3, bin4 = C.bin4;
+  const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  const REGNAMES = ['X', 'A', 'B', 'U', 'W', 'P', 'R', 'D', '', '', '', '', '', '', '', 'V'];
+  const JUMPS = ['INICIO', 'VARRE', 'SEGTAB', 'TECLA', 'DIGITO', 'T_VIRG', 'T_APAGA', 'T_NEG', 'T_AC', 'OPSOMA', 'OPMULT', 'T_IGUAL', 'T_PORC',
+                 'RESOLV2', 'RESOLV1', 'TROCAOP', 'ZERATUDO', 'SENOVO', 'MKDISP', 'CLRN', 'COPY', 'SHL1', 'SHR1', 'ADDM', 'SUBM', 'TSTZ',
+                 'NORM', 'ADDSUB', 'MULT', 'DIVIDE'];
+
+  // ------------------------------ estado ------------------------------
+  const S = C.create();
+  let hw = HW.create(S);
+  let asm = null, loaded = false, dirty = false;
+  let trace = null, ph = -1, hwPre = null;   // instrução em andamento, fase atual, hardware antes dela
+  let running = false, rafId = 0, lastT = 0, accum = 0, skipBp = false;
+  const bps = new Set();
+  let hist = [], lastIR = null, lastTmp = 0, logBuf = [];
+  let fileName = null;
+  let codeLabels = [];                      // [endereço, nome] dos rótulos de código
+  let resp = null;                          // medição do tempo de resposta da tecla
+  const pressedUi = new Set();              // teclas seguradas com o mouse/dedo
+
+  // ------------------------- construção do SVG -------------------------
+  const svgEl = (tag, attrs, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  function buildSvg() {
+    const st = $('states');
+    STATES.forEach((n, i) => {
+      svgEl('rect', { class: 'stc', id: 'st-' + n, x: 702 + i * 33, y: 68, width: 29, height: 34, rx: 3 }, st);
+      svgEl('text', { class: 'stt', x: 702 + i * 33 + 14.5, y: 89 }, st).textContent = n;
+    });
+    const rg = $('regs');
+    for (let k = 0; k < 8; k++) {
+      const row = k >> 1, col = k & 1, x0 = 238 + col * 160, y = 220 + row * 36;
+      svgEl('text', { class: 'sub', x: x0, y: y + 19 }, rg).textContent = 'P' + k;
+      for (let j = 0; j < 2; j++) {
+        const n = 2 * k + j, x = x0 + 28 + j * 62;
+        svgEl('rect', { class: 'cell', id: 'r' + n, x, y, width: 56, height: 30, rx: 4 }, rg);
+        svgEl('text', { class: 'lab', x: x + 5, y: y + 12 }, rg).textContent = 'R' + n;
+        svgEl('text', { class: 'val', id: 'v-r' + n, x: x + 38, y: y + 22, 'text-anchor': 'middle' }, rg).textContent = '0';
+      }
+    }
+    const sk = $('stack');
+    ['PC', 'Nível 1', 'Nível 2', 'Nível 3'].forEach((n, i) => {
+      const id = i ? 'stk-' + i : 'stk-pc', y = 220 + i * 36;
+      svgEl('rect', { class: 'cell', id, x: 584, y, width: 184, height: 30, rx: 4 }, sk);
+      svgEl('text', { class: i ? 'sub' : 'ttl', x: 594, y: y + 19 }, sk).textContent = n;
+      svgEl('text', { class: 'val', id: 'v-' + id, x: 758, y: y + 20, 'text-anchor': 'end' }, sk).textContent = '0x000';
+    });
+    const q = $('srq');
+    for (let k = 9; k >= 0; k--) {
+      const x = 600 + (9 - k) * 37;
+      svgEl('rect', { class: 'lamp', id: 'q' + k, x, y: 528, width: 26, height: 18, rx: 3 }, q);
+      svgEl('text', { class: 'sub', x: x + 13, y: 560, 'text-anchor': 'middle' }, q).textContent = 'Q' + k;
+    }
+  }
+
+  // ------------------------------ calculadora ------------------------------
+  const SEGP = {
+    a: '7,2 23,2 26,5 23,8 7,8 4,5', b: '26,7 29,10 29,22 26,25 23,22 23,10',
+    c: '26,27 29,30 29,42 26,45 23,42 23,30', d: '7,44 23,44 26,47 23,50 7,50 4,47',
+    e: '4,27 7,30 7,42 4,45 1,42 1,30', f: '4,7 7,10 7,22 4,25 1,22 1,10', g: '7,23 23,23 26,26 23,29 7,29 4,26'
+  };
+  const digEls = [];
+  function buildCalc() {
+    const lcd = $('lcd');
+    const q9 = document.createElement('span'); q9.className = 'q9'; q9.textContent = 'Q9 —'; lcd.appendChild(q9);
+    for (let k = HW.NDIG - 1; k >= 0; k--) {
+      const d = document.createElement('div'); d.className = 'dg';
+      const s = svgEl('svg', { viewBox: '0 0 32 52', 'aria-hidden': 'true' });
+      const segs = {};
+      for (const n in SEGP) segs[n] = svgEl('polygon', { class: 's', points: SEGP[n] }, s);
+      segs.dp = svgEl('circle', { class: 'dp', cx: 31, cy: 48, r: 2.4 }, s);
+      d.appendChild(s);
+      const qm = document.createElement('span'); qm.className = 'qmark'; d.appendChild(qm);
+      const ql = document.createElement('span'); ql.className = 'qlab'; ql.textContent = 'Q' + k; d.appendChild(ql);
+      lcd.appendChild(d);
+      digEls[k] = { el: d, segs, last: -1 };
+    }
+    const keys = $('keys');
+    const cls = l => ['⌫', 'AC', '%'].includes(l) ? 'fn' : ['÷', '×', '−', '+', '='].includes(l) ? 'op' : 'num';
+    HW.KEYS.forEach((row, r) => row.forEach((l, c) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'k ' + cls(l) + (l === '±' || l === 'AC' ? ' sm' : ''); b.dataset.k = l;
+      b.setAttribute('aria-label', { '⌫': 'apagar', 'AC': 'limpar tudo', '%': 'porcentagem', '÷': 'dividir', '×': 'multiplicar', '−': 'subtrair', '+': 'somar', '=': 'igual', '±': 'trocar sinal', ',': 'vírgula' }[l] || l);
+      b.innerHTML = (l === '⌫' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M8.5 5H20a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H8.5L3 12z"/><path d="M11.5 9.5l5 5M16.5 9.5l-5 5" stroke-linecap="round"/></svg>'
+                     : l === '±' ? '<span style="font-size:20px">+/−</span>' : esc(l)) + `<span class="wl">Q${r}·b${c}</span>`;
+      b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture && b.setPointerCapture(e.pointerId); pressedUi.add(l); pressKey(l, true); });
+      const up = () => { if (pressedUi.delete(l)) { HW.release(hw); render(); } };
+      b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
+      b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); pressKey(l, false); } });
+      keys.appendChild(b);
+    }));
+    $('wires').addEventListener('change', e => $('calc').classList.toggle('wires', e.target.checked));
+  }
+  function pressKey(label, held) {
+    HW.press(hw, label, held);
+    const p = HW.find(label);
+    addLog('k', `Tecla ${esc(label)} apertada: linha Q${p.r}, coluna b${p.c}`);
+    if (!running) addLog('w', 'A CPU está parada: o firmware só vê a tecla quando você executar ou avançar as fases (a varredura precisa passar pela linha Q' + p.r + ').');
+    render();
+  }
+  function renderCalc(v, fast) {
+    for (let k = 0; k < HW.NDIG; k++) {
+      const d = digEls[k], val = v.digits[k];
+      if (d.last !== val) {
+        d.last = val;
+        HW.SEGNAMES.forEach((n, i) => d.segs[n].classList.toggle('on', !!((val >> i) & 1)));
+      }
+      d.el.classList.toggle('act', !fast && !!(v.e && (v.q >> k) & 1));
+    }
+    $('lcd').setAttribute('aria-label', 'visor: ' + HW.text(hw));
+    const cur = hw.cur;
+    document.querySelectorAll('#keys .k').forEach(b => b.classList.toggle('down', pressedUi.has(b.dataset.k) || !!(cur && cur.down && cur.label === b.dataset.k)));
+  }
+
+  // ------------------------------ RAM / ROM ------------------------------
+  const ramCells = [];
+  function buildRam() {
+    let html = '<table><thead><tr><th></th>';
+    for (let i = 0; i < 16; i++) html += `<th>${h1(i)}</th>`;
+    html += '<th>S0</th><th>S1</th><th>S2</th><th>S3</th></tr></thead><tbody>';
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
+      html += `<tr${r === 0 && c ? ' class="chipsep"' : ''}><td class="rl"><b>${REGNAMES[c * 4 + r]}</b> c${c} r${r}</td>`;
+      for (let i = 0; i < 20; i++) html += `<td id="m-${c}-${r}-${i}"${i >= 16 ? ' class="stv"' : ''}>0</td>`;
+      html += '</tr>';
+    }
+    $('ramtbl').innerHTML = html + '</tbody></table>';
+    for (let c = 0; c < 4; c++) { ramCells[c] = []; for (let r = 0; r < 4; r++) { ramCells[c][r] = []; for (let i = 0; i < 20; i++) ramCells[c][r][i] = $(`m-${c}-${r}-${i}`); } }
+  }
+  const romCells = [];
+  let romPage = 0, romUsed = new Uint8Array(4096);
+  function buildRom() {
+    const ps = $('pagesel');
+    for (let p = 0; p < 16; p++) ps.add(new Option(`${p} · ${h1(p)}00–${h1(p)}FF`, p));
+    ps.addEventListener('change', () => { romPage = +ps.value; render(); });
+    let html = '<table><thead><tr><th></th>';
+    for (let i = 0; i < 16; i++) html += `<th>${h1(i)}</th>`;
+    html += '</tr></thead><tbody>';
+    for (let r = 0; r < 16; r++) {
+      html += `<tr><td class="rl" id="rr-${r}">x${h1(r)}0</td>`;
+      for (let i = 0; i < 16; i++) html += `<td id="o-${r * 16 + i}">00</td>`;
+      html += '</tr>';
+    }
+    $('romtbl').innerHTML = html + '</tbody></table>';
+    for (let k = 0; k < 256; k++) romCells[k] = $('o-' + k);
+  }
+
+  // ------------------------------ editor ------------------------------
+  const code = $('code'), gutter = $('gutter');
+  function renderGutter() {
+    const n = code.value.split('\n').length;
+    if (gutter.childElementCount !== n) {
+      gutter.innerHTML = '';
+      for (let i = 1; i <= n; i++) { const d = document.createElement('div'); d.textContent = i; gutter.appendChild(d); }
+    }
+    const errLines = new Set(asm && !dirty ? asm.errors.map(e => e.ln) : []);
+    [...gutter.children].forEach((d, i) => d.classList.toggle('err', errLines.has(i + 1)));
+    gutter.scrollTop = code.scrollTop;
+  }
+  function selectLine(ln) {
+    showTab('edit');
+    const lines = code.value.split('\n');
+    let pos = 0; for (let i = 0; i < ln - 1; i++) pos += lines[i].length + 1;
+    code.focus(); code.setSelectionRange(pos, pos + (lines[ln - 1] || '').length);
+    code.scrollTop = Math.max(0, (ln - 6) * 19);
+  }
+  function showTab(t) {
+    $('tab-list').setAttribute('aria-selected', t === 'list'); $('tab-edit').setAttribute('aria-selected', t === 'edit');
+    $('pane-list').hidden = t !== 'list'; $('pane-edit').hidden = t !== 'edit';
+    if (t === 'edit') renderGutter(); else { lastListCur = null; renderListing(true); }
+  }
+
+  // ------------------------------ listagem ------------------------------
+  function lineOfAddr(a) { return asm && loaded ? asm.addrLine[a] : undefined; }
+  function routineOf(pc) {
+    let best = null;
+    for (const [a, n] of codeLabels) { if (a <= pc) best = n; else break; }
+    return best;
+  }
+  function buildListing() {
+    const box = $('listing');
+    codeLabels = [];
+    if (!asm || !asm.ok) { box.innerHTML = ''; return; }
+    const t = document.createElement('table');
+    const labLine = {};
+    for (const e of asm.listing) {
+      const m = /^([A-Za-z_]\w*):/.exec(e.src);
+      if (m && e.addr !== null) { codeLabels.push([e.addr, m[1].toUpperCase()]); labLine[m[1].toUpperCase()] = e.ln; }
+      if (!e.src.trim()) continue;
+      const tr = document.createElement('tr');
+      tr.id = 'L' + e.ln;
+      const isInstr = asm.addrLine[e.addr] === e.ln && e.bytes.length;
+      tr.className = e.bytes.length ? 'code' : 'cmt';
+      if (isInstr) tr.dataset.addr = e.addr;
+      tr.innerHTML = `<td class="bpc"></td><td class="ad">${e.bytes.length ? C.hex(e.addr, 3) : ''}</td><td class="by">${e.bytes.slice(0, 4).map(b => C.hex(b, 2)).join(' ')}${e.bytes.length > 4 ? '…' : ''}</td><td class="sr">${esc(e.src)}</td>`;
+      t.appendChild(tr);
+    }
+    codeLabels.sort((x, y) => x[0] - y[0]);
+    t.addEventListener('click', ev => { const tr = ev.target.closest('tr[data-addr]'); if (tr) toggleBp(+tr.dataset.addr); });
+    box.innerHTML = ''; box.appendChild(t);
+    const js = $('jumpsel');
+    js.innerHTML = '<option value="">rotina…</option>';
+    JUMPS.filter(n => labLine[n]).forEach(n => js.add(new Option(`${n} · ${h3(asm.sym[n])}`, labLine[n])));
+  }
+  function toggleBp(a) { if (bps.has(a)) bps.delete(a); else bps.add(a); addLog('a', `${bps.has(a) ? 'Ponto de parada em' : 'Ponto de parada removido de'} ${h3(a)}${routineOf(a) ? ' (' + routineOf(a) + ')' : ''}`); render(); }
+  let lastListCur = null;
+  function scrollRow(row, force) {
+    const box = $('listing');
+    const top = row.offsetTop, hgt = box.clientHeight;
+    if (force || top < box.scrollTop + 18 || top > box.scrollTop + hgt - 36) box.scrollTop = Math.max(0, top - hgt / 3);
+  }
+  function renderListing(force) {
+    const box = $('listing');
+    if ($('pane-list').hidden) return;
+    box.querySelectorAll('tr.cur, tr.next').forEach(r => r.classList.remove('cur', 'next'));
+    box.querySelectorAll('tr[data-addr]').forEach(r => r.classList.toggle('bp', bps.has(+r.dataset.addr)));
+    if (!loaded) return;
+    const ln = lineOfAddr(trace ? trace.addr : S.pc);
+    const row = ln && $('L' + ln);
+    if (row) {
+      row.classList.add('cur');
+      const follow = $('follow').checked && (!running || $('speed').value[0] === 'p' || $('speed').value[0] === 'i');
+      if ((follow && ln !== lastListCur) || force) { scrollRow(row, false); lastListCur = ln; }
+    }
+    if (trace && ph === trace.phases.length - 1) { const n = lineOfAddr(S.pc); if (n && n !== ln && $('L' + n)) $('L' + n).classList.add('next'); }
+  }
+
+  // ------------------------------ registro ------------------------------
+  function addLog(cls, html) { logBuf.push(`<div class="${cls}">${html}</div>`); }
+  function flushLog() {
+    if (!logBuf.length) return;
+    const el = $('log');
+    if (logBuf.length > 300) logBuf = logBuf.slice(-300);
+    el.insertAdjacentHTML('beforeend', logBuf.join(''));
+    logBuf = [];
+    while (el.childElementCount > 300) el.firstChild.remove();
+    el.scrollTop = el.scrollHeight;
+  }
+  function logInstr(t) {
+    addLog('', `<span class="a">${C.hex(t.addr, 3)}</span> <span class="i">${esc(t.text)}</span> ${esc(t.desc)}${t.hwNote ? ' <b>→ ' + esc(t.hwNote) + '</b>' : ''}`);
+    if (t.warn) addLog('w', '⚠ ' + esc(t.warn));
+  }
+
+  // ------------------------------ tempo de resposta ------------------------------
+  function watch(t) {
+    if (!asm) return;
+    if (t.addr === asm.sym.TECLA) {
+      const r = S.R[14], c = S.R[15] - 1;
+      const lab = HW.KEYS[r] && HW.KEYS[r][c];
+      resp = { c0: S.cycles - 1, lab };
+      if (!running || !['real', 'x10', 'max'].includes($('speed').value))
+        addLog('a', `Firmware achou a tecla na varredura: linha R14 = ${r}, coluna R15 − 1 = ${c} (${esc(lab || '?')}) → salta pela tabela em ${h3(0x100 + r * 16 + c * 2)}`);
+    } else if (t.addr === asm.sym.VARRE && resp) {
+      const n = S.cycles - resp.c0, ms = n * 10.8 / 1000;
+      $('resp').innerHTML = `Tecla <b>${esc(resp.lab || '?')}</b>: o 4004 levou <b>${n.toLocaleString('pt-BR')}</b> ciclos = <b>${ms.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} ms</b> no chip real, da detecção até voltar à varredura.`;
+      addLog('a', `Tecla ${esc(resp.lab || '?')} tratada em ${n.toLocaleString('pt-BR')} ciclos (${ms.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} ms a 740 kHz)`);
+      resp = null;
+    }
+  }
+
+  // ------------------------------ execução ------------------------------
+  function hardReset(silent) {
+    C.reset(S);
+    hw = HW.create(S);
+    trace = null; ph = -1; hwPre = null; hist = []; lastIR = null; lastTmp = 0; skipBp = false; resp = null;
+    if (!silent) addLog('a', '— Calculadora reiniciada: CPU, RAM e 4003 zerados (PC = 0x000) —');
+  }
+  function notLoaded() { $('bmsg').textContent = 'O firmware tem erros e não foi gravado na ROM. Corrija as linhas marcadas e clique em Montar.'; return false; }
+  function doStep(withTrace) {
+    if (withTrace) hwPre = HW.snap(hw);
+    const t = C.step(S, withTrace);
+    const note = HW.afterStep(hw, t);
+    if (note) {
+      t.hwNote = note;
+      if (withTrace) { const x2 = t.phases.filter(p => p.st === 'X2').pop(); if (x2) x2.msg += ' → ' + note; }
+    }
+    watch(t);
+    return t;
+  }
+  function stepPhase() {
+    if (!loaded) return notLoaded();
+    if (!trace || ph >= trace.phases.length - 1) {
+      if (running && bps.has(S.pc) && !skipBp) { pause(`● Ponto de parada em ${h3(S.pc)}${routineOf(S.pc) ? ' (' + routineOf(S.pc) + ')' : ''}. Use Fase/Instrução ou Executar para continuar.`); return false; }
+      skipBp = false;
+      trace = doStep(true); ph = 0;
+    } else ph++;
+    const p = trace.phases[ph];
+    hist.push({ st: p.st, cyc: p.cyc, bus: p.bus, sync: p.sync, cmrom: p.cmrom, cmram: p.cmram.some(Boolean),
+                first: p.st === 'A1' && p.cyc === 1 ? trace.text : null });
+    if (hist.length > 200) hist = hist.slice(-120);
+    if (ph === trace.phases.length - 1) logInstr(trace);
+    return true;
+  }
+  function stepInstr() {
+    if (!loaded) return notLoaded();
+    if (trace && ph < trace.phases.length - 1) { while (ph < trace.phases.length - 1) stepPhase(); return true; }
+    if (!stepPhase()) return false;
+    while (ph < trace.phases.length - 1) stepPhase();
+    return true;
+  }
+  // roda sem animação até gastar 'cycles' ciclos ou 'ms' de tempo de verdade
+  function turbo(cycles, ms) {
+    const t0 = performance.now(), end = S.cycles + cycles;
+    if (trace && ph < trace.phases.length - 1) stepInstr();
+    trace = null; ph = -1;
+    while (running && S.cycles < end) {
+      for (let k = 0; k < 256 && S.cycles < end; k++) {
+        if (bps.has(S.pc) && !skipBp) { pause(`● Ponto de parada em ${h3(S.pc)}${routineOf(S.pc) ? ' (' + routineOf(S.pc) + ')' : ''}.`); return; }
+        skipBp = false;
+        const t = doStep(false);
+        if (t.warn) addLog('w', `⚠ ${C.hex(t.addr, 3)} ${esc(t.warn)}`);
+        if (t.halt) { logInstr(t); pause('■ O programa parou (a instrução salta para si mesma).'); return; }
+      }
+      if (performance.now() - t0 > ms) break;
+    }
+  }
+  function frame(t) {
+    if (!running) return;
+    const dt = Math.min(0.1, (t - lastT) / 1000); lastT = t;
+    const sp = $('speed').value;
+    if (sp === 'real' || sp === 'x10') {
+      accum += dt * CPS * (sp === 'x10' ? 10 : 1);
+      const n = Math.floor(accum); accum -= n;
+      turbo(n, 30);
+    } else if (sp === 'max') turbo(1e9, 14);
+    else {
+      const rate = +sp.slice(1);
+      accum += dt * rate;
+      let n = Math.floor(accum); accum -= n;
+      while (n-- > 0 && running) { if (!(sp[0] === 'p' ? stepPhase() : stepInstr())) break; }
+    }
+    render();
+    if (running) rafId = requestAnimationFrame(frame);
+  }
+  function run() {
+    if (running) { pause(); render(); return; }
+    if (!loaded) { notLoaded(); return; }
+    running = true; skipBp = true; accum = 0; lastT = performance.now();
+    $('b-run').textContent = '❚❚ Pausar';
+    rafId = requestAnimationFrame(frame);
+    render();
+  }
+  function pause(msg) {
+    running = false; cancelAnimationFrame(rafId);
+    $('b-run').textContent = '▶ Executar';
+    if (msg) addLog('w', esc(msg));
+  }
+
+  // ------------------------------ montagem ------------------------------
+  function doAssemble(quiet) {
+    pause();
+    asm = C.assemble(code.value);
+    dirty = false; $('dirty').hidden = true;
+    const st = $('asmstat'), er = $('errs');
+    if (asm.ok) {
+      S.rom = asm.rom; loaded = true;
+      romUsed = new Uint8Array(4096);
+      for (const e of asm.listing) e.bytes.forEach((_, k) => { romUsed[e.addr + k] = 1; });
+      hardReset(true);
+      st.innerHTML = `<span class="pill ok">na ROM</span><span>${asm.size} bytes · ${Object.keys(asm.addrLine).length} instruções · ${Math.ceil(asm.maxAddr / 256)} chips 4001</span>`;
+      er.hidden = true; er.innerHTML = '';
+      if (!quiet) addLog('a', `— Firmware montado e gravado na ROM: ${asm.size} bytes. A calculadora foi reiniciada —`);
+    } else {
+      loaded = false;
+      st.innerHTML = `<span class="pill err">${asm.errors.length} erro${asm.errors.length > 1 ? 's' : ''}</span><span>o firmware não foi gravado</span>`;
+      er.hidden = false;
+      er.innerHTML = asm.errors.map(e => `<div data-ln="${e.ln}">Linha ${e.ln}: ${esc(e.msg)}</div>`).join('');
+      addLog('e', `Erro de montagem: ${asm.errors.length} problema(s). Veja a lista na aba Editar fonte.`);
+      showTab('edit');
+    }
+    for (const a of [...bps]) if (!asm.addrLine[a]) bps.delete(a);
+    buildListing(); renderGutter();
+    if (asm.ok) run();               // firmware novo na ROM: a calculadora liga
+    render();
+  }
+
+  // ------------------------------ arquivos ------------------------------
+  function showFname() { $('fname').textContent = fileName || ''; $('fname').title = fileName || ''; }
+  const baseName = () => fileName ? fileName.replace(/(\.asm)?\.[^.]+$/i, '') : 'firmware-calculadora-4004';
+  async function copyFallback(text) {
+    try { await navigator.clipboard.writeText(text); addLog('w', 'Não foi possível salvar um arquivo aqui. O código foi copiado: cole num editor de texto e salve como .asm.'); }
+    catch (e) { showTab('edit'); code.focus(); code.select(); addLog('w', 'Não foi possível salvar um arquivo aqui. O código está selecionado no editor: copie (Ctrl+C).'); }
+  }
+  async function saveAsm() {
+    const text = code.value;
+    if (window.claude && typeof window.claude.use === 'function') {
+      let dl = null;
+      try { dl = await window.claude.use('downloads'); } catch (e) { dl = null; }
+      if (dl) {
+        const fname = baseName() + '.asm.txt';
+        try { await dl.save({ filename: fname, data: text }); addLog('a', `Firmware salvo como ${esc(fname)}`); }
+        catch (e) { if (e && e.code === 'declined') addLog('a', 'Salvamento cancelado.'); else await copyFallback(text); }
+      } else await copyFallback(text);
+      render(); return;
+    }
+    try {
+      const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = baseName() + '.asm';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      addLog('a', `Firmware salvo como ${esc(baseName())}.asm (pasta de downloads)`);
+    } catch (e) { await copyFallback(text); }
+    render();
+  }
+  async function openAsmFile(f) {
+    let text;
+    try { text = await f.text(); } catch (e) { addLog('e', `Não consegui ler ${esc(f.name)}.`); render(); return; }
+    fileName = f.name; showFname();
+    code.value = text.replace(/\r\n?/g, '\n');
+    addLog('a', `— Arquivo aberto: ${esc(f.name)} —`);
+    doAssemble();
+  }
+
+  // ------------------------------ diagrama de tempo ------------------------------
+  function cssv(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  function drawTiming() {
+    const cv = $('tim'), dpr = window.devicePixelRatio || 1;
+    const W = cv.clientWidth, H = cv.clientHeight;
+    if (!W) return;
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    const g = cv.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, W, H);
+    const col = { ink: cssv('--ink'), mut: cssv('--muted'), hi: cssv('--hi'), lo: cssv('--lo'), z: cssv('--z'), line: cssv('--line'), act: cssv('--act-bg') };
+    const mono = getComputedStyle(document.body).getPropertyValue('--f-mono') || 'monospace';
+    const rows = ['φ1', 'φ2', 'SYNC', 'CM-ROM', 'CM-RAM', 'D0', 'D1', 'D2', 'D3'];
+    const LW = 56, TOP = 32, RH = (H - TOP - 4) / rows.length, CW = 34;
+    const n = Math.max(1, Math.floor((W - LW - 4) / CW));
+    const data = hist.slice(-n);
+    g.font = `10px ${mono}`; g.textBaseline = 'middle';
+    rows.forEach((r, i) => {
+      const y = TOP + i * RH;
+      g.fillStyle = col.mut; g.fillText(r, 4, y + RH / 2);
+      g.strokeStyle = col.line; g.lineWidth = 1; g.beginPath(); g.moveTo(LW, y + RH); g.lineTo(W, y + RH); g.stroke();
+    });
+    if (!data.length) {
+      g.fillStyle = col.mut; g.font = `12px ${mono}`;
+      g.fillText('Pause e avance algumas fases (botão Fase) para ver os sinais aqui.', LW + 10, TOP + RH * 4);
+      return;
+    }
+    data.forEach((p, k) => {
+      const x = LW + k * CW;
+      if (k === data.length - 1 && trace && ph >= 0) { g.fillStyle = col.act; g.fillRect(x, TOP - 14, CW, H - TOP + 14); }
+      if (p.st === 'A1') { g.strokeStyle = p.first ? col.mut : col.line; g.setLineDash(p.first ? [] : [2, 3]); g.beginPath(); g.moveTo(x + 0.5, 2); g.lineTo(x + 0.5, H); g.stroke(); g.setLineDash([]); }
+      g.fillStyle = col.ink; g.font = `600 10px ${mono}`; g.textAlign = 'center';
+      g.fillText(p.st, x + CW / 2, TOP - 7);
+      g.textAlign = 'left';
+      if (p.first) { g.fillStyle = col.hi; g.font = `600 10px ${mono}`; g.fillText(p.first.length > 16 ? p.first.slice(0, 15) + '…' : p.first, x + 3, 9); }
+    });
+    const level = (y, v) => v === 'z' ? y + RH / 2 : (v ? y + 4 : y + RH - 4);
+    const drawRow = (i, vals) => {
+      const y = TOP + i * RH;
+      let prev = null;
+      vals.forEach((segs, k) => {
+        segs.forEach(([a, b, v]) => {
+          const x0 = LW + k * CW + a * CW, x1 = LW + k * CW + b * CW, yy = level(y, v);
+          if (prev !== null && prev.y !== yy) { g.strokeStyle = col.mut; g.lineWidth = 1; g.setLineDash([]); g.beginPath(); g.moveTo(x0, prev.y); g.lineTo(x0, yy); g.stroke(); }
+          g.strokeStyle = v === 'z' ? col.z : (v ? col.hi : col.lo);
+          g.lineWidth = v === 1 ? 2.2 : 1.6; g.setLineDash(v === 'z' ? [4, 3] : []);
+          g.beginPath(); g.moveTo(x0, yy); g.lineTo(x1, yy); g.stroke();
+          prev = { y: yy };
+        });
+      });
+      g.setLineDash([]);
+    };
+    drawRow(0, data.map(() => [[0, 0.08, 0], [0.08, 0.42, 1], [0.42, 1, 0]]));
+    drawRow(1, data.map(() => [[0, 0.55, 0], [0.55, 0.9, 1], [0.9, 1, 0]]));
+    drawRow(2, data.map(p => [[0, 1, p.sync ? 1 : 0]]));
+    drawRow(3, data.map(p => [[0, 1, p.cmrom ? 1 : 0]]));
+    drawRow(4, data.map(p => [[0, 1, p.cmram ? 1 : 0]]));
+    for (let b = 0; b < 4; b++) drawRow(5 + b, data.map(p => [[0, 1, p.bus === null ? 'z' : ((p.bus >> b) & 1)]]));
+    g.font = `9px ${mono}`; g.textAlign = 'center'; g.fillStyle = col.mut;
+    data.forEach((p, k) => { if (p.bus !== null) g.fillText(h1(p.bus), LW + k * CW + CW / 2, TOP + 9 * RH); });
+    g.textAlign = 'left';
+  }
+
+  // ------------------------------ renderização ------------------------------
+  const units = [...document.querySelectorAll('#diag [data-u]')];
+  const setText = (id, t) => { const e = $(id); if (e && e.textContent !== String(t)) e.textContent = t; };
+  const setCls = (id, c, on) => { const e = $(id); if (e) e.classList.toggle(c, !!on); };
+  const wire = (id, state) => { const e = $(id); if (!e) return; e.classList.toggle('hi', state === 1); e.classList.toggle('z', state === 'z'); };
+
+  function render() {
+    const p = trace && ph >= 0 ? trace.phases[ph] : null;
+    const pre = !!(p && p.view === 'pre');
+    const v = pre ? trace.pre : S;
+    const hv = pre && hwPre ? hwPre : hw;
+    const ov = pre && trace.mem ? trace.mem : null;
+    const showWr = trace && trace.mem && !pre;
+    const pc = p ? p.pc : S.pc;
+    const ncyc = trace ? ((trace.two || trace.fin) ? 2 : 1) : 1;
+    const fast = running && ['real', 'x10', 'max'].includes($('speed').value);
+
+    // estado da CPU
+    const cs = $('cpust');
+    cs.textContent = running ? (fast ? 'CPU rodando' : 'CPU em câmera lenta') : 'CPU pausada';
+    cs.className = 'cpustate ' + (running ? 'on' : 'off');
+
+    // banner
+    setText('stname', p ? p.st : (fast ? '▶' : '—'));
+    setText('stcyc', p ? `ciclo ${p.cyc} de ${ncyc}` : (running ? 'rodando' : 'pronto'));
+    if (p) {
+      setText('bmsg', p.msg);
+      const parts = [`Instrução em <b>${h3(trace.addr)}</b>${routineOf(trace.addr) ? ' (' + esc(routineOf(trace.addr)) + ')' : ''}: <b>${esc(trace.text)}</b> (byte${trace.two ? 's' : ''} ${C.hex(trace.b1, 2)}${trace.two ? ' ' + C.hex(trace.b2, 2) : ''})`];
+      if (!pre && !p.msg.includes(trace.desc)) parts.push(esc(trace.desc));
+      $('bsub').innerHTML = parts.join(' · ');
+    } else if (loaded) {
+      const sp = $('speed').value;
+      setText('bmsg', fast ? `Executando ${sp === 'real' ? 'em tempo real: 740 kHz, cerca de 92 mil ciclos de máquina por segundo' : sp === 'x10' ? '10 vezes mais rápido que o 4004 real' : 'o mais rápido possível'}. Use a calculadora; pause para acompanhar fase a fase.`
+                          : 'CPU pausada. Clique em Fase para ver a próxima instrução sendo buscada e executada, ou em Executar para voltar a rodar.');
+      const rt = routineOf(S.pc);
+      $('bsub').innerHTML = `PC em <b>${h3(S.pc)}</b>${rt ? ' · rotina <b>' + esc(rt) + '</b>' : ''} · próxima instrução: <b>${esc(C.disasm(S.rom[S.pc], S.rom[(S.pc + 1) & 0xFFF]).replace(/,\s*0x..$/, m => C.isTwoByte(S.rom[S.pc]) ? m : ''))}</b>`;
+    }
+
+    // ACC, CY, TEMP, ULA
+    for (let b = 0; b < 4; b++) setCls('acc-b' + b, 'on', (v.acc >> b) & 1);
+    setText('v-acc', h1(v.acc));
+    setText('v-cy', v.cy);
+    if (p && p.tmp !== null && p.tmp !== undefined) lastTmp = p.tmp;
+    setText('v-tmp', h1(lastTmp));
+    setText('v-alu', p && p.alu ? p.alu : '—');
+    if (p && p.ir !== undefined) lastIR = p.ir;
+    setText('v-opr', lastIR ? bin4(lastIR.opr) : '—');
+    setText('v-opa', lastIR && lastIR.opa !== null ? bin4(lastIR.opa) : '—');
+    const decoded = p && (p.cyc > 1 || ['M2', 'X1', 'X2', 'X3'].includes(p.st));
+    setText('v-dec', decoded ? trace.text.split(',')[0] : (p ? '…' : '—'));
+    const si = p ? STATES.indexOf(p.st) : -1;
+    STATES.forEach((n, i) => { setCls('st-' + n, 'on', i === si); setCls('st-' + n, 'past', si >= 0 && i < si); });
+    setText('v-cyc', p ? `ciclo de máquina ${p.cyc} de ${ncyc}` : 'ciclo de máquina —');
+    setText('v-sync', p ? (p.sync ? 'SYNC: ATIVO (início do próximo ciclo)' : 'SYNC: inativo') : 'SYNC: —');
+    const cells = new Set(p ? p.cells : []);
+    for (let r = 0; r < 16; r++) {
+      setText('v-r' + r, h1(v.R[r]));
+      setCls('r' + r, 'on', cells.has('r' + r));
+      setCls('r' + r, 'chg', trace && !pre && trace.pre && trace.pre.R[r] !== S.R[r]);
+    }
+    setText('v-stk-pc', h3(pc)); setCls('stk-pc', 'on', cells.has('stk-pc'));
+    for (let k = 1; k <= 3; k++) {
+      setText('v-stk-' + k, h3(C.stackLevel(v, k)));
+      setCls('stk-' + k, 'on', cells.has('stk-' + k));
+      setCls('stk-' + k, 'chg', k <= v.depth);
+    }
+    setText('v-src', h2(v.src)); setText('v-bank', v.bank);
+    setText('v-srcd', `chip ${v.src >> 6} · reg ${(v.src >> 4) & 3} · car ${v.src & 15}`);
+    setText('v-instrs', S.instrs.toLocaleString('pt-BR')); setText('v-cycles', S.cycles.toLocaleString('pt-BR'));
+    const us = S.cycles * 10.8;
+    setText('v-time', us < 1000 ? `${us.toFixed(1)} µs` : us < 1e6 ? `${(us / 1000).toFixed(1)} ms` : `${(us / 1e6).toFixed(2)} s`);
+    setText('v-test', S.test);
+
+    // blocos ativos e fios
+    const act = new Set(p ? p.units : []);
+    const io = p && p.st === 'X2' && trace && (trace.b1 >> 4) === 0xE ? trace : null;
+    const ioRom = io && io.b1 === 0xE2 && (io.pre.src >> 4) === 0;
+    const ioSeg = io && io.b1 === 0xE1 && (io.pre.src >> 6) < 2 && io.pre.bank === 0;
+    const ioKbd = io && io.b1 === 0xEA && (io.pre.src >> 4) === 1;
+    if (ioRom) act.add('sr');
+    units.forEach(u => u.classList.toggle('on', act.has(u.dataset.u)));
+    for (let b = 0; b < 4; b++) wire('xb' + b, p && p.bus !== null ? ((p.bus >> b) & 1) : 'z');
+    const ival = p && p.ibus ? (p.bus !== null ? p.bus : v.acc) : null;
+    for (let b = 0; b < 4; b++) wire('ib' + b, ival !== null ? ((ival >> b) & 1) : 0);
+    ['tmp', 'alu', 'dec', 'idx', 'stk', 'iob'].forEach(u => wire('st-' + u, p && p.ibus && act.has(u) ? 1 : 0));
+    wire('st-acc', p && act.has('acc') && act.has('alu') ? 1 : 0);
+    wire('w-sync', p && p.sync ? 1 : 0);
+    wire('w-cmrom', p && p.cmrom ? 1 : 0);
+    const cmr = p ? p.cmram.map((x, i) => x ? i : -1).filter(i => i >= 0) : [];
+    wire('w-cmram', cmr.length ? 1 : 0);
+    setText('v-cmram', cmr.length ? `CM-RAM${cmr.join('+')}` : 'CM-RAM');
+    wire('w-test', S.test ? 1 : 0);
+    wire('w-phi1', p || running ? 1 : 0); wire('w-phi2', p || running ? 1 : 0);
+    wire('tap-cpu', p && p.bus !== null ? 1 : 0);
+    wire('tap-rom', p && p.bus !== null && p.peers.includes('rom') ? 1 : 0);
+    wire('tap-ram', p && p.bus !== null && p.peers.includes('ram') ? 1 : 0);
+    setText('v-xbus', p && p.bus !== null ? `D3–D0 = ${bin4(p.bus)} (${h1(p.bus)}) · ${p.dir}` : 'D3–D0 = Z (barramento livre)');
+    wire('ln-4003', ioRom ? 1 : 0); wire('ln-seg', ioSeg ? 1 : 0); wire('ln-kbd', ioKbd ? 1 : 0);
+    setCls('ar-seg', 'hi', ioSeg); setCls('ar-kbd', 'hi', ioKbd);
+
+    // ROM 4001
+    let ra = S.pc;
+    if (p) ra = p.cyc === 1 ? trace.addr : (trace.fin ? trace.fin.addr : (trace.addr + 1) & 0xFFF);
+    setText('v-rom-addr', h3(ra)); setText('v-rom-chip', ra >> 8);
+    setText('v-rom-data', h2(S.rom[ra]));
+    setText('v-rom-dis', p && p.cyc === 1 ? trace.text : (p ? (trace.fin ? 'dado da tabela' : '2º byte') : C.disasm(S.rom[ra], S.rom[(ra + 1) & 0xFFF]).split(',')[0]));
+    const opAt = c => (ov && ov.k === 'romport' && ov.chip === c) ? ov.old : S.romPort[c];
+    setText('v-p0', bin4(opAt(0))); setText('v-p1', bin4(hv.lines));
+    // RAM 4002
+    const bk = v.bank, chip = v.src >> 6, reg = (v.src >> 4) & 3, ch = v.src & 15;
+    const ramAt = (b, c, r, i) => (ov && ov.k === 'ram' && ov.bk === b && ov.chip === c && ov.reg === r && ov.i === i) ? ov.old : S.ram[b][c][r][i];
+    const stAt = (b, c, r, i) => (ov && ov.k === 'status' && ov.bk === b && ov.chip === c && ov.reg === r && ov.i === i) ? ov.old : S.status[b][c][r][i];
+    const rpAt = (b, c) => (ov && ov.k === 'ramport' && ov.bk === b && ov.chip === c) ? ov.old : S.ramPort[b][c];
+    const nm = REGNAMES[chip * 4 + reg];
+    setText('v-ram-sel', `c${chip} r${reg}${nm ? ' (' + nm + ')' : ''} car ${ch}`);
+    setText('v-ram-val', h1(ramAt(bk, chip, reg, ch)));
+    setText('v-ram-st', [0, 1, 2, 3].map(i => h1(stAt(bk, chip, reg, i))).join(' '));
+    setText('v-pr0', bin4(rpAt(0, 0))); setText('v-pr1', bin4(rpAt(0, 1)));
+    // 4003
+    setCls('sr-d', 'on', hv.data); setCls('sr-cp', 'on', hv.cp); setCls('sr-e', 'on', hv.e);
+    for (let k = 0; k < 10; k++) setCls('q' + k, 'on', hv.e && (hv.q >> k) & 1);
+    setText('v-sr-q', `Q9…Q0 = ${HW.qbits(hv.q)}`);
+
+    // calculadora
+    renderCalc(hv, fast);
+
+    // tabela da RAM
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let i = 0; i < 20; i++) {
+      const val = i < 16 ? ramAt(0, c, r, i) : stAt(0, c, r, i - 16);
+      const el = ramCells[c][r][i];
+      const t = h1(val); if (el.textContent !== t) el.textContent = t;
+      const isSel = bk === 0 && c === chip && r === reg && i === ch;
+      const m = showWr ? trace.mem : null;
+      const isWr = m && m.bk === 0 && m.chip === c && m.reg === r && ((m.k === 'ram' && i === m.i) || (m.k === 'status' && i === 16 + m.i));
+      el.classList.toggle('sel', isSel);
+      el.classList.toggle('wr', !!isWr);
+      el.classList.toggle('zero', val === 0 && !isWr);
+    }
+    // tabela da ROM (segue o PC)
+    const hl = p ? ra : S.pc;
+    if (running || p) { romPage = hl >> 8; $('pagesel').value = romPage; }
+    for (let r = 0; r < 16; r++) setText('rr-' + r, `${h1(romPage)}${h1(r)}0`);
+    for (let k = 0; k < 256; k++) {
+      const ad = (romPage << 8) | k, el = romCells[k];
+      const t = C.hex(S.rom[ad], 2); if (el.textContent !== t) el.textContent = t;
+      el.classList.toggle('pc', ad === hl);
+      el.classList.toggle('prog', !!romUsed[ad]);
+      el.classList.toggle('zero', !romUsed[ad]);
+    }
+
+    renderListing();
+    flushLog();
+    drawTiming();
+  }
+
+  // ------------------------------ eventos ------------------------------
+  const KEYMAP = { '+': '+', '-': '−', '*': '×', 'x': '×', 'X': '×', '/': '÷', '=': '=', 'Enter': '=', ',': ',', '.': ',',
+                   'Backspace': '⌫', 'Escape': 'AC', 'Delete': 'AC', '%': '%', 'n': '±', 'N': '±' };
+  function init() {
+    buildSvg(); buildCalc(); buildRam(); buildRom();
+    $('b-reset').addEventListener('click', () => { const r = running; pause(); hardReset(); if (r) run(); render(); });
+    $('b-phase').addEventListener('click', () => { pause(); stepPhase(); render(); });
+    $('b-instr').addEventListener('click', () => { pause(); stepInstr(); render(); });
+    $('b-run').addEventListener('click', run);
+    $('speed').addEventListener('change', () => { accum = 0; render(); });
+    $('b-clrlog').addEventListener('click', () => { $('log').innerHTML = ''; });
+    $('tab-list').addEventListener('click', () => showTab('list'));
+    $('tab-edit').addEventListener('click', () => showTab('edit'));
+    $('jumpsel').addEventListener('change', e => { const ln = +e.target.value; const row = ln && $('L' + ln); if (row) { $('follow').checked = false; scrollRow(row, true); } e.target.value = ''; });
+    $('b-asm').addEventListener('click', () => doAssemble());
+    $('b-orig').addEventListener('click', () => { code.value = FIRMWARE; fileName = null; showFname(); addLog('a', '— Firmware original restaurado —'); doAssemble(); });
+    $('b-open').addEventListener('click', () => $('f-asm').click());
+    $('b-save').addEventListener('click', saveAsm);
+    $('f-asm').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) openAsmFile(f); });
+    const ed = $('editor');
+    ed.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); ed.classList.add('drop'); } });
+    ed.addEventListener('dragleave', () => ed.classList.remove('drop'));
+    ed.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files[0]; ed.classList.remove('drop'); if (f) { e.preventDefault(); openAsmFile(f); } });
+    $('u-test').addEventListener('click', () => { S.test ^= 1; addLog('a', `Pino TEST = ${S.test} (o firmware da calculadora não usa)`); render(); });
+    $('u-reset').addEventListener('click', () => { const r = running; pause(); hardReset(); if (r) run(); render(); });
+    ['u-test', 'u-reset'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $(id).dispatchEvent(new Event('click')); } }));
+    $('errs').addEventListener('click', e => { const d = e.target.closest('[data-ln]'); if (d) selectLine(+d.dataset.ln); });
+    code.addEventListener('scroll', () => { gutter.scrollTop = code.scrollTop; });
+    code.addEventListener('input', () => {
+      if (!dirty) { dirty = true; $('dirty').hidden = false; $('asmstat').innerHTML = '<span class="pill warn">alterado</span><span>clique em Montar (Ctrl+Enter) para gravar na ROM</span>'; }
+      renderGutter();
+    });
+    code.addEventListener('keydown', e => {
+      if (e.key === 'Tab') { e.preventDefault(); const s = code.selectionStart; code.setRangeText('\t', s, code.selectionEnd, 'end'); code.dispatchEvent(new Event('input')); }
+    });
+    document.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); doAssemble(); return; }
+      if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) { e.preventDefault(); saveAsm(); return; }
+      const tag = (e.target.tagName || '').toLowerCase();
+      if (tag === 'textarea' || tag === 'input' || tag === 'select' || e.ctrlKey || e.metaKey || e.altKey) return;
+      if ($('dlg-isa').open || $('dlg-help').open) return;
+      if (/^[0-9]$/.test(e.key) || KEYMAP[e.key]) {
+        if (tag === 'button' && (e.key === 'Enter')) return;
+        e.preventDefault();
+        if (!e.repeat) pressKey(/^[0-9]$/.test(e.key) ? e.key : KEYMAP[e.key], false);
+        return;
+      }
+      const k = e.key.toLowerCase();
+      if (k === 'f') { pause(); stepPhase(); render(); }
+      else if (k === 'i') { pause(); stepInstr(); render(); }
+      else if (k === ' ' && tag !== 'button') { e.preventDefault(); run(); }
+      else if (k === 'r') { const r = running; pause(); hardReset(); if (r) run(); render(); }
+    });
+    $('isa-body').innerHTML = C.ISA.map(r => `<tr><td><b>${r[0]}</b></td><td>${esc(r[1])}</td><td>${r[2]}</td><td>${esc(r[3])}</td></tr>`).join('');
+    const dlg = (b, d, c) => { $(b).addEventListener('click', () => $(d).showModal()); $(c).addEventListener('click', () => $(d).close()); $(d).addEventListener('click', e => { if (e.target === $(d)) $(d).close(); }); };
+    dlg('b-isa', 'dlg-isa', 'b-isa-close'); dlg('b-help', 'dlg-help', 'b-help-close');
+    window.addEventListener('resize', () => drawTiming());
+    const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    if (mq && mq.addEventListener) mq.addEventListener('change', drawTiming);
+    new MutationObserver(drawTiming).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+    code.value = FIRMWARE;
+    addLog('a', '— Calculadora ligada: firmware gravado na ROM, CPU rodando em tempo real —');
+    doAssemble(true);
+    // link com teclas já digitadas: calculadora-4004.html#teclas=1400*2+700=
+    const mk = /[#&]teclas=([^&]*)/.exec(location.hash);
+    if (mk) {
+      const ASCII = { '*': '×', 'x': '×', '/': '÷', '-': '−', '.': ',', 'n': '±', 'c': 'AC', 'b': '⌫' };
+      let txt = mk[1]; try { txt = decodeURIComponent(txt); } catch (e) { /* usa como veio */ }
+      const ks = (txt.match(/AC|⌫|[0-9,+−×÷=%±*x\/.nbc-]/g) || []).map(k => ASCII[k] || k);
+      ks.forEach(k => HW.press(hw, k, false));
+      if (ks.length) addLog('a', `Teclas do link: ${esc(ks.join(' '))}`);
+    }
+  }
+  init();
+})();
+
+</script>
+<footer class="bb-foot">Simulador · versão 1.0.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> (uso livre com crédito ao autor, sem fins comerciais e sem modificações) · <a href="../../">Bits&amp;Bytes · B&amp;BLab</a></footer>
+</body>
+</html>

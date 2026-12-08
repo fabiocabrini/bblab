@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Documentação · Calculadora MCS-4</title>
+<meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
+<meta name="version" content="1.0.0">
+<meta name="license" content="CC BY-NC-ND 4.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: sumário fixo à esquerda em telas largas; texto em coluna de ~70 caracteres; cada experimento é um bloco com código e passos. */
+:root {
+  --bg: #f4f6f8; --paper: #ffffff; --ink: #17202b; --muted: #5a6573; --line: #d6dce3;
+  --hi: #1f6fe0; --act: #c9840c; --act-bg: #fff3d6; --code-bg: #f1f4f7; --ok: #18794e; --warn-bg: #fdecea; --warn: #b42318;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0e1318; --paper: #151c24; --ink: #e5eaf0; --muted: #96a2b0; --line: #2a3541;
+    --hi: #5aa2ff; --act: #f0b03a; --act-bg: #3a2b0e; --code-bg: #10161d; --ok: #4cc38a; --warn-bg: #3b1a17; --warn: #ff8a7f; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #0e1318; --paper: #151c24; --ink: #e5eaf0; --muted: #96a2b0; --line: #2a3541;
+  --hi: #5aa2ff; --act: #f0b03a; --act-bg: #3a2b0e; --code-bg: #10161d; --ok: #4cc38a; --warn-bg: #3b1a17; --warn: #ff8a7f; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.62 var(--f-body); }
+a { color: var(--hi); }
+.wrap { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 32px; max-width: 1180px; margin: 0 auto;
+  padding-block: 28px 60px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+nav.toc { position: sticky; top: 20px; align-self: start; font-size: 14px; max-height: calc(100vh - 40px); overflow: auto; }
+nav.toc b { font: 600 11px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: block; margin: 0 0 8px; }
+nav.toc ol { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 3px; }
+nav.toc a { color: var(--ink); text-decoration: none; display: block; padding: 2px 8px; border-radius: 4px; }
+nav.toc a:hover { background: var(--paper); color: var(--hi); }
+nav.toc .n { font-family: var(--f-mono); color: var(--muted); font-size: 12px; margin-right: 6px; }
+main { min-width: 0; }
+@media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr); } nav.toc { position: static; max-height: none; } }
+article { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 34px clamp(18px, 5vw, 56px) 44px; }
+.cover { border-bottom: 1px solid var(--line); padding-bottom: 26px; margin-bottom: 8px; }
+.eyebrow { font: 600 12px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--act); }
+h1 { font: 700 clamp(30px, 5vw, 46px)/1.08 var(--f-display); letter-spacing: -0.02em; margin: 10px 0 14px; text-wrap: balance; }
+.lead { font-size: 18.5px; color: var(--muted); max-width: 62ch; margin: 0; }
+.cover .meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; font: 13px var(--f-mono); color: var(--muted); }
+.cover .go { display: inline-block; margin-top: 20px; background: var(--ink); color: var(--paper); text-decoration: none; padding: 10px 16px; border-radius: 6px; font-weight: 600; }
+h2 { font: 700 27px/1.2 var(--f-display); margin: 52px 0 12px; letter-spacing: -0.01em; text-wrap: balance; scroll-margin-top: 16px; }
+h2 .num { font: 600 14px var(--f-mono); color: var(--act); display: block; letter-spacing: .06em; margin-bottom: 4px; }
+h3 { font: 600 18px/1.3 var(--f-display); margin: 26px 0 8px; }
+p, li { max-width: 70ch; }
+.mono, code { font-family: var(--f-mono); font-size: .9em; }
+p code, li code, td code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; font: 13.5px/1.55 var(--f-mono); margin: 12px 0; }
+pre code { background: none; padding: 0; font-size: inherit; }
+pre .cm { color: var(--muted); }
+pre .lb { color: var(--act); font-weight: 600; }
+pre .mn { color: var(--hi); font-weight: 600; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; margin: 12px 0; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 600 11.5px var(--f-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.tbl { overflow-x: auto; }
+td.c, th.c { text-align: center; }
+.mono-col td:nth-child(-n+3) { font-family: var(--f-mono); white-space: nowrap; }
+.note { border-left: 4px solid var(--act); background: var(--act-bg); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0; }
+.note.warn { border-color: var(--warn); background: var(--warn-bg); }
+.note p { margin: 4px 0; }
+.exp { border-top: 1px solid var(--line); margin-top: 52px; }
+.exp-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.exp-head h2 { margin-top: 32px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 12px; }
+.chip { font: 600 12px var(--f-mono); border: 1px solid var(--line); border-radius: 99px; padding: 2px 9px; color: var(--muted); }
+.chip.new { color: var(--hi); border-color: var(--hi); }
+.open { display: inline-flex; gap: 6px; align-items: center; font: 600 14px var(--f-body); text-decoration: none; border: 1px solid var(--hi); color: var(--hi); padding: 6px 12px; border-radius: 6px; white-space: nowrap; }
+.open:hover { background: var(--hi); color: var(--paper); }
+.goal { font-size: 17px; }
+.goal b { color: var(--act); font-family: var(--f-mono); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; margin-right: 6px; }
+ol.steps { padding-left: 22px; }
+ol.steps li { margin: 5px 0; }
+details { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; margin: 10px 0; }
+details summary { cursor: pointer; font-weight: 600; }
+details[open] summary { margin-bottom: 6px; }
+.q li { margin: 8px 0; }
+.challenge { border: 1px dashed var(--act); border-radius: 8px; padding: 12px 16px; margin: 14px 0; }
+.challenge b { font: 600 12px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--act); }
+.phases { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin: 14px 0; }
+.phases div { border: 1px solid var(--line); border-radius: 6px; padding: 8px 4px; text-align: center; font-size: 12px; line-height: 1.3; }
+.phases b { display: block; font: 700 16px var(--f-display); }
+.phases .a { background: var(--code-bg); } .phases .m { background: var(--act-bg); } .phases .x { background: var(--paper); }
+@media (max-width: 640px) { .phases { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.addr { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; font: 600 13px var(--f-mono); text-align: center; margin: 12px 0; max-width: 520px; }
+.addr span { padding: 6px 0; border-radius: 4px; }
+.addr .c { background: var(--act-bg); } .addr .r { background: var(--code-bg); border: 1px solid var(--line); } .addr .k { background: transparent; border: 1px solid var(--hi); color: var(--hi); }
+.addr small { grid-column: span 2; font: 11px var(--f-body); color: var(--muted); }
+.addr small.k4 { grid-column: span 4; }
+figure.tempo { margin: 18px 0; }
+.nw code { white-space: nowrap; }
+figure.tempo .sc { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; padding: 8px 6px 4px; background: var(--paper); }
+figure.tempo svg { display: block; width: 100%; min-width: 640px; height: auto; }
+figure.tempo figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.t-lbl { fill: var(--muted); font: 11px var(--f-mono); } .t-st { fill: var(--ink); font: 600 11px var(--f-mono); }
+.t-ins { fill: var(--hi); font: 600 11px var(--f-mono); } .t-hex { fill: var(--muted); font: 10px var(--f-mono); }
+.t-cap { fill: var(--ink); font: 10.5px var(--f-body); } .t-br { fill: none; stroke: var(--muted); stroke-width: 1; }
+.t-grid { stroke: var(--line); stroke-width: 1; } .t-a { fill: var(--code-bg); } .t-m { fill: var(--act-bg); }
+.t-hi { stroke: var(--hi); stroke-width: 2.4; } .t-lo { stroke: var(--muted); stroke-width: 1.5; opacity: .75; }
+.t-z { stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 4 3; } .t-edge { stroke: var(--muted); stroke-width: 1; }
+.t-b1 { stroke: var(--ink); stroke-width: 1.2; } .t-b2 { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; }
+.sw { display: inline-block; width: 22px; height: 0; vertical-align: middle; margin-right: 4px; border-top: 3px solid var(--hi); }
+.sw.lo { border-top: 2px solid var(--muted); } .sw.z { border-top: 2px dashed var(--warn); }
+@media print { figure.tempo { break-inside: avoid; } figure.tempo svg { min-width: 0; } }
+figure.blocos { margin: 18px 0; }
+figure.blocos .sc { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+figure.blocos svg { display: block; width: 100%; min-width: 680px; height: auto; }
+figure.blocos figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.bl-escuro { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bl-claro { display: none; } :root:not([data-theme="light"]) .bl-escuro { display: inline; } }
+:root[data-theme="dark"] .bl-claro { display: none; } :root[data-theme="dark"] .bl-escuro { display: inline; }
+.mk circle { fill: var(--act); stroke: var(--paper); stroke-width: 2.5; } .mk text { fill: #fff; font: 700 12px var(--f-body); }
+.nb { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 99px; background: var(--act); color: #fff; font: 700 12px var(--f-body); padding: 0 4px; }
+td .nb { margin-top: 1px; }
+.pins td:first-child { font-family: var(--f-mono); white-space: nowrap; }
+@media print { figure.blocos { break-inside: avoid; } figure.blocos svg { min-width: 0; } }
+footer { color: var(--muted); font-size: 13px; margin-top: 40px; border-top: 1px solid var(--line); padding-top: 16px; }
+@media print { nav.toc, .open, .cover .go { display: none; } .wrap { display: block; padding: 0; } article { border: 0; padding: 0; } details { break-inside: avoid; } .exp { break-before: page; } }
+
+/* acréscimos para documentação gerada de README */
+h4 { font: 600 16px/1.3 var(--f-display); margin: 20px 0 6px; }
+figure.capa { margin: 22px 0 6px; }
+figure.capa img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+.capa-leg { font-size: 14px; color: var(--muted); margin: 6px 0 0; }
+pre code { font: inherit; background: none; padding: 0; }
+a.pl { text-decoration: none; } a.pl code { color: var(--hi); border: 1px solid var(--hi); }
+a.pl:hover code { background: var(--hi); color: var(--paper); }
+.part-sub { list-style: none; padding: 0 0 0 14px; margin: 2px 0 6px; display: grid; gap: 1px; font-size: 13px; }
+.part-sub a { color: var(--muted); padding: 1px 8px; }
+.exp-body > p:first-child { margin-top: 4px; }
+.note > :first-child { margin-top: 0; } .note > :last-child { margin-bottom: 0; }
+li > ul, li > ol { margin: 4px 0; }
+</style>
+<style id="bb-css">
+.bb-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px max(16px,env(safe-area-inset-left,0px));background:#0f141b;color:#e6ebf1;
+  font:500 13px/1.3 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;position:relative;z-index:1000}
+.bb-bar a{color:inherit;text-decoration:none}.bb-home{font-weight:700;letter-spacing:.01em}.bb-home b{color:#f0b03a}
+.bb-sep,.bb-cat,.bb-ver{color:#9aa6b4}.bb-grow{flex:1}.bb-ver{font:12px ui-monospace,Menlo,Consolas,monospace}
+.bb-btn{border:1px solid #f0b03a;color:#f0b03a!important;padding:4px 11px;border-radius:6px;font-weight:600}
+.bb-btn:hover{background:#f0b03a;color:#0f141b!important}
+.bb-foot{text-align:center;font:12px/1.6 "IBM Plex Sans",system-ui,sans-serif;color:#7d8896;padding:18px 16px 30px}
+.bb-foot a{color:inherit}
+</style>
+</head>
+<body>
+<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores">Bits&amp;Bytes · B&amp;B<b>Lab</b></a><span class="bb-sep">/</span><span class="bb-cat">Sistemas Embarcados</span><span class="bb-grow"></span><span class="bb-ver">v1.0.0</span><a class="bb-btn" href="calculadora-4004.html">Abrir o simulador</a></nav>
+<div class="wrap">
+<nav class="toc" aria-label="Sumário">
+<b>Sumário</b><ol><li><a href="#1-teoria">Teoria</a></li><li><a href="#2-guia">Guia</a></li></ol><b>Experimentos</b><ol><li><a href="#experimento-1--o-4003-escolhe-o-dígito"><span class="n">01</span>O 4003 escolhe o dígito</a></li><li><a href="#experimento-2--uma-varredura-completa"><span class="n">02</span>Uma varredura completa</a></li><li><a href="#experimento-3--como-o-4004-descobre-a-tecla-apertada"><span class="n">03</span>Como o 4004 descobre a tecla apertada</a></li><li><a href="#experimento-4--um-número-decimal-na-ram"><span class="n">04</span>Um número decimal na RAM</a></li><li><a href="#experimento-5---antes-de-"><span class="n">05</span>× antes de +</a></li><li><a href="#experimento-6--a-conta-mais-lenta"><span class="n">06</span>A conta mais lenta</a></li><li><a href="#experimento-7--só-8-algarismos"><span class="n">07</span>Só 8 algarismos</a></li><li><a href="#experimento-8--porcentagem"><span class="n">08</span>Porcentagem</a></li><li><a href="#experimento-9--quando-dá-erro"><span class="n">09</span>Quando dá Erro</a></li><li><a href="#experimento-10--o-desenho-dos-dígitos-é-uma-tabela"><span class="n">10</span>O desenho dos dígitos é uma tabela</a></li></ol><b>Consulta</b><ol><li><a href="#4-referências">Referências</a></li></ol>
+</nav>
+<main>
+<article>
+<header class="cover">
+  <div class="eyebrow">Documentação · Sistemas Embarcados</div>
+  <h1>Calculadora MCS-4</h1>
+  <p class="lead">Documento de referência teórica e guia de uso do simulador interativo.</p>
+  <div class="meta"><span>Versão 1.0.0</span><span>Prof. Dr. Fábio Henrique Cabrini</span><span>Licença CC BY-NC-ND 4.0</span></div>
+  <a class="go" href="calculadora-4004.html">Abrir o simulador ▶</a>
+  <figure class="capa"><img src="calculadora-4004.png" alt="Calculadora MCS-4 depois de 1400 × 2 + 700 =: visor com 3500, diagrama de blocos da CPU 4004 com ROM 4001, RAM 4002 e o registrador de deslocamento 4003, listagem do firmware e tabela da RAM"></figure><p class="capa-leg"><i>O visor mostra <b>3500</b> depois de 1400 × 2 + 700 =. Ao lado, a CPU, os chips de memória, o 4003 e o firmware que está rodando.</i></p>
+</header>
+<p>Simulador de uma <b>calculadora de quatro operações construída só com a família Intel MCS-4</b> (1971): CPU <b>4004</b>, ROM <b>4001</b>, RAM <b>4002</b> e registrador de deslocamento <b>4003</b>. O teclado segue a disposição da calculadora básica dos celulares (⌫ AC % ÷ · 7 8 9 × · 4 5 6 − · 1 2 3 + · ± 0 , =) e o visor tem 9 dígitos de 7 segmentos com ponto decimal. Tudo o que a calculadora faz vem do <b>firmware em assembly do 4004</b>, executado instrução a instrução: varrer o teclado, acender os dígitos e fazer as contas em decimal com vírgula. É o projeto irmão do <a href="../simulador-intel-4004/">Simulador Intel 4004</a>, com o mesmo diagrama de blocos, as fases do ciclo de máquina e o diagrama de tempo.</p><div class="tbl"><table><tr><th>Arquivo</th><th>O que é</th></tr><tr><td><code>calculadora-4004.html</code></td><td>O simulador (arquivo único, abre offline com duplo clique)</td></tr><tr><td><code>calculadora-4004.png</code></td><td>Captura de tela</td></tr><tr><td><code>fonte/firmware.asm</code></td><td>Firmware da calculadora em assembly do 4004 (cerca de 1,3 KB em 7 chips de ROM), comentado</td></tr><tr><td><code>fonte/core4004.js</code></td><td>Núcleo do 4004 (cópia do simulador irmão, com a porta da ROM 1 como entrada do teclado)</td></tr><tr><td><code>fonte/hw.js</code></td><td>Hardware em volta da CPU: 4003, matriz do teclado e visor multiplexado</td></tr><tr><td><code>fonte/ui.js</code>, <code>fonte/simulador.template.html</code></td><td>Interface</td></tr><tr><td><code>fonte/teste_calc.js</code>, <code>fonte/testa.sh</code></td><td>Testes do firmware contra um modelo de referência</td></tr><tr><td><code>fonte/build.sh</code></td><td>Roda os testes e gera o HTML</td></tr></table></div>
+<section id="1-teoria">
+<h2><span class="num">PARTE 1</span>Teoria</h2>
+<p><b>O hardware.</b> O 4004 tem só portas de 4 bits, e a calculadora precisa de 9 dígitos × 8 segmentos e 20 teclas. A solução, a mesma das calculadoras da época, é a <b>multiplexação</b>:</p>
+<div class="tbl"><table><tr><th>Ligação</th><th>Função</th></tr><tr><td>porta da ROM 0 (saída) → 4003</td><td>bit 0 = DADO, bit 1 = CP (clock), bit 2 = E (liga as saídas)</td></tr><tr><td>4003, saídas Q0–Q8</td><td>escolhem o dígito aceso (Q0 = o da direita)</td></tr><tr><td>4003, saídas Q0–Q4</td><td>alimentam as 5 linhas do teclado</td></tr><tr><td>porta da ROM 1 (entrada)</td><td>recebe as 4 colunas do teclado (<code>RDR</code>, depois <code>KBP</code>)</td></tr><tr><td>portas dos chips 0 e 1 da RAM (<code>WMP</code>)</td><td>segmentos a b c d e e f g ponto</td></tr></table></div>
+<p>O firmware desloca um "1" pelo 4003 (um pulso em CP por dígito) e, a cada posição, escreve os segmentos daquele dígito e lê as colunas do teclado. No 4004 real (740 kHz, ciclo de 10,8 µs) uma varredura completa leva cerca de 600 ciclos, ou 6,5 ms (cerca de 150 por segundo). O simulador mostra cada dígito com os segmentos acesos na sua última janela de seleção, como faz a persistência da visão.</p>
+<p><b>Os números.</b> Cada registrador do 4002 (16 caracteres + 4 de status) guarda um número em <b>BCD</b>: os caracteres 0–15 são os algarismos (o 0 é a unidade), o status 0 é o sinal e o status 1 o número de casas decimais. Os resultados são arredondados para 8 algarismos. Registradores usados: X (visor), A (soma pendente), B (multiplicação pendente), U e W (cópias de trabalho), P (produto/quociente), R (resto), D (códigos do visor) e V (estado).</p>
+<p><b>As contas.</b> Soma com <code>ADM</code> + <code>DAA</code>; subtração em complemento de 10 com <code>TCS</code> + <code>SBM</code>; multiplicação por somas sucessivas e deslocamento; divisão longa por subtrações sucessivas, com arredondamento no 8º algarismo. × e ÷ têm precedência sobre + e − (2 + 3 × 4 = 14). Divisão por zero e resultados com mais de 8 algarismos inteiros mostram <b>Erro</b>.</p>
+<p><b>A pilha de 3 níveis.</b> Como o 4004 só guarda 3 endereços de retorno, o firmware é organizado em camadas: laço principal e teclas só com <code>JUN</code>; rotinas das teclas no nível 1; aritmética no nível 2; "folhas" que não chamam ninguém no nível 3. Os testes conferem que a pilha nunca passa de 3.</p>
+<div class="tbl"><table><tr><th>ROM</th><th>Conteúdo</th></tr><tr><td>0</td><td>partida, varredura do visor e do teclado, tabela de segmentos</td></tr><tr><td>1</td><td>tabela de saltos das teclas (<code>JIN</code>), algarismos, vírgula, ⌫, ±, AC</td></tr><tr><td>2</td><td>operadores, =, % e resolução das operações pendentes</td></tr><tr><td>3</td><td>AC, número novo e montagem do visor</td></tr><tr><td>4</td><td>folhas: zerar, copiar, deslocar, somar e subtrair em BCD</td></tr><tr><td>5</td><td>arredondamento (NORM) e soma com sinal</td></tr><tr><td>6</td><td>multiplicação e divisão</td></tr></table></div>
+</section><section id="2-guia">
+<h2><span class="num">PARTE 2</span>Guia</h2>
+<ol><li>Abra <code>calculadora-4004.html</code>. A calculadora liga sozinha e roda em <b>tempo real</b> (740 kHz). Use os botões ou o teclado do computador: algarismos, <code>+ - * /</code>, <code>Enter</code> ou <code>=</code>, <code>,</code> ou <code>.</code>, <code>Backspace</code> (⌫), <code>Esc</code> (AC), <code>%</code> e <code>n</code> (±).</li><li>Embaixo da calculadora aparece quanto tempo o 4004 levou para tratar cada tecla (ciclos e milissegundos no chip real).</li><li><b>Executar/Pausar</b> (espaço), <b>Fase</b> (F) e <b>Instrução</b> (I) funcionam como no simulador irmão; a velocidade vai de 1 fase/s até a máxima. Em câmera lenta, uma tecla apertada só é lida quando a varredura passa pela linha dela.</li><li><b>Mostrar ligações</b> exibe a linha (Q) e a coluna (b) de cada tecla e o índice Q de cada dígito; pausado, um ponto laranja indica o dígito selecionado pelo 4003.</li><li><b>Firmware › Listagem</b>: código de máquina com a linha atual; clique numa linha para criar um ponto de parada; "ir para" leva às rotinas principais. <b>Editar fonte</b>: altere o assembly e clique em <b>Montar</b> (Ctrl+Enter) para gravar na ROM; <b>Original</b> restaura o firmware; <b>Salvar</b> e <b>Abrir .asm</b> trabalham com arquivos.</li><li>Link com teclas já digitadas: <code>calculadora-4004.html#teclas=1400*2+700=</code> (<code>*</code> e <code>x</code> = ×, <code>/</code> = ÷, <code>-</code> = −, <code>n</code> = ±, <code>c</code> = AC, <code>b</code> = ⌫).</li><li>Para alterar o simulador, edite <code>fonte/</code> e rode <code>fonte/build.sh</code>: ele roda <code>testa.sh</code> (42 contas conferidas e 2.400 teclas aleatórias comparadas com um modelo de referência em BigInt) e só gera o HTML se tudo passar. Funciona no JavaScriptCore do macOS, sem Node.</li></ol>
+</section><section id="3-experimentos">
+<h2><span class="num">PARTE 3</span>Experimentos</h2>
+<p>Os links <a class="pl" href="calculadora-4004.html#teclas=..." target="_blank" rel="noopener" title="Abrir no simulador"><code>#teclas=...</code></a> abrem o simulador com as teclas já digitadas.</p>
+<section class="exp" id="experimento-1--o-4003-escolhe-o-dígito"><div class="exp-head"><h2><span class="num">EXPERIMENTO 01</span>O 4003 escolhe o dígito</h2><a class="open" href="calculadora-4004.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> simulador recém-aberto, mostrando 0.</p>
+<ol><li>Clique em <b>Pausar</b> e marque <b>mostrar ligações</b>.</li><li>Avance por <b>Instrução</b> até chegar ao <code>WRR</code> da rotina <code>PULSO</code> (use "ir para" para achar a rotina na listagem).</li><li>Agora avance por <b>Fase</b>. Na fase X2 o fio "porta ROM 0 → 4003" acende e o 4003 recebe DADO, CP e E.</li><li>No segundo <code>WRR</code> (CP = 1) o "1" anda uma posição nas lâmpadas Q9…Q0 e o ponto laranja passa para o dígito seguinte.</li></ol>
+<p><b>Para discutir:</b> a rotina apaga os segmentos (<code>WMP</code> com 0) antes de deslocar o 4003. O que apareceria no visor se ela não fizesse isso?</p>
+</div></section>
+<section class="exp" id="experimento-2--uma-varredura-completa"><div class="exp-head"><h2><span class="num">EXPERIMENTO 02</span>Uma varredura completa</h2><a class="open" href="calculadora-4004.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> ponto de parada na linha <code>VARRE</code> da listagem.</p>
+<ol><li>Clique em <b>Executar</b>: a CPU para em <code>VARRE</code>. Continue por <b>Instrução</b> e conte quantas vezes passa por <code>POSIC</code>.</li><li>Em cada posição: apaga os segmentos, desloca o 4003, escreve os segmentos do dígito e lê o teclado.</li><li>Note que são 10 posições, mas só 9 dígitos: a posição de Q9 não acende nada.</li></ol>
+<p><b>Para discutir:</b> a varredura leva cerca de 600 ciclos (6,5 ms no chip real), ou seja, uns 150 quadros por segundo. Por que isso basta para o olho ver todos os dígitos acesos ao mesmo tempo?</p>
+</div></section>
+<section class="exp" id="experimento-3--como-o-4004-descobre-a-tecla-apertada"><div class="exp-head"><h2><span class="num">EXPERIMENTO 03</span>Como o 4004 descobre a tecla apertada</h2><a class="open" href="calculadora-4004.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> ponto de parada na linha <code>TECLA</code> da listagem.</p>
+<ol><li>Aperte <b>7</b>. A CPU para em <code>TECLA</code>; o registro mostra que o <code>RDR</code> leu 0001 com a linha Q1 ligada.</li><li>Avance por <b>Instrução</b>: <code>KBP</code> converte 0001 em 1, e <code>DAC</code> + <code>RAL</code> transformam isso no deslocamento da coluna.</li><li>O <code>JIN</code> salta para a tabela de teclas em 0x110 (linha 1, coluna 0) e de lá para <code>T_7</code>.</li></ol>
+<p><b>Para discutir:</b> o que <code>KBP</code> devolve se duas teclas da mesma linha forem apertadas juntas? (15: o firmware ignora a leitura.)</p>
+</div></section>
+<section class="exp" id="experimento-4--um-número-decimal-na-ram"><div class="exp-head"><h2><span class="num">EXPERIMENTO 04</span>Um número decimal na RAM</h2><a class="open" href="calculadora-4004.html#teclas=3.25" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> <a class="pl" href="calculadora-4004.html#teclas=3.25" target="_blank" rel="noopener" title="Abrir no simulador"><code>#teclas=3.25</code></a></p>
+<ol><li>Na tabela da RAM, olhe o registrador X: os algarismos 5 2 3 estão nos caracteres 0, 1 e 2 (a unidade fica no caractere 0).</li><li>O status 1 vale 2: são as casas decimais. O número é 325 × 10⁻².</li><li>Aperte <b>±</b>: o status 0 (sinal) passa a 1 e o visor mostra −3,25.</li></ol>
+<p><b>Para discutir:</b> por que guardar o número em BCD, um algarismo por caractere, em vez de binário?</p>
+</div></section>
+<section class="exp" id="experimento-5---antes-de-"><div class="exp-head"><h2><span class="num">EXPERIMENTO 05</span>× antes de +</h2><a class="open" href="calculadora-4004.html#teclas=2+3*4" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> <a class="pl" href="calculadora-4004.html#teclas=2+3*4" target="_blank" rel="noopener" title="Abrir no simulador"><code>#teclas=2+3*4</code></a></p>
+<ol><li>Olhe os registradores A e B: o 2 e a soma ficaram pendentes em A; o 3 e a multiplicação, em B.</li><li>Aperte <b>=</b>: primeiro <code>RESOLV2</code> faz 3 × 4, depois <code>RESOLV1</code> soma o 2. Resultado: 14.</li><li>Compare com <a class="pl" href="calculadora-4004.html#teclas=2*3+4=" target="_blank" rel="noopener" title="Abrir no simulador"><code>#teclas=2*3+4=</code></a>: o × é resolvido assim que o + é apertado.</li></ol>
+<p><b>Para discutir:</b> por que bastam dois registradores pendentes (A e B) para respeitar a precedência?</p>
+</div></section>
+<section class="exp" id="experimento-6--a-conta-mais-lenta"><div class="exp-head"><h2><span class="num">EXPERIMENTO 06</span>A conta mais lenta</h2><a class="open" href="calculadora-4004.html#teclas=98765432/1234567=" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> <a class="pl" href="calculadora-4004.html#teclas=98765432/1234567=" target="_blank" rel="noopener" title="Abrir no simulador"><code>#teclas=98765432/1234567=</code></a></p>
+<ol><li>Em tempo real, veja o tempo de resposta embaixo da calculadora: cerca de 30 mil ciclos, 330 ms no 4004 real. O resultado é 80,000058.</li><li>Repita com 7 ÷ 2 = e compare: quanto mais algarismos no quociente, mais subtrações a divisão longa faz.</li></ol>
+<p><b>Para discutir:</b> durante a conta o firmware não varre o visor. Numa calculadora real, o que o usuário veria nesses 330 ms?</p>
+</div></section>
+<section class="exp" id="experimento-7--só-8-algarismos"><div class="exp-head"><h2><span class="num">EXPERIMENTO 07</span>Só 8 algarismos</h2><a class="open" href="calculadora-4004.html#teclas=1/3*3=" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> <a class="pl" href="calculadora-4004.html#teclas=1/3*3=" target="_blank" rel="noopener" title="Abrir no simulador"><code>#teclas=1/3*3=</code></a></p>
+<ol><li>O resultado é 0,9999999, e não 1: 1 ÷ 3 já foi arredondado para 0,3333333.</li><li>Tente <a class="pl" href="calculadora-4004.html#teclas=1/7*7=" target="_blank" rel="noopener" title="Abrir no simulador"><code>#teclas=1/7*7=</code></a>: dá 0,9999997.</li></ol>
+<p><b>Para discutir:</b> por que 2 ÷ 3 mostra 0,6666667, com o último algarismo arredondado para cima?</p>
+</div></section>
+<section class="exp" id="experimento-8--porcentagem"><div class="exp-head"><h2><span class="num">EXPERIMENTO 08</span>Porcentagem</h2><a class="open" href="calculadora-4004.html#teclas=200+10%" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> <a class="pl" href="calculadora-4004.html#teclas=200+10%" target="_blank" rel="noopener" title="Abrir no simulador"><code>#teclas=200+10%</code></a></p>
+<ol><li>O visor mostra 20: depois de um +, o % calcula a porcentagem do primeiro número (10 % de 200).</li><li>Aperte <b>=</b>: 220.</li><li>Compare com <a class="pl" href="calculadora-4004.html#teclas=50*10%=" target="_blank" rel="noopener" title="Abrir no simulador"><code>#teclas=50*10%=</code></a>: depois de um ×, o % só divide por 100, e o resultado é 5.</li></ol>
+<p><b>Para discutir:</b> em qual rotina do firmware está essa diferença? (<code>T_PORC</code>.)</p>
+</div></section>
+<section class="exp" id="experimento-9--quando-dá-erro"><div class="exp-head"><h2><span class="num">EXPERIMENTO 09</span>Quando dá Erro</h2><a class="open" href="calculadora-4004.html#teclas=99999999+1=" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> <a class="pl" href="calculadora-4004.html#teclas=99999999+1=" target="_blank" rel="noopener" title="Abrir no simulador"><code>#teclas=99999999+1=</code></a></p>
+<ol><li>O visor mostra <b>Erro</b>: o resultado precisaria de 9 algarismos inteiros.</li><li>Teste também <a class="pl" href="calculadora-4004.html#teclas=5/0=" target="_blank" rel="noopener" title="Abrir no simulador"><code>#teclas=5/0=</code></a>.</li><li>Aperte qualquer algarismo: a calculadora zera tudo e começa um número novo.</li></ol>
+<p><b>Para discutir:</b> a variável <code>VERRO</code> (registrador V, caractere 6) guarda o erro. Onde o firmware a testa?</p>
+</div></section>
+<section class="exp" id="experimento-10--o-desenho-dos-dígitos-é-uma-tabela"><div class="exp-head"><h2><span class="num">EXPERIMENTO 10</span>O desenho dos dígitos é uma tabela</h2><a class="open" href="calculadora-4004.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> <b>Firmware › Editar fonte</b>.</p>
+<ol><li>Encontre <code>SEGTAB</code>. Cada byte é um dígito: bit 0 = segmento a, …, bit 6 = g, bit 7 = ponto.</li><li>Troque o byte do 7 de <code>0x07</code> para <code>0x27</code> (acende também o segmento f) e clique em <b>Montar</b>.</li><li>Digite 7: o desenho mudou. Clique em <b>Original</b> para voltar.</li></ol>
+<p><b>Para discutir:</b> que byte desenharia a letra "A"? E a letra "H"?</p>
+</div></section>
+</section><section id="4-referências">
+<h2><span class="num">PARTE 4</span>Referências</h2>
+<ul><li>Intel, <i>MCS-4 Micro Computer Set Users Manual</i>, 1973 (4004, 4001, 4002, 4003, conjunto de instruções e exemplos de aritmética decimal).</li><li>Intel, <i>4003 10-Bit Shift Register / Output Expander</i>, folha de dados.</li><li>F. Faggin, M. E. Hoff, S. Mazor, M. Shima, "The history of the 4004", <i>IEEE Micro</i>, 1996.</li></ul>
+</section>
+<footer>Documentação do simulador "Calculadora MCS-4 · 4004, 4001, 4002 e 4003" · versão 1.0.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> · parte do <a href="../../">Bits&amp;Bytes · B&amp;BLab</a>.</footer>
+</article>
+</main>
+</div>
+</body>
+</html>

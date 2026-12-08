@@ -3,6 +3,11 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 O portal tem a sua própria versão e cada simulador também (mostrada na barra do topo e no rodapé dele).
 
+## [1.2.0] — 2026-12-08
+
+### Sistemas Embarcados
+- Calculadora MCS-4 · 4004, 4001, 4002 e 4003 — 1.0.0 (10 experimentos). Calculadora de quatro operações com teclado no estilo da calculadora do celular, visor de 7 segmentos multiplexado pelo 4003 e firmware em assembly editável.
+
 ## [1.1.0] — 2026-12-03
 
 Simuladores anteriores trazidos para o portal, com documentação no formato da série.
