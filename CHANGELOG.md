@@ -3,6 +3,15 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 O portal tem a sua própria versão e cada simulador também (mostrada na barra do topo e no rodapé dele).
 
+## [1.5.0] — 2026-12-08
+
+### Internet das Coisas
+- Gêmeo digital da vazão renomeado para **Flux.io** — 1.1.0 (10 experimentos).
+  - Chat com o agente de IA: perguntas sobre vazão, válvula, alarme, volume, consumo, média, pico, histórico e vazamento, e ordens como "feche a válvula". Cada resposta sai de uma consulta ao Orion ou ao STH-Comet (lastN ou agregado por hora), mostrada no diagrama e em Mensagens com a resposta JSON, e traz a fonte; o agente avisa quando o dado está velho, quando falta histórico e quando o comando foi confirmado mas o estado ainda não mudou.
+  - Cartão Gatilhos dos alertas: os quatro gatilhos do agente (vazamento noturno, consumo alto, alarme sem efeito e tudo parado) com limites, janelas e liga/desliga ajustáveis, também pelo chat, e o limite do alarme local do ESP32 (edge).
+  - Mensagens em largura total, com a lista ao lado do conteúdo.
+  - Experimentos novos: Conversando com o agente e Ajustando os gatilhos.
+
 ## [1.4.0] — 2026-12-08
 
 ### Internet das Coisas

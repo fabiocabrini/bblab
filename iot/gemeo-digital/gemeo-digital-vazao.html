@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
-<meta name="version" content="1.0.0">
+<meta name="version" content="1.1.0">
 <meta name="license" content="CC BY-NC-ND 4.0">
 
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gêmeo Digital da Vazão</title>
-<meta name="claude:search" content="Simulador didático de gêmeo digital: um medidor de vazão de água com ESP32 envia telemetria por MQTT ao FIWARE (IoT Agent, Orion, STH-Comet) e uma aplicação mostra a instalação espelhada, o dashboard em tempo real e histórico, e um agente de IA que envia comandos de volta. Mostra as camadas edge, cloud e aplicação com pacotes animados, mensagens reais, falhas injetáveis e um tour guiado.">
+<title>Flux.io · Gêmeo digital da vazão</title>
+<meta name="claude:search" content="Flux.io, simulador didático de gêmeo digital: um medidor de vazão de água com ESP32 envia telemetria por MQTT ao FIWARE (IoT Agent, Orion, STH-Comet) e uma aplicação mostra a instalação espelhada, o dashboard em tempo real e histórico, e um agente de IA com chat, que responde perguntas consultando o Orion e o STH-Comet e envia comandos de volta, com gatilhos de alerta ajustáveis. Mostra as camadas edge, cloud e aplicação com pacotes animados, mensagens reais, falhas injetáveis e um tour guiado.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
@@ -164,7 +164,30 @@ th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line
 th { font-weight: 600; color: var(--muted); font-size: 12.5px; }
 td.m { font-family: var(--f-mono); font-size: 12.5px; }
 .cmds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 10px 0; }
-.alog { list-style: none; margin: 8px 0 0; padding: 0; max-height: 330px; overflow-y: auto; }
+.alog { list-style: none; margin: 8px 0 0; padding: 0; max-height: 240px; overflow-y: auto; }
+.card h4 { margin: 14px 0 0; font: 700 14px/1.2 var(--f-display); }
+.chat { margin-top: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); padding: 8px; height: 250px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.chat > div { max-width: 90%; padding: 7px 10px; border-radius: 10px; font-size: 14px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat .u { align-self: flex-end; background: var(--btn); color: var(--btn-ink); border-bottom-right-radius: 3px; }
+.chat .a { align-self: flex-start; background: var(--panel); border: 1px solid var(--line); border-bottom-left-radius: 3px; }
+.chat .a.wait { color: var(--muted); font-style: italic; }
+.chat .src { display: block; margin-top: 5px; font: 11.5px/1.35 var(--f-mono); color: var(--muted); font-style: normal; }
+.chat .empty { margin: auto; text-align: center; color: var(--muted); font-size: 13.5px; }
+.sugg { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.sugg button { font: 12.5px var(--f-body); padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--panel); color: var(--ink); cursor: pointer; }
+.sugg button:hover { border-color: var(--hi); color: var(--hi); }
+.ask { display: flex; gap: 6px; }
+.ask input { flex: 1; min-width: 0; font: 14px var(--f-body); padding: 7px 10px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--panel); color: var(--ink); }
+.ask input:focus-visible, .rf input:focus-visible { outline: 2px solid var(--hi); outline-offset: 1px; }
+.rule { border-top: 1px solid var(--line); padding: 8px 0 6px; }
+.rule .chk { margin: 0; }
+.rf { font-size: 14px; line-height: 2.2; padding-left: 28px; }
+.rf input { width: 62px; font: 13px var(--f-mono); padding: 2px 5px; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--panel); color: var(--ink); }
+.rule.off .rf { opacity: .45; }
+.rule.edge { border: 1px dashed var(--line-strong); border-radius: 8px; padding: 8px 10px; margin-top: 8px; }
+.rule.edge .rf { padding-left: 0; }
+.mgrid { display: grid; gap: 14px; }
+@media (min-width: 900px) { .mgrid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); } .mgrid .mlist { max-height: 360px; } .mgrid pre { max-height: 360px; } }
 .alog li { padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; display: grid; grid-template-columns: 50px 72px minmax(0, 1fr); gap: 6px; }
 .alog time, .mlist time { font: 12.5px var(--f-mono); color: var(--muted); }
 .tag { font: 600 11.5px var(--f-mono); padding: 1px 6px; border-radius: 4px; background: var(--panel-2); align-self: start; text-align: center; }
@@ -196,9 +219,9 @@ pre { margin: 8px 0 0; background: var(--panel-2); border: 1px solid var(--line)
 </style>
 </head>
 <body>
-<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores">Bits&amp;Bytes · B&amp;B<b>Lab</b></a><span class="bb-sep">/</span><span class="bb-cat">Internet das Coisas</span><span class="bb-grow"></span><span class="bb-ver">v1.0.0</span><a class="bb-btn" href="documentacao.html" target="_blank" rel="noopener">Documentação</a></nav>
+<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores">Bits&amp;Bytes · B&amp;B<b>Lab</b></a><span class="bb-sep">/</span><span class="bb-cat">Internet das Coisas</span><span class="bb-grow"></span><span class="bb-ver">v1.1.0</span><a class="bb-btn" href="documentacao.html" target="_blank" rel="noopener">Documentação</a></nav>
 <header class="top">
-  <div class="brand"><h1>Gêmeo digital da vazão</h1><span>ESP32 · MQTT · FIWARE · aplicação</span></div>
+  <div class="brand"><h1>Flux.io</h1><span>gêmeo digital da vazão · ESP32 · MQTT · FIWARE</span></div>
   <div class="ctrls">
     <button class="btn" id="play" type="button">Pausar</button>
     <select class="btn" id="speed" aria-label="Velocidade">
@@ -290,15 +313,51 @@ pre { margin: 8px 0 0; background: var(--panel-2); border: 1px solid var(--line)
         <div id="pendTxt"></div>
         <div class="row"><button class="btn primary" id="approve" type="button">Aprovar</button><button class="btn" id="reject" type="button">Recusar</button></div>
       </div>
+      <div class="chat" id="chat" aria-live="polite"></div>
+      <div class="sugg" id="sugg">
+        <button type="button" data-q="Qual a vazão agora?">Qual a vazão agora?</button>
+        <button type="button" data-q="A válvula está aberta?">A válvula está aberta?</button>
+        <button type="button" data-q="Tem vazamento?">Tem vazamento?</button>
+        <button type="button" data-q="Quanto consumiu na última hora?">Consumo na última hora</button>
+        <button type="button" data-q="Qual foi o pico hoje?">Pico de hoje</button>
+        <button type="button" data-q="Quais são os gatilhos?">Quais são os gatilhos?</button>
+        <button type="button" data-q="Feche a válvula">Feche a válvula</button>
+      </div>
+      <form class="ask" id="ask"><input id="q" type="text" placeholder="Pergunte ou peça algo ao agente…" autocomplete="off" aria-label="Pergunta ao agente"><button class="btn primary" type="submit" id="askBtn">Enviar</button></form>
+      <p class="small" style="margin-top:8px">Agente simulado, com regras fixas, para a aula ser reproduzível. Cada resposta sai de uma consulta ao Orion ou ao STH-Comet: veja em Mensagens.</p>
+      <h4>Decisões do agente</h4>
       <ul class="alog" id="alog"></ul>
     </div>
     <div class="card">
-      <h3>Mensagens</h3>
-      <div class="row"><label class="chk" style="margin:0"><input type="checkbox" id="follow" checked><div><b>Acompanhar a última</b></div></label><button class="btn" id="copy" type="button" style="margin-left:auto">Copiar</button></div>
-      <ul class="mlist" id="mlist"></ul>
-      <p class="small" id="mHead" style="margin-top:10px"></p>
-      <pre id="mBody">Nenhuma mensagem ainda.</pre>
-      <div class="errbox" id="mErr"></div>
+      <h3>Gatilhos dos alertas</h3>
+      <p class="small">O agente confere estas regras a cada leitura. Mude os valores e veja quando ele passa a agir.</p>
+      <div class="rule" data-rule="night"><label class="chk"><input type="checkbox" data-rv="night.on"><div><b>1 · Vazamento noturno → liga o alarme</b></div></label>
+        <div class="rf">vazão ≥ <input type="number" data-rv="night.min" min="0.5" max="30" step="0.5" aria-label="Vazão mínima do vazamento noturno"> L/min por <input type="number" data-rv="night.dur" min="1" max="30" step="1" aria-label="Minutos seguidos do vazamento noturno"> min, das <input type="number" data-rv="night.from" min="0" max="23" step="1" aria-label="Hora de início da janela noturna"> h às <input type="number" data-rv="night.to" min="0" max="23" step="1" aria-label="Hora de fim da janela noturna"> h</div></div>
+      <div class="rule" data-rule="high"><label class="chk"><input type="checkbox" data-rv="high.on"><div><b>2 · Consumo alto → liga o alarme</b></div></label>
+        <div class="rf">vazão ≥ <input type="number" data-rv="high.min" min="1" max="40" step="0.5" aria-label="Vazão do consumo alto"> L/min por <input type="number" data-rv="high.dur" min="1" max="30" step="1" aria-label="Minutos seguidos do consumo alto"> min, a qualquer hora</div></div>
+      <div class="rule" data-rule="close"><label class="chk"><input type="checkbox" data-rv="close.on"><div><b>3 · Alarme sem efeito → fecha a válvula</b></div></label>
+        <div class="rf">alarme ligado há <input type="number" data-rv="close.after" min="1" max="60" step="1" aria-label="Minutos de alarme antes de fechar a válvula"> min e a água ainda corre</div></div>
+      <div class="rule" data-rule="silence"><label class="chk"><input type="checkbox" data-rv="silence.on"><div><b>4 · Tudo parado → desliga o alarme</b></div></label>
+        <div class="rf">vazão zero por <input type="number" data-rv="silence.after" min="1" max="30" step="1" aria-label="Minutos de vazão zero antes de desligar o alarme"> min</div></div>
+      <div class="rule edge"><b>No ESP32 (edge)</b>
+        <div class="rf">alarme local se vazão ≥ <input type="number" data-rv="edge" min="5" max="40" step="1" aria-label="Limite do alarme local no firmware"> L/min</div>
+        <p class="small" style="margin:0">Roda no firmware: vale mesmo sem internet e não passa pelo FIWARE.</p></div>
+      <div class="row" style="margin-top:10px"><button class="btn" id="rulesReset" type="button">Restaurar padrões</button></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3>Mensagens</h3>
+    <div class="mgrid">
+      <div>
+        <div class="row"><label class="chk" style="margin:0"><input type="checkbox" id="follow" checked><div><b>Acompanhar a última</b></div></label><button class="btn" id="copy" type="button" style="margin-left:auto">Copiar</button></div>
+        <ul class="mlist" id="mlist"></ul>
+      </div>
+      <div>
+        <p class="small" id="mHead" style="margin:0"></p>
+        <pre id="mBody">Nenhuma mensagem ainda.</pre>
+        <div class="errbox" id="mErr"></div>
+      </div>
     </div>
   </section>
 </main>
@@ -321,7 +380,7 @@ const INFO = {
   tank: ['Caixa d\'água', 'mundo físico', 'Faz parte da instalação real. O gêmeo não sabe o nível dela porque não há sensor aqui: o gêmeo só representa o que é medido.'],
   sensor: ['Sensor de vazão YF-S201', 'edge · sensor', 'Turbina com sensor Hall: gera pulsos proporcionais à vazão (f = 7,5 × Q, com Q em L/min; cerca de 450 pulsos por litro). Faixa útil de 1 a 30 L/min: abaixo de 1 L/min a turbina mal gira e um gotejamento passa despercebido.'],
   valve: ['Válvula solenoide', 'edge · atuador', 'Válvula normalmente aberta, acionada por um relé no GPIO 26: sem energia a água passa; energizada, fecha. É o que o comando close movimenta.'],
-  esp: ['ESP32 (edge)', 'edge · dispositivo', 'Conta os pulsos por interrupção, calcula vazão e volume, publica a cada 60 s em UltraLight 2.0 via MQTT e assina o tópico de comandos. Mantém uma regra local de segurança (Q ≥ 25 L/min liga o alarme sem esperar a nuvem) e um buffer quando a rede cai. Não conhece o Orion: só fala com o broker.'],
+  esp: ['ESP32 (edge)', 'edge · dispositivo', 'Conta os pulsos por interrupção, calcula vazão e volume, publica a cada 60 s em UltraLight 2.0 via MQTT e assina o tópico de comandos. Mantém uma regra local de segurança (acima de 25 L/min por padrão, ajustável em Gatilhos dos alertas, liga o alarme sem esperar a nuvem) e um buffer quando a rede cai. Não conhece o Orion: só fala com o broker.'],
   router: ['Wi-Fi e internet', 'fronteira edge/cloud', 'Separa o que roda junto da instalação do que roda no servidor. É aqui que aparecem latência e quedas de conexão.'],
   mqtt: ['Mosquitto (broker MQTT)', 'cloud · transporte', 'Publish/subscribe na porta 1883: desacopla quem publica de quem consome. Não interpreta o conteúdo nem guarda histórico; com QoS 0, se ninguém assina o tópico, a mensagem some.'],
   iota: ['IoT Agent UltraLight', 'cloud · tradutor', 'Traduz entre o mundo dos dispositivos (MQTT + UltraLight) e o mundo NGSI. Pelo provisionamento (service group com apikey TEF e o device flow001) sabe que f vira flow e que flow001 é a entidade urn:ngsi-ld:WaterMeter:001. Registra os comandos no Orion e os publica em /TEF/flow001/cmd.'],
@@ -331,7 +390,7 @@ const INFO = {
   mongosth: ['mongo-db-sth', 'cloud · banco', 'Banco sth_smart, coleção sth_/_urn:ngsi-ld:WaterMeter:001_WaterMeter, com os valores brutos e, ao lado, a coleção .aggr com os agregados.'],
   twin: ['Gêmeo digital (visualização)', 'aplicação', 'O mesmo desenho da instalação, preenchido só com o que a aplicação leu do Orion. Compare com o lado físico: atraso, o que o gêmeo não sabe (nível da caixa, onde está o vazamento) e o selo de sincronia.'],
   dash: ['App do gêmeo (dashboard)', 'aplicação', 'Consulta o Orion (tempo real) e o STH-Comet (histórico) por HTTP, ou seja, por pull. Envia comandos atualizando o atributo de comando da entidade no Orion.'],
-  agent: ['Agente de IA', 'aplicação', 'Observa (lê o Orion e o STH-Comet), analisa e age (envia comandos pelas mesmas APIs). Pode agir sozinho ou pedir aprovação a uma pessoa. Aqui as decisões são regras fixas, para que a aula seja reproduzível.'] };
+  agent: ['Agente de IA', 'aplicação', 'Observa (lê o Orion e o STH-Comet), analisa e age (envia comandos pelas mesmas APIs). Pode agir sozinho ou pedir aprovação a uma pessoa, e responde perguntas no chat consultando as mesmas APIs. Aqui as decisões seguem os gatilhos ajustáveis do cartão Gatilhos dos alertas e o chat entende frases por regras fixas, para que a aula seja reproduzível.'] };
 
 let seed = 20261208;
 const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
@@ -349,8 +408,12 @@ const S = {
   orion: { flow: 0, volume: 1532, valve: 'open', alarm: 'off', mod: 0, cmd: {} },
   sth: [], real: [], app: [], dash: { mod: null },
   agent: { mode: 'auto', hist: [], pending: null, notes: {}, alertAt: null, cool: {}, log: [], seen: null },
+  rules: null, asking: 0,
   manual: [], msgs: [], sel: null, follow: true, show: { tel: true, ntf: true, qry: true, cmd: true }, tour: null };
 let mid = 0;
+const RULES0 = { night: { on: true, min: 1, dur: 10, from: 0, to: 5 }, high: { on: true, min: 15, dur: 5 }, close: { on: true, after: 10 }, silence: { on: true, after: 5 }, edge: 25 };
+S.rules = JSON.parse(JSON.stringify(RULES0));
+const lookback = () => { const R = S.rules; return Math.max(15, R.night.dur, R.high.dur, R.silence.after) + 1; };
 
 /* ---------- desenho ---------- */
 const P = {
@@ -434,7 +497,7 @@ function buildSVG() {
   <text class="lbl" x="240" y="537" text-anchor="middle">buzzer</text><text class="lbl" x="292" y="537" text-anchor="middle">LED</text>
   <text class="lbl" x="16" y="560" id="fKeyTxt" style="fill:var(--err);display:none">firmware com apikey "tef" (errada)</text>
   <text class="lbl" x="16" y="582" style="fill:var(--ink)">O edge calcula: Q = f ÷ 7,5 L/min</text>
-  <text class="lbl" x="16" y="602">Regra local: Q ≥ 25 L/min liga o alarme</text>
+  <text class="lbl" x="16" y="602" id="edgeRule">Regra local: Q ≥ 25 L/min liga o alarme</text>
   <text class="lbl" x="16" y="622" id="edgeBuf">Buffer local: vazio</text>
   <g class="node" data-n="router" id="n_router"><rect class="box" x="356" y="458" width="28" height="24" rx="4"/><path d="M362 458 l-4 -12 M378 458 l4 -12" stroke="var(--line-strong)" stroke-width="1.6"/></g>
   <text class="zs" x="370" y="522" text-anchor="middle">Wi-Fi · internet</text>
@@ -497,7 +560,7 @@ function fly(name, kind, label, o = {}) {
 }
 function frame(now) {
   const dt = Math.min(400, now - lastF); lastF = now;
-  if (S.running || S.tour) ac += dt;
+  if (S.running || S.tour || S.asking) ac += dt;
   if (S.running && !S.tour && !S.prep && ac >= nextCycle) { nextCycle = ac + cycleMs(); cycle(); }
   for (const j of jobs.slice()) if (ac >= j.at) { jobs.splice(jobs.indexOf(j), 1); j.fn(); }
   for (const p of active.slice()) {
@@ -585,7 +648,8 @@ function physStep() {
   S.real.push({ t: S.t, v: q }); if (S.real.length > 300) S.real.shift();
   p.q = q < 1 ? 0 : r1(q * (1 + (rnd() - .5) * .03));
   p.vol = r1(p.vol + p.q);
-  if (p.q >= 25 && p.alarm === 'off') p.alarm = 'local'; else if (p.alarm === 'local' && p.q < 25) p.alarm = 'off';
+  const lim = S.rules.edge;
+  if (p.q >= lim && p.alarm === 'off') p.alarm = 'local'; else if (p.alarm === 'local' && p.q < lim) p.alarm = 'off';
   p.level = Math.max(30, Math.min(88, p.level - p.q * .1 + .7));
 }
 const reading = () => ({ t: S.t, f: S.phys.q, v: S.phys.vol, vs: S.phys.valve, a: S.phys.alarm });
@@ -596,7 +660,7 @@ function sthPush(batch) { for (const r of batch) S.sth.push({ t: r.t, v: r.f });
 function execute(cmd) {
   const p = S.phys;
   if (cmd === 'alert') p.alarm = 'on';
-  if (cmd === 'silence') p.alarm = p.q >= 25 ? 'local' : 'off';
+  if (cmd === 'silence') p.alarm = p.q >= S.rules.edge ? 'local' : 'off';
   if (cmd === 'close') p.valve = 'closed';
   if (cmd === 'open') p.valve = 'open';
 }
@@ -666,9 +730,9 @@ async function agentCycle0(withSth) {
   const v = { ...S.orion };
   await fly('ag_or~', 'qry', '200');
   if (withSth) {
-    log({ kind: 'qry', hop: 'Agente → STH-Comet', proto: 'HTTP GET · API do STH', body: `GET /STH/v1/contextEntities/type/${TYPE}/id/${ENT}/attributes/flow?lastN=15\n${HDR}` });
+    log({ kind: 'qry', hop: 'Agente → STH-Comet', proto: 'HTTP GET · API do STH', body: `GET /STH/v1/contextEntities/type/${TYPE}/id/${ENT}/attributes/flow?lastN=${lookback()}\n${HDR}` });
     await fly('ag_sth', 'qry', 'GET');
-    S.agent.hist = S.sth.slice(-15);
+    S.agent.hist = S.sth.slice(-lookback());
     await fly('ag_sth~', 'qry', '200');
   }
   S.agent.seen = v;
@@ -678,21 +742,28 @@ async function agentCycle0(withSth) {
 function alog(tag, text) { S.agent.log.unshift({ t: S.t, tag, text }); if (S.agent.log.length > 50) S.agent.log.pop(); renderAgent(); }
 function once(k, tag, text) { if (S.agent.notes[k]) return; S.agent.notes[k] = 1; alog(tag, text); }
 const clear = k => { delete S.agent.notes[k]; };
+const inWin = (h, a, b) => a === b ? true : a < b ? h >= a && h < b : h >= a || h < b;
+const hh = h => String(h).padStart(2, '0') + 'h';
 function think(v) {
-  const A = S.agent, h = Math.floor((S.t % 1440) / 60), age = S.t - v.mod;
+  const A = S.agent, R = S.rules, h = Math.floor((S.t % 1440) / 60), age = S.t - v.mod;
   if (age > 4) { once('stale', 'alerta', `Os dados do Orion estão parados há ${age} min (TimeInstant ${hhmm(v.mod)}). Não atuo sobre a instalação com dados velhos; aviso o operador para checar a conexão e o IoT Agent.`); return; }
   clear('stale');
-  const hist = A.hist.filter(p => S.t - p.t <= 16);
+  const hist = A.hist.filter(p => S.t - p.t <= lookback() + 1);
   if (v.flow > 0 && hist.length === 0) once('nohist', 'alerta', 'O tempo real chega, mas o STH-Comet não devolve leituras recentes. Falta a subscription?'); else clear('nohist');
-  const run = (n, th) => { const r = hist.slice(-n); return r.length >= n && r.every(p => p.v >= th); };
+  const run = (n, th) => { const r = hist.slice(-n); return r.length >= n && r.every(p => p.v >= th && p.v > 0); };
   if (v.valve === 'open') {
     clear('insp');
-    if (h < 5 && run(10, 1)) {
-      if (v.alarm !== 'on') return propose('alert', `Vazão contínua de ${nf(v.flow)} L/min há 10 min às ${hhmm(S.t)}, horário sem uso esperado: padrão típico de vazamento.`);
-      if (A.alertAt != null && S.t - A.alertAt >= 10) return propose('close', `O alarme está ligado há ${S.t - A.alertAt} min e a vazão continua. Fecho a válvula para limitar a perda.`);
-    } else if (run(5, 15) && v.alarm !== 'on') return propose('alert', `Consumo acima de 15 L/min há 5 min (${nf(v.flow)} L/min agora). Pode ser mangueira esquecida ou rompimento.`);
-    if (v.alarm === 'local') once('local', 'observa', 'O próprio ESP32 ligou o alarme local (Q ≥ 25 L/min). O edge reagiu sem esperar a nuvem.'); else clear('local');
-    if (v.alarm === 'on' && v.flow === 0 && hist.length >= 5 && hist.slice(-5).every(p => p.v === 0)) return propose('silence', 'A vazão está zerada há 5 min. Desligo o alarme.');
+    if (v.alarm !== 'on') {
+      if (R.night.on && inWin(h, R.night.from, R.night.to) && run(R.night.dur, R.night.min))
+        return propose('alert', `Gatilho 1: vazão contínua de ${nf(v.flow)} L/min há ${R.night.dur} min às ${hhmm(S.t)}, dentro da janela noturna (${hh(R.night.from)}–${hh(R.night.to)}). Padrão típico de vazamento.`);
+      if (R.high.on && run(R.high.dur, R.high.min))
+        return propose('alert', `Gatilho 2: consumo acima de ${nf(R.high.min)} L/min há ${R.high.dur} min (${nf(v.flow)} L/min agora). Pode ser mangueira esquecida ou rompimento.`);
+    }
+    if (R.close.on && v.alarm === 'on' && A.alertAt != null && S.t - A.alertAt >= R.close.after && v.flow > 0)
+      return propose('close', `Gatilho 3: o alarme está ligado há ${S.t - A.alertAt} min e a água continua correndo (${nf(v.flow)} L/min). Fecho a válvula para limitar a perda.`);
+    if (v.alarm === 'local') once('local', 'observa', `O próprio ESP32 ligou o alarme local (vazão ≥ ${R.edge} L/min, regra do firmware). O edge reagiu sem esperar a nuvem.`); else clear('local');
+    if (R.silence.on && v.alarm === 'on' && v.flow === 0 && hist.length >= R.silence.after && hist.slice(-R.silence.after).every(p => p.v === 0))
+      return propose('silence', `Gatilho 4: a vazão está zerada há ${R.silence.after} min. Desligo o alarme.`);
   } else if (v.flow === 0) once('insp', 'observa', 'Válvula fechada e vazão zerada. Recomendo uma inspeção antes de reabrir; não reabro sozinho.');
 }
 function propose(cmd, why) {
@@ -772,7 +843,7 @@ function fastForward(to) {
   S.dash = { flow: o.flow, volume: o.volume, valve: o.valve, alarm: o.alarm, mod: o.mod };
   const have = new Set(S.app.map(p => p.t));
   for (const p of S.sth.slice(-100)) if (!have.has(p.t)) S.app.push(p);
-  S.app.sort((a, b) => a.t - b.t); S.agent.hist = S.sth.slice(-15);
+  S.app.sort((a, b) => a.t - b.t); S.agent.hist = S.sth.slice(-lookback());
   drawChart(); render();
 }
 
@@ -957,14 +1028,215 @@ $('#copy').addEventListener('click', async () => {
   setTimeout(() => { $('#copy').textContent = 'Copiar'; }, 1500);
 });
 
+/* ---------- gatilhos ---------- */
+const RLIM = { 'night.min': [0.5, 30], 'night.dur': [1, 30], 'night.from': [0, 23], 'night.to': [0, 23], 'high.min': [1, 40], 'high.dur': [1, 30], 'close.after': [1, 60], 'silence.after': [1, 30], edge: [5, 40] };
+const getR = k => k.split('.').reduce((o, x) => o[x], S.rules);
+function putR(k, v) { const ks = k.split('.'), last = ks.pop(); ks.reduce((o, x) => o[x], S.rules)[last] = v; }
+function fillRules() {
+  for (const i of document.querySelectorAll('[data-rv]')) { const v = getR(i.dataset.rv); if (i.type === 'checkbox') i.checked = v; else i.value = v; }
+  for (const d of document.querySelectorAll('[data-rule]')) d.classList.toggle('off', !S.rules[d.dataset.rule].on);
+  setT('edgeRule', `Regra local: Q ≥ ${S.rules.edge} L/min liga o alarme`);
+}
+function ruleLine(n) {
+  const R = S.rules, off = r => r.on ? '' : ' (desligado)';
+  return [
+    `1. Vazamento noturno${off(R.night)}: vazão ≥ ${nf(R.night.min)} L/min por ${R.night.dur} min, das ${hh(R.night.from)} às ${hh(R.night.to)} → ligo o alarme.`,
+    `2. Consumo alto${off(R.high)}: vazão ≥ ${nf(R.high.min)} L/min por ${R.high.dur} min → ligo o alarme.`,
+    `3. Alarme sem efeito${off(R.close)}: alarme ligado há ${R.close.after} min e a água ainda corre → fecho a válvula.`,
+    `4. Tudo parado${off(R.silence)}: vazão zero por ${R.silence.after} min → desligo o alarme.`,
+    `No ESP32 (edge): alarme local com vazão ≥ ${R.edge} L/min, mesmo sem internet.`][n];
+}
+const RLINE = { night: 0, high: 1, close: 2, silence: 3, edge: 4 };
+function setRule(k, v, src) {
+  const lim = RLIM[k];
+  if (lim) { v = Math.min(lim[1], Math.max(lim[0], v)); if (!k.endsWith('.min')) v = Math.round(v); else v = Math.round(v * 2) / 2; }
+  putR(k, v); fillRules();
+  const line = ruleLine(RLINE[k.split('.')[0]]);
+  alog('regra', `${src === 'chat' ? 'Gatilho alterado pelo chat' : 'Gatilho alterado'}: ${line}`);
+  render(); return line;
+}
+for (const i of document.querySelectorAll('[data-rv]')) i.addEventListener('change', () => {
+  if (i.type === 'checkbox') return setRule(i.dataset.rv, i.checked);
+  const v = parseFloat(String(i.value).replace(',', '.'));
+  if (Number.isNaN(v)) { fillRules(); return; }
+  setRule(i.dataset.rv, v);
+});
+$('#rulesReset').addEventListener('click', () => { S.rules = JSON.parse(JSON.stringify(RULES0)); fillRules(); alog('regra', 'Gatilhos de volta aos valores padrão.'); render(); });
+
+/* ---------- chat com o agente ---------- */
+const chatLog = [];
+const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const STHURL = `/STH/v1/contextEntities/type/${TYPE}/id/${ENT}/attributes/flow`;
+function renderChat() {
+  const c = $('#chat');
+  c.innerHTML = chatLog.map(m => `<div class="${m.who}${m.wait ? ' wait' : ''}">${esc(m.text)}${m.src ? `<span class="src">fonte: ${esc(m.src)}</span>` : ''}</div>`).join('')
+    || '<p class="empty">Pergunte, por exemplo, "qual a vazão agora?", "tem vazamento?" ou "mude o consumo alto para 12".</p>';
+  c.scrollTop = c.scrollHeight;
+}
+async function getOrion() {
+  const m = log({ kind: 'qry', hop: 'Agente → Orion', proto: 'HTTP GET · NGSI v2 · pergunta do chat', body: `GET /v2/entities/${ENT}?options=keyValues\n${HDR}` });
+  await fly('ag_or', 'qry', 'GET'); const o = { ...S.orion }; await fly('ag_or~', 'qry', '200');
+  m.body += `\n\n200 OK\n${JSON.stringify(keyValues(o), null, 2)}`; renderMsgs(); return o;
+}
+async function getSth(q, pick) {
+  const m = log({ kind: 'qry', hop: 'Agente → STH-Comet', proto: 'HTTP GET · API do STH · pergunta do chat', body: `GET ${STHURL}?${q}\n${HDR}` });
+  await fly('ag_sth', 'qry', 'GET'); const pts = pick(); await fly('ag_sth~', 'qry', '200');
+  return { m, pts };
+}
+const rawBody = pts => JSON.stringify({ contextResponses: [{ contextElement: { attributes: [{ name: 'flow', values: pts.slice(-4).map(p => ({ recvTime: iso(p.t), attrType: 'Number', attrValue: p.v })) }], id: ENT, isPattern: false, type: TYPE }, statusCode: { code: '200', reasonPhrase: 'OK' } }] }, null, 2) + (pts.length > 4 ? `\n(${pts.length} valores; mostrando os 4 últimos)` : '');
+function stale(o) { const age = S.t - o.mod; return age > 4 ? `\n\nAtenção: o último dado no Orion é das ${hhmm(o.mod)}, há ${age} min. O ESP32 pode estar sem conexão, ou algo no caminho parou.` : ''; }
+function sthGap(pts) { const last = pts[pts.length - 1]; return !last || S.t - last.t > 4 ? `\n\nO STH-Comet não recebe leituras desde ${last ? hhmm(last.t) : 'o começo'}. A subscription para o STH pode estar faltando, ou os dados não chegam ao Orion.` : ''; }
+const dayStart = () => Math.floor(S.t / 1440) * 1440;
+const ORSRC = o => `Orion · GET /v2/entities/…:001?options=keyValues · TimeInstant ${hhmm(o.mod)}`;
+function notYet(o, k) {
+  const pair = k === 'valve' ? ['close', 'open'] : ['alert', 'silence'];
+  const c = pair.map(x => [x, S.orion.cmd[x]]).filter(([, s]) => s && s.status === 'OK' && s.t >= o.mod).sort((a, b) => b[1].t - a[1].t)[0];
+  return c ? `\n\nO comando ${c[0]} foi confirmado às ${hhmm(c[1].t)} (${c[0]}_status = OK), mas o atributo ${k} só muda no Orion quando chegar a próxima leitura do ESP32. Comando confirmado e estado informado são coisas diferentes.` : '';
+}
+async function attr(k) {
+  const o = await getOrion(), R = S.rules;
+  let txt;
+  if (k === 'flow') txt = `Agora a vazão é ${nf(o.flow)} L/min.` + (o.valve === 'closed' ? ' A válvula está fechada, então nada passa.' : o.flow === 0 ? ' Ninguém está usando água neste momento. Lembre que o sensor não mede menos de 1 L/min.' : o.flow >= R.high.min ? ` Está acima do gatilho de consumo alto (${nf(R.high.min)} L/min).` : '');
+  if (k === 'valve') txt = `A válvula está ${VAL[o.valve]}.` + (o.valve === 'closed' ? ' Para reabrir, peça "abra a válvula".' : '');
+  if (k === 'alarm') txt = o.alarm === 'on' ? 'O alarme está ligado, por um comando que veio da nuvem.' : o.alarm === 'local' ? `O alarme está ligado pelo próprio ESP32: regra local do firmware, vazão ≥ ${R.edge} L/min.` : 'O alarme está desligado.';
+  if (k === 'volume') txt = `O hidrômetro marca ${nf(o.volume)} L acumulados.`;
+  if (k === 'mod') txt = `A última leitura chegou ao Orion às ${hhmm(o.mod)} (atributo TimeInstant), há ${S.t - o.mod} min.`;
+  if (k === 'valve' || k === 'alarm') txt += notYet(o, k);
+  return { text: txt + stale(o), src: ORSRC(o) };
+}
+async function lastHour(kind) {
+  const { m, pts } = await getSth('lastN=60', () => S.sth.filter(p => p.t > S.t - 60));
+  m.body += `\n\n200 OK\n${rawBody(pts)}`; renderMsgs();
+  if (!pts.length) return { text: 'O STH-Comet não tem leituras da última hora.' + sthGap(pts), src: 'STH-Comet · lastN=60' };
+  const sum = pts.reduce((s, p) => s + p.v, 0), use = pts.filter(p => p.v > 0);
+  const txt = kind === 'sum'
+    ? `Na última hora passaram cerca de ${nf(sum)} L. Somei ${pts.length} leituras do STH-Comet: cada uma é a vazão média de 1 minuto, então L/min × 1 min dá litros.`
+    : `A vazão média da última hora foi ${nf(sum / pts.length)} L/min. Contando só os ${use.length} minutos com uso, ${nf(use.length ? use.reduce((s, p) => s + p.v, 0) / use.length : 0)} L/min.`;
+  return { text: txt + (pts.length < 55 ? `\n\nSó ${pts.length} das 60 leituras esperadas estão no histórico.` : '') + sthGap(pts), src: 'STH-Comet · lastN=60' };
+}
+async function today(kind) {
+  const d0 = dayStart(), q = `aggrMethod=${kind}&aggrPeriod=hour&dateFrom=${iso(d0).replace('Z', '.000Z')}`;
+  const { m, pts } = await getSth(q, () => S.sth.filter(p => p.t >= d0));
+  const byH = {};
+  for (const p of pts) { const h = Math.floor((p.t - d0) / 60); const b = byH[h] || (byH[h] = { samples: 0, sum: 0, max: 0 }); b.samples++; b.sum += p.v; b.max = Math.max(b.max, p.v); }
+  const points = Object.entries(byH).map(([h, b]) => ({ offset: +h, samples: b.samples, [kind]: r1(kind === 'sum' ? b.sum : b.max) }));
+  m.body += `\n\n200 OK\n${JSON.stringify({ contextResponses: [{ contextElement: { attributes: [{ name: 'flow', values: [{ _id: { origin: iso(d0), resolution: 'hour' }, points }] }], id: ENT, isPattern: false, type: TYPE }, statusCode: { code: '200', reasonPhrase: 'OK' } }] }, null, 2)}`; renderMsgs();
+  if (!pts.length) return { text: 'O STH-Comet ainda não tem leituras de hoje.' + sthGap(pts), src: `STH-Comet · aggrMethod=${kind}&aggrPeriod=hour` };
+  if (kind === 'sum') {
+    const tot = pts.reduce((s, p) => s + p.v, 0), top = points.reduce((a, b) => b.sum > a.sum ? b : a);
+    return { text: `Hoje, desde 00:00, passaram cerca de ${nf(tot)} L. A hora de maior consumo foi a das ${hh(top.offset)}, com ${nf(top.sum)} L.` + sthGap(pts), src: `STH-Comet · aggrMethod=sum&aggrPeriod=hour (agregado por hora)` };
+  }
+  const pk = pts.reduce((a, b) => b.v > a.v ? b : a);
+  return { text: `O pico de hoje foi ${nf(pk.v)} L/min, às ${hhmm(pk.t)}.` + (pk.v >= S.rules.edge ? ` Passou do limite do alarme local do ESP32 (${S.rules.edge} L/min).` : '') + sthGap(pts), src: `STH-Comet · aggrMethod=max&aggrPeriod=hour; o minuto exato vem das leituras brutas` };
+}
+async function history() {
+  const { m, pts } = await getSth('lastN=10', () => S.sth.slice(-10));
+  m.body += `\n\n200 OK\n${rawBody(pts)}`; renderMsgs();
+  if (!pts.length) return { text: 'O histórico está vazio.' + sthGap(pts), src: 'STH-Comet · lastN=10' };
+  return { text: 'Últimas leituras no STH-Comet:\n' + pts.map(p => `${hhmm(p.t)}  ${nf(p.v)} L/min`).join('\n') + sthGap(pts), src: 'STH-Comet · lastN=10' };
+}
+async function diagnose() {
+  const o = await getOrion(), R = S.rules, n = lookback();
+  const { m, pts } = await getSth(`lastN=${n}`, () => S.sth.slice(-n));
+  m.body += `\n\n200 OK\n${rawBody(pts)}`; renderMsgs();
+  const h = Math.floor((S.t % 1440) / 60), night = inWin(h, R.night.from, R.night.to);
+  let c = 0; for (let i = pts.length - 1; i >= 0 && pts[i].v > 0 && pts[i].v >= R.night.min; i--) c++;
+  let hi = 0; for (let i = pts.length - 1; i >= 0 && pts[i].v >= R.high.min; i--) hi++;
+  let any = 0; for (let i = pts.length - 1; i >= 0 && pts[i].v > 0; i--) any++;
+  const alarm = o.alarm === 'off' ? 'O alarme está desligado.' : `O alarme está ${o.alarm === 'local' ? 'ligado pelo ESP32' : 'ligado'}.`;
+  let txt;
+  if (o.valve === 'closed') txt = `A válvula está fechada: nenhuma água passa. ${alarm} Antes de reabrir, vale inspecionar a instalação.`;
+  else if (c >= R.night.dur && night) txt = `Sim, parece vazamento: são ${c} min seguidos com vazão ≥ ${nf(R.night.min)} L/min (agora ${nf(o.flow)} L/min), dentro da janela noturna (${hh(R.night.from)}–${hh(R.night.to)}). ${alarm}` + (R.night.on ? '' : ' O gatilho 1 está desligado, por isso eu não agi.');
+  else if (hi >= R.high.dur) txt = `O consumo está alto: ${hi} min seguidos acima de ${nf(R.high.min)} L/min (agora ${nf(o.flow)} L/min). Pode ser mangueira esquecida ou rompimento. ${alarm}`;
+  else if (c >= R.night.dur) txt = `Há ${c} min seguidos de vazão (agora ${nf(o.flow)} L/min), mas fora da janela noturna (${hh(R.night.from)}–${hh(R.night.to)}). De dia isso pode ser uso normal, como banho ou máquina de lavar; o gatilho 1 só olha a madrugada. ${alarm}`;
+  else if (o.flow === 0) txt = `Nada fora do normal: a vazão está zerada. ${alarm} Um gotejamento abaixo de 1 L/min não apareceria, porque a turbina do sensor mal gira.`;
+  else if (night && any >= R.night.dur) txt = `Há ${any} min seguidos de vazão de madrugada (agora ${nf(o.flow)} L/min), mas abaixo do limite do gatilho 1 (${nf(R.night.min)} L/min), por isso não disparei. Se isso for vazamento, o limite está alto demais. ${alarm}`;
+  else txt = `Nada fora do normal: vazão de ${nf(o.flow)} L/min${any > 1 ? `, há ${any} min seguidos` : ''}, abaixo dos gatilhos. ${alarm}`;
+  return { text: txt + stale(o) + sthGap(pts), src: `Orion (estado atual) + STH-Comet (lastN=${n})` };
+}
+function why() {
+  const d = S.agent.log.find(e => e.tag === 'analisa' || (e.tag === 'age' && e.text.startsWith('A pedido no chat')));
+  if (d && d.tag === 'age') return { text: `Às ${hhmm(d.t)} você me pediu no chat e eu obedeci: ${d.text.replace('A pedido no chat, envio', 'enviei')} Não foi decisão minha; nenhum gatilho tinha disparado.`, src: 'registro de decisões do agente' };
+  if (!d) return { text: 'Ainda não tomei nenhuma decisão. Eu só ajo quando um gatilho dispara; pergunte "quais são os gatilhos?".' };
+  const after = S.agent.log.slice(0, S.agent.log.indexOf(d)).reverse().find(e => e.tag === 'age' || e.tag === 'aguarda');
+  return { text: `Minha última decisão foi às ${hhmm(d.t)}: ${d.text}` + (after ? `\n\nDepois: ${after.text}` : ''), src: 'registro de decisões do agente' };
+}
+async function order(cmd) {
+  const o = await getOrion();
+  const done = { close: o.valve === 'closed', open: o.valve === 'open', alert: o.alarm === 'on', silence: o.alarm === 'off' }[cmd];
+  const now = { close: 'A válvula já está fechada', open: 'A válvula já está aberta', alert: 'O alarme já está ligado', silence: 'O alarme já está desligado' }[cmd];
+  if (done) return { text: `${now}, segundo o Orion. Não envio nada.` + stale(o), src: ORSRC(o) };
+  if (S.maturity !== 'twin') { await sendCommand(cmd, 'Agente'); return { text: `No nível "${S.maturity === 'model' ? 'modelo' : 'sombra'}" o digital não atua sobre a instalação. Deixei a ordem de ${CMDN[cmd]} para uma pessoa executar (veja Nível de integração).` }; }
+  const before = S.orion.cmd[cmd];
+  alog('age', `A pedido no chat, envio o comando ${cmd} (${CMDN[cmd]}).`);
+  await sendCommand(cmd, 'Agente');
+  const st = S.orion.cmd[cmd], hitl = S.agent.mode === 'hitl' ? ' O pedido veio de uma pessoa, então não precisei de aprovação.' : '';
+  const src = `Orion · PATCH /v2/entities/…:001/attrs {"${cmd}": {"type": "command", "value": ""}}`;
+  if (st && st !== before && st.status === 'OK') return { text: `Feito: mandei ${CMDN[cmd]}. O ESP32 confirmou e o Orion mostra ${cmd}_status = OK. O atributo ${cmd === 'close' || cmd === 'open' ? 'valve' : 'alarm'} da entidade muda na próxima leitura que o ESP32 publicar.` + hitl, src };
+  if (st && st !== before) return { text: `Enviei o comando, mas ${cmd}_status continua ${st.status}: o ESP32 não confirmou. Veja o ✗ no diagrama e a mensagem em vermelho.` + hitl, src };
+  return { text: 'O comando não chegou ao dispositivo: o Orion não conseguiu repassá-lo ao IoT Agent. Veja a mensagem em vermelho em Mensagens.', src };
+}
+function ruleByChat(n, v) {
+  const has = re => re.test(n), mins = has(/\bminutos?\b/);
+  let k = null;
+  if (has(/\b(local|esp|esp32|edge|firmware|placa)\b/)) k = 'edge';
+  else if (has(/fech|valvula/)) k = 'close.after';
+  else if (has(/deslig|silenc|zerad|parad/)) k = 'silence.after';
+  else if (has(/noturn|vazament|madrugada|noite/)) k = mins ? 'night.dur' : 'night.min';
+  else if (has(/\balto\b|consumo|mangueira|excess/)) k = mins ? 'high.dur' : 'high.min';
+  if (!k) return { text: 'Qual gatilho? Diga, por exemplo, "mude o gatilho noturno para 1,5", "mude o consumo alto para 12" ou "consumo alto por 3 minutos".' };
+  const line = setRule(k, v, 'chat');
+  return { text: `Pronto. ${line}` + (k === 'edge' ? '\n\nEssa regra roda no firmware do ESP32. Numa instalação real, mudá-la exige regravar a placa ou criar um comando de configuração; aqui ela vale na hora.' : ''), src: 'cartão Gatilhos dos alertas' };
+}
+const HELP = 'Posso responder sobre:\n• vazão, válvula, alarme, volume e última leitura (consulto o Orion);\n• consumo, média, pico e histórico (consulto o STH-Comet);\n• se há vazamento (Orion + STH-Comet);\n• os gatilhos e por que tomei a última decisão.\n\nTambém executo ordens: "feche a válvula", "abra a válvula", "ligue o alarme", "desligue o alarme". E mudo gatilhos: "mude o consumo alto para 12".';
+async function reply(raw) {
+  const n = ' ' + norm(raw).replace(/[?!.;:]/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
+  const has = re => re.test(n), num = (n.match(/(\d+(?:[.,]\d+)?)/) || [])[1];
+  if (has(/^ (oi|ola|bom dia|boa tarde|boa noite|e ai) $/)) return { text: 'Olá! Sou o agente do Flux.io. Pergunte sobre a vazão, a válvula, o alarme, o consumo ou os gatilhos, ou peça para eu agir ("feche a válvula").' };
+  if (has(/ajuda|o que (voce )?(sabe|pode|faz)|exemplos?\b|que perguntas/)) return { text: HELP };
+  const CMDRE = [
+    ['silence', /\b(desligue|desligar|desliga|silencie|silenciar|silencia|apague|apagar|cale)\b.*\b(alarme|sirene|buzzer)/],
+    ['alert', /\b(ligue|ligar|liga|ative|ativar|ativa|acione|acionar|aciona|dispare|disparar|toque|tocar)\b.*\b(alarme|sirene|buzzer)/],
+    ['close', /\b(feche|fechar|fecha|bloqueie|bloquear|corte|cortar)\b.*\b(valvula|agua|registro)/],
+    ['open', /\b(abra|abrir|abre|libere|liberar|reabra|reabrir)\b.*\b(valvula|agua|registro)/]];
+  for (const [cmd, re] of CMDRE) if (re.test(n)) return order(cmd);
+  if (num && (has(/\b(mud|alter|ajust|coloq|defin|pass|ponh|troqu|baix|aument|sub|reduz)/) || has(/\b(gatilho|limite|consumo alto|noturno|alarme local)\b.*\b(para|por|em)\b \d/))) return ruleByChat(n, parseFloat(num.replace(',', '.')));
+  if (has(/gatilho|trigger|\bregras?\b|\blimites?\b|criterio|quando (voce )?(age|agir|alerta|dispara|liga)/)) return { text: 'Gatilhos que eu confiro a cada leitura:\n' + [0, 1, 2, 3, 4].map(ruleLine).join('\n') + '\n\nAjuste no cartão Gatilhos dos alertas ou peça aqui, por exemplo: "mude o consumo alto para 12".', src: 'configuração do agente (aplicação) e do firmware (edge)' };
+  if (has(/por ?que|motivo|expli|justifi/)) return why();
+  if (has(/vazament|vazando|\bvaza\b|tudo (bem|certo|ok)|\bnormal\b|problema|anomal|resumo|situacao|status geral|como (esta|anda|vai)/)) return diagnose();
+  if (has(/consum|gast|litros|quanto (de )?agua|quanto (foi|usou|passou|gastou)/)) return has(/hoje|\bdia\b/) ? today('sum') : lastHour('sum');
+  if (has(/pico|maxim|\bmaior\b|mais alt/)) return today('max');
+  if (has(/\bmedia\b/)) return lastHour('mean');
+  if (has(/historic|ultimas|leituras|grafico|serie|tendencia/)) return history();
+  if (has(/volume|hidrometro|acumulad|totaliz/)) return attr('volume');
+  if (has(/valvula|registro/)) return attr('valve');
+  if (has(/alarme|sirene|buzzer|\balerta\b/)) return attr('alarm');
+  if (has(/ultima (leitura|atualizacao)|atualiz|timeinstant|quando chegou/)) return attr('mod');
+  if (has(/vazao|fluxo|\bflow\b|agora|atual|passando|correndo/)) return attr('flow');
+  return { text: 'Não entendi essa. Sou um agente simulado, com regras fixas: respondo sobre vazão, válvula, alarme, volume, consumo, média, pico, histórico, vazamento e gatilhos, e executo ordens como "feche a válvula". Digite "ajuda" para ver exemplos.' };
+}
+async function ask(q) {
+  q = q.trim(); if (!q || S.asking) return;
+  chatAdd('u', q);
+  if (S.tour) { chatAdd('a', 'Estou no tour guiado agora. Pergunte de novo quando ele terminar.'); return; }
+  S.asking++; $('#askBtn').disabled = true;
+  const w = chatAdd('a', 'consultando…'); w.wait = true; renderChat();
+  try { const r = await reply(q); w.wait = false; w.text = r.text; w.src = r.src; }
+  catch (e) { w.wait = false; w.text = 'Algo deu errado ao consultar a plataforma.'; }
+  finally { S.asking--; $('#askBtn').disabled = false; renderChat(); render(); }
+}
+function chatAdd(who, text) { const m = { who, text }; chatLog.push(m); if (chatLog.length > 60) chatLog.shift(); renderChat(); return m; }
+$('#ask').addEventListener('submit', e => { e.preventDefault(); const i = $('#q'); const v = i.value; i.value = ''; ask(v); });
+$('#sugg').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (b) ask(b.dataset.q); });
+
 /* ---------- início ---------- */
 buildSVG();
 fastForward(1440 + 19 * 60);
-renderMat(); renderAgent(); showInfo('orion'); renderMsgs(); syncButtons();
+fillRules(); renderChat(); renderMat(); renderAgent(); showInfo('orion'); renderMsgs(); syncButtons();
 requestAnimationFrame(frame);
 if (location.hash === '#tour') runTour(); else schedule();
 }
 </script>
-<footer class="bb-foot">Simulador · versão 1.0.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> (uso livre com crédito ao autor, sem fins comerciais e sem modificações) · <a href="../../">Bits&amp;Bytes · B&amp;BLab</a></footer>
+<footer class="bb-foot">Simulador · versão 1.1.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> (uso livre com crédito ao autor, sem fins comerciais e sem modificações) · <a href="../../">Bits&amp;Bytes · B&amp;BLab</a></footer>
 </body>
 </html>
