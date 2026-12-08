@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
-<meta name="version" content="1.1.0">
+<meta name="version" content="1.2.0">
 <meta name="license" content="CC BY-NC-ND 4.0">
 
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -99,6 +99,10 @@ svg#diag { display: block; width: 100%; min-width: 1040px; height: auto; font-fa
 #diag .turb.off { animation-play-state: paused; }
 @keyframes spin { to { transform: rotate(360deg); } }
 #diag .stream { fill: var(--water); }
+#diag .fx { fill: #d6dce3; stroke: #8d98a7; stroke-width: 1.2; }
+#diag .fxm { fill: #9aa5b1; stroke: #6b7682; stroke-width: 1; }
+#diag .fxl { font-size: 11.5px; fill: var(--muted); }
+#diag .lk { fill: var(--err); font-size: 11px; font-weight: 600; }
 #diag .drop { fill: var(--water); animation: drip 1.1s linear infinite; }
 @keyframes drip { from { transform: translateY(0); opacity: 1; } to { transform: translateY(46px); opacity: .1; } }
 #diag .bp { fill: var(--bp); }
@@ -219,7 +223,7 @@ pre { margin: 8px 0 0; background: var(--panel-2); border: 1px solid var(--line)
 </style>
 </head>
 <body>
-<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores">Bits&amp;Bytes · B&amp;B<b>Lab</b></a><span class="bb-sep">/</span><span class="bb-cat">Internet das Coisas</span><span class="bb-grow"></span><span class="bb-ver">v1.1.0</span><a class="bb-btn" href="documentacao.html" target="_blank" rel="noopener">Documentação</a></nav>
+<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores">Bits&amp;Bytes · B&amp;B<b>Lab</b></a><span class="bb-sep">/</span><span class="bb-cat">Internet das Coisas</span><span class="bb-grow"></span><span class="bb-ver">v1.2.0</span><a class="bb-btn" href="documentacao.html" target="_blank" rel="noopener">Documentação</a></nav>
 <header class="top">
   <div class="brand"><h1>Flux.io</h1><span>gêmeo digital da vazão · ESP32 · MQTT · FIWARE</span></div>
   <div class="ctrls">
@@ -237,7 +241,7 @@ pre { margin: 8px 0 0; background: var(--panel-2); border: 1px solid var(--line)
   <div class="ctrls"><button class="btn" id="tourExit" type="button">Sair</button><button class="btn primary" id="tourNext" type="button">Próximo</button></div>
 </div>
 <main>
-  <section class="diagwrap" aria-label="Arquitetura do gêmeo digital"><svg id="diag" viewBox="0 0 1200 640" role="img" aria-label="Instalação física e ESP32 no edge, FIWARE na cloud e gêmeo digital, dashboard e agente na aplicação"></svg></section>
+  <section class="diagwrap" aria-label="Arquitetura do gêmeo digital"><svg id="diag" viewBox="0 0 1200 720" role="img" aria-label="Instalação física e ESP32 no edge, FIWARE na cloud e gêmeo digital, dashboard e agente na aplicação"></svg></section>
   <div class="legend">
     <span>Mostrar:</span>
     <label><input type="checkbox" data-show="tel" checked><span class="dot tel"></span>telemetria</label>
@@ -254,7 +258,9 @@ pre { margin: 8px 0 0; background: var(--panel-2); border: 1px solid var(--line)
       <div class="row"><label for="tap" style="flex:1">Torneira extra</label><output id="tapOut" class="chip">0,0 L/min</output></div>
       <input type="range" id="tap" min="0" max="100" value="0" step="5">
       <div class="row">
-        <button class="btn" id="leak" type="button" aria-pressed="false">Vazamento (2 L/min)</button>
+        <button class="btn" id="leak" type="button" aria-pressed="false">Chuveiro pingando (2 L/min)</button>
+        <button class="btn" id="drip" type="button" aria-pressed="false">Torneira gotejando (0,4 L/min)</button>
+        <button class="btn" id="wcLeak" type="button" aria-pressed="false">Privada vazando (ciclos)</button>
         <button class="btn" id="burst" type="button" aria-pressed="false">Rompimento (28 L/min)</button>
       </div>
       <p class="small" id="evNow">Agora: sem consumo</p>
@@ -319,7 +325,8 @@ pre { margin: 8px 0 0; background: var(--panel-2); border: 1px solid var(--line)
         <button type="button" data-q="A válvula está aberta?">A válvula está aberta?</button>
         <button type="button" data-q="Tem vazamento?">Tem vazamento?</button>
         <button type="button" data-q="Quanto consumiu na última hora?">Consumo na última hora</button>
-        <button type="button" data-q="Qual foi o pico hoje?">Pico de hoje</button>
+        <button type="button" data-q="O consumo está normal?">O consumo está normal?</button>
+        <button type="button" data-q="Onde está o vazamento?">Onde está o vazamento?</button>
         <button type="button" data-q="Quais são os gatilhos?">Quais são os gatilhos?</button>
         <button type="button" data-q="Feche a válvula">Feche a válvula</button>
       </div>
@@ -339,6 +346,9 @@ pre { margin: 8px 0 0; background: var(--panel-2); border: 1px solid var(--line)
         <div class="rf">alarme ligado há <input type="number" data-rv="close.after" min="1" max="60" step="1" aria-label="Minutos de alarme antes de fechar a válvula"> min e a água ainda corre</div></div>
       <div class="rule" data-rule="silence"><label class="chk"><input type="checkbox" data-rv="silence.on"><div><b>4 · Tudo parado → desliga o alarme</b></div></label>
         <div class="rf">vazão zero por <input type="number" data-rv="silence.after" min="1" max="30" step="1" aria-label="Minutos de vazão zero antes de desligar o alarme"> min</div></div>
+      <div class="rule" data-rule="hist"><label class="chk"><input type="checkbox" data-rv="hist.on"><div><b>5 · Consumo acima do histórico → liga o alarme</b></div></label>
+        <div class="rf">consumo da hora ≥ maior dos 7 dias anteriores nessa hora + <input type="number" data-rv="hist.pct" min="0" max="300" step="10" aria-label="Margem percentual sobre o maior consumo da hora"> % + <input type="number" data-rv="hist.add" min="0" max="500" step="5" aria-label="Margem em litros"> L, em <input type="number" data-rv="hist.n" min="1" max="6" step="1" aria-label="Horas cheias seguidas"> horas cheias seguidas</div>
+        <p class="small" id="histLive" style="margin:0 0 0 28px">padrão de cada hora vem do STH-Comet (agregado por hora)</p></div>
       <div class="rule edge"><b>No ESP32 (edge)</b>
         <div class="rf">alarme local se vazão ≥ <input type="number" data-rv="edge" min="5" max="40" step="1" aria-label="Limite do alarme local no firmware"> L/min</div>
         <p class="small" style="margin:0">Roda no firmware: vale mesmo sem internet e não passa pelo FIWARE.</p></div>
@@ -369,8 +379,8 @@ const ENT = 'urn:ngsi-ld:WaterMeter:001', TYPE = 'WaterMeter', DEV = 'flow001', 
 const HDR = 'fiware-service: smart\nfiware-servicepath: /';
 const CMDN = { alert: 'ligar o alarme', silence: 'desligar o alarme', close: 'fechar a válvula', open: 'abrir a válvula' };
 const EV = [
-  { n: 'pia', q: [3.5, 6], d: [1, 3] }, { n: 'pia', q: [3.5, 6], d: [1, 3] }, { n: 'chuveiro', q: [8, 10], d: [5, 9] },
-  { n: 'descarga', q: [10, 13], d: [1, 2] }, { n: 'máquina de lavar', q: [9, 11], d: [3, 5] }, { n: 'mangueira do jardim', q: [15, 17], d: [6, 9] }];
+  { n: 'pia', f: 'tap', q: [3.5, 6], d: [1, 3] }, { n: 'pia', f: 'tap', q: [3.5, 6], d: [1, 3] }, { n: 'chuveiro', f: 'sh', q: [8, 10], d: [5, 9] },
+  { n: 'descarga', f: 'wc', q: [10, 13], d: [1, 2] }, { n: 'máquina de lavar', f: 'out', q: [9, 11], d: [3, 5] }, { n: 'mangueira do jardim', f: 'out', q: [15, 17], d: [6, 9] }];
 const PH = [0, 0, 0, 0, 0, .02, .12, .2, .15, .08, .06, .08, .12, .1, .05, .05, .06, .08, .14, .16, .12, .1, .05, .02];
 const MAT = {
   model: 'Modelo digital: nenhum fluxo automático. Alguém copia os dados da instalação para o modelo e aplica as decisões à mão.',
@@ -379,7 +389,8 @@ const MAT = {
 const INFO = {
   tank: ['Caixa d\'água', 'mundo físico', 'Faz parte da instalação real. O gêmeo não sabe o nível dela porque não há sensor aqui: o gêmeo só representa o que é medido.'],
   sensor: ['Sensor de vazão YF-S201', 'edge · sensor', 'Turbina com sensor Hall: gera pulsos proporcionais à vazão (f = 7,5 × Q, com Q em L/min; cerca de 450 pulsos por litro). Faixa útil de 1 a 30 L/min: abaixo de 1 L/min a turbina mal gira e um gotejamento passa despercebido.'],
-  valve: ['Válvula solenoide', 'edge · atuador', 'Válvula normalmente aberta, acionada por um relé no GPIO 26: sem energia a água passa; energizada, fecha. É o que o comando close movimenta.'],
+  fix: ['Pontos de consumo', 'mundo físico', 'Chuveiro, pia, privada, lavanderia e jardim. Toda a água passa pelo mesmo sensor, logo depois da caixa: o sistema mede só o total da casa. Cada vazamento deixa um padrão diferente no total (contínuo, em ciclos ou invisível abaixo de 1 L/min), mas o medidor não sabe de qual ponto ele vem.'],
+  valve: ['Registro geral (válvula solenoide)', 'edge · atuador', 'Fica antes de todos os pontos de consumo: fechada, seca a casa inteira. Válvula normalmente aberta, acionada por um relé no GPIO 26: sem energia a água passa; energizada, fecha. É o que o comando close movimenta.'],
   esp: ['ESP32 (edge)', 'edge · dispositivo', 'Conta os pulsos por interrupção, calcula vazão e volume, publica a cada 60 s em UltraLight 2.0 via MQTT e assina o tópico de comandos. Mantém uma regra local de segurança (acima de 25 L/min por padrão, ajustável em Gatilhos dos alertas, liga o alarme sem esperar a nuvem) e um buffer quando a rede cai. Não conhece o Orion: só fala com o broker.'],
   router: ['Wi-Fi e internet', 'fronteira edge/cloud', 'Separa o que roda junto da instalação do que roda no servidor. É aqui que aparecem latência e quedas de conexão.'],
   mqtt: ['Mosquitto (broker MQTT)', 'cloud · transporte', 'Publish/subscribe na porta 1883: desacopla quem publica de quem consome. Não interpreta o conteúdo nem guarda histórico; com QoS 0, se ninguém assina o tópico, a mensagem some.'],
@@ -401,9 +412,9 @@ const iso = t => `2026-12-${String(7 + Math.floor(t / 1440)).padStart(2, '0')}T$
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 const S = {
-  t: 1440 + 16 * 60 + 30, running: true, speed: 1, cyc: 0, maturity: 'twin',
+  t: 1440, running: true, speed: 1, cyc: 0, maturity: 'twin',
   faults: { net: false, broker: false, iota: false, sub: false, apikey: false },
-  routine: true, tap: 0, leak: false, burst: false, ev: null,
+  routine: true, tap: 0, leak: false, drip: false, wcLeak: false, wcT: 0, burst: false, ev: null, fx: { sh: 0, tap: 0, wc: 0, out: 0 },
   phys: { q: 0, vol: 1532, valve: 'open', alarm: 'off', level: 70, buf: [] },
   orion: { flow: 0, volume: 1532, valve: 'open', alarm: 'off', mod: 0, cmd: {} },
   sth: [], real: [], app: [], dash: { mod: null },
@@ -411,13 +422,45 @@ const S = {
   rules: null, asking: 0,
   manual: [], msgs: [], sel: null, follow: true, show: { tel: true, ntf: true, qry: true, cmd: true }, tour: null };
 let mid = 0;
-const RULES0 = { night: { on: true, min: 1, dur: 10, from: 0, to: 5 }, high: { on: true, min: 15, dur: 5 }, close: { on: true, after: 10 }, silence: { on: true, after: 5 }, edge: 25 };
+const RULES0 = { night: { on: true, min: 1, dur: 10, from: 0, to: 5 }, high: { on: true, min: 15, dur: 5 }, close: { on: true, after: 10 }, silence: { on: true, after: 5 }, hist: { on: true, pct: 20, add: 20, n: 2 }, edge: 25 };
 S.rules = JSON.parse(JSON.stringify(RULES0));
-const lookback = () => { const R = S.rules; return Math.max(15, R.night.dur, R.high.dur, R.silence.after) + 1; };
+const lookback = () => { const R = S.rules; return Math.max(15, R.night.dur, R.high.dur, R.silence.after, R.hist.on ? 60 : 0) + 1; };
+/* padrão histórico: soma de cada hora (o agregado aggrPeriod=hour do STH-Comet) e, para cada hora do dia,
+   o maior e o médio consumo nos 7 dias anteriores */
+function hourly(from, to) { const m = new Map(); for (const p of S.sth) if (p.t >= from && p.t < to) { const k = Math.floor(p.t / 60); m.set(k, (m.get(k) || 0) + p.v); } return m; }
+function baselineOf() {
+  const d0 = Math.floor(S.t / 1440) * 1440, hs = hourly(d0 - 7 * 1440, d0), mx = Array(24).fill(0), sm = Array(24).fill(0), days = new Set();
+  for (const [k, v] of hs) { const h = k % 24; mx[h] = Math.max(mx[h], v); sm[h] += v; days.add(Math.floor(k / 24)); }
+  return { max: mx, mean: sm.map(v => v / Math.max(1, days.size)), days: days.size };
+}
+const hLim = (base, h) => base.max[h] * (1 + S.rules.hist.pct / 100) + S.rules.hist.add;
+function histCheck(base) {
+  const n = S.rules.hist.n, k0 = Math.floor(S.t / 60), sums = hourly((k0 - n) * 60, k0 * 60), rows = [];
+  for (let k = k0 - n; k < k0; k++) { const h = ((k % 24) + 24) % 24, act = sums.get(k) || 0, lim = hLim(base, h); rows.push({ h, act, lim, max: base.max[h], mean: base.mean[h], over: act > lim }); }
+  return { rows, cond: rows.every(r => r.over), over: rows.filter(r => r.over).length, t: S.t };
+}
+const rowTxt = r => `${hh(r.h)}–${hh((r.h + 1) % 24)}: ${nf(r.act)} L (limite ${nf(r.lim)} L)`;
+function pattern(pts) {
+  const last = pts.filter(p => p.t > S.t - 60);
+  if (last.length < 30) return { kind: 'none', text: '' };
+  let run = 0; for (let i = last.length - 1; i >= 0 && last[i].v > 0; i--) run++;
+  if (run >= 20) {
+    const r = last.slice(-run).map(p => p.v), q = r.reduce((s, v) => s + v, 0) / r.length;
+    if (Math.max(...r) - Math.min(...r) <= 1.5) return { kind: 'cont', text: `vazão contínua de ~${nf(q)} L/min há ${run} min, sem variar: compatível com torneira mal fechada, registro de chuveiro gasto ou cano furado` };
+  }
+  const seg = []; let cur = null;
+  for (const p of last) { if (p.v > 0) { if (!cur) cur = { t0: p.t, n: 0, vol: 0 }; cur.n++; cur.vol += p.v; } else if (cur) { seg.push(cur); cur = null; } }
+  if (cur) seg.push(cur);
+  if (seg.length >= 3 && seg.every(s => s.n <= 2)) {
+    const gaps = seg.slice(1).map((s, i) => s.t0 - seg[i].t0), g = gaps.reduce((s, v) => s + v, 0) / gaps.length, vol = seg.reduce((s, x) => s + x.vol, 0) / seg.length;
+    if (Math.max(...gaps) - Math.min(...gaps) <= 3) return { kind: 'pulse', text: `${seg.length} picos curtos de ~${nf(vol)} L a cada ~${Math.round(g)} min, sem outro uso: padrão típico de caixa acoplada da privada que vaza e é reabastecida pela boia` };
+  }
+  return { kind: 'none', text: '' };
+}
 
 /* ---------- desenho ---------- */
 const P = {
-  esp_mq: [[200, 470], [370, 470], [400, 482]], mq_esp: [[400, 500], [370, 492], [200, 492]],
+  esp_mq: [[200, 550], [388, 550], [388, 490], [400, 490]], mq_esp: [[400, 506], [394, 506], [394, 572], [200, 572]],
   mq_iota: [[470, 450], [470, 320]], iota_mq: [[520, 320], [520, 450]],
   iota_or: [[565, 272], [588, 272], [588, 190], [610, 190]], or_iota: [[610, 210], [598, 210], [598, 292], [565, 292]],
   or_sth: [[690, 290], [690, 370]], sth_db: [[690, 430], [690, 500]],
@@ -428,7 +471,7 @@ const poly = a => a.map(p => p.join(',')).join(' ');
 
 function inst(dx, pre) {
   const X = v => v + dx, t = pre === 't';
-  const pipe = `M${X(90)} 160 V270 H${X(320)} V292`;
+  const pipe = t ? `M${X(90)} 160 V270 H${X(320)} V292` : 'M90 160 V270 H340';
   return `<g class="${pre}">
   <g class="node" data-n="${t ? 'twin' : 'tank'}">
     <rect class="${t ? 'olf' : ''}" x="${X(40)}" y="80" width="100" height="80" rx="6" ${t ? '' : 'fill="#c9d2dc" stroke="#7d8794"'}/>
@@ -444,9 +487,33 @@ function inst(dx, pre) {
     <rect x="${X(235)}" y="232" width="20" height="24" rx="2" ${t ? 'class="olf"' : 'fill="#3a3f46"'}/>
     <rect id="${pre}Valve" x="${X(227)}" y="256" width="36" height="28" rx="3" ${t ? 'class="olf"' : 'fill="#c99a3b" stroke="#8a6620"'}/>
   </g>
-  <path d="M${X(311)} 292 h18 v12 h-18z" ${t ? 'class="olf"' : 'fill="#9aa5b1"'}/>
+  ${t ? `<path d="M${X(311)} 292 h18 v12 h-18z" class="olf"/>
   <rect id="${pre}Stream" class="stream" x="${X(317)}" y="305" width="6" height="54"/>
-  <path d="M${X(282)} 360 h76 l-8 20 h-60z" ${t ? 'class="olf"' : 'fill="#d6dce3" stroke="#8d98a7"'}/>
+  <path d="M${X(282)} 360 h76 l-8 20 h-60z" class="olf"/>` : fixtures()}
+  </g>`;
+}
+function fixtures() {
+  const br = (id, d) => `<path class="pipeo" d="${d}" style="stroke-width:9"/><path class="pipei" d="${d}" style="stroke-width:5"/><path id="${id}" class="water" d="${d}" style="stroke-width:3"/>`;
+  return `<g class="node" data-n="fix">
+  ${br('wRam', 'M340 270 V330 H46')}
+  ${br('wSh', 'M120 330 V346 H138')}${br('wTap', 'M214 330 V352 H226')}${br('wWc', 'M318 330 V350')}
+  <path class="fxm" d="M130 346 h22 l-3 7 h-16z"/>
+  <rect id="sShower" class="stream" x="135" y="355" width="12" height="44" opacity=".55"/>
+  <g id="lkSh"><circle class="drop" cx="137" cy="358" r="2.6"/><circle class="drop" cx="145" cy="358" r="2.6" style="animation-delay:.5s"/></g>
+  <rect class="fx" x="118" y="402" width="44" height="7" rx="2"/>
+  <text class="fxl" x="140" y="426" text-anchor="middle">chuveiro</text>
+  <rect class="fxm" x="222" y="347" width="14" height="9" rx="2"/><rect class="fxm" x="232" y="356" width="4" height="8"/>
+  <rect id="sTap" class="stream" x="232.5" y="364" width="3" height="20"/>
+  <g id="lkTap"><circle class="drop" cx="234" cy="368" r="2.2"/></g>
+  <path class="fx" d="M212 384 h46 l-6 12 h-34z"/>
+  <text class="fxl" x="235" y="426" text-anchor="middle">pia</text>
+  <rect class="fx" x="306" y="350" width="26" height="30" rx="3"/>
+  <path class="fx" d="M272 374 h40 v6 q0 16 -20 16 h-8 q-12 0 -12 -12z"/><rect class="fx" x="282" y="396" width="16" height="12" rx="2"/>
+  <rect id="sWc" class="stream" x="314" y="358" width="10" height="18" opacity=".55"/>
+  <g id="lkWc"><circle class="drop" cx="292" cy="384" r="2.2"/><circle class="drop" cx="300" cy="384" r="2.2" style="animation-delay:.6s"/></g>
+  <text class="fxl" x="300" y="426" text-anchor="middle">privada</text>
+  <text class="fxl" x="46" y="348">lavanderia</text><text class="fxl" x="46" y="362">e jardim</text>
+  <text id="lkTxt" class="lk" x="190" y="446" text-anchor="middle"></text>
   </g>`;
 }
 function box(n, x, y, w, h, title, sub) {
@@ -466,7 +533,7 @@ function buildSVG() {
   $('#diag').innerHTML = `<defs>
     <pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" stroke="var(--bp-grid)"/></pattern>
     <marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--line-strong)"/></marker></defs>
-  <rect class="zE" x="0" y="0" width="370" height="640"/><rect class="zC" x="370" y="0" width="430" height="640"/><rect class="zA" x="800" y="0" width="400" height="640"/>
+  <rect class="zE" x="0" y="0" width="370" height="720"/><rect class="zC" x="370" y="0" width="430" height="720"/><rect class="zA" x="800" y="0" width="400" height="720"/>
   <text class="zt tE" x="16" y="30">Edge</text><text class="zs" x="16" y="49">ESP32 junto à instalação física</text>
   <text class="zt tC" x="386" y="30">Cloud · FIWARE</text><text class="zs" x="386" y="49">FIWARE Made Simple em Docker · service smart</text>
   <text class="zt tA" x="816" y="30">Aplicação</text><text class="zs" x="816" y="49">gêmeo digital, dashboard e agente de IA</text>
@@ -476,12 +543,11 @@ function buildSVG() {
   ${inst(0, 'p')}
   <text class="lbl" x="152" y="104">Caixa d'água</text>
   <text class="lbl" x="160" y="244" text-anchor="middle">Sensor YF-S201</text>
-  <text class="lbl" x="245" y="224" text-anchor="middle">Válvula solenoide</text>
-  <g id="pLeak" style="display:none"><circle class="drop" cx="292" cy="282" r="3"/><circle class="drop" cx="292" cy="282" r="3" style="animation-delay:.55s"/>
-    <ellipse cx="292" cy="336" rx="16" ry="4" fill="var(--water)" opacity=".5"/><text class="lbl" x="250" y="354" style="fill:var(--err)">vazamento</text></g>
-  <polyline points="165,286 165,400 100,400 100,430" fill="none" stroke="#e5b400" stroke-width="2.2"/>
-  <polyline points="245,284 245,410 150,410 150,430" fill="none" stroke="#d6453a" stroke-width="2.2"/>
-  <text class="lbl" x="172" y="380">GPIO 27 · pulsos</text><text class="lbl" x="252" y="398">GPIO 26 · relé</text>
+  <text class="lbl" x="245" y="224" text-anchor="middle">Registro geral (solenoide)</text>
+  <polyline points="165,286 165,296 12,296 12,492 100,492 100,510" fill="none" stroke="#e5b400" stroke-width="2.2"/>
+  <polyline points="245,284 245,304 22,304 22,482 150,482 150,510" fill="none" stroke="#d6453a" stroke-width="2.2"/>
+  <text class="lbl" x="30" y="463"><tspan fill="#c99500">━</tspan> GPIO 27 · pulsos do sensor</text><text class="lbl" x="30" y="477"><tspan fill="#d6453a">━</tspan> GPIO 26 · relé do registro</text>
+  <g transform="translate(0 80)">
   <g class="node" data-n="esp" id="n_esp">
     <rect x="30" y="430" width="170" height="92" rx="6" fill="#1b2633" stroke="#0b1118"/>
     <rect x="112" y="442" width="74" height="54" rx="3" fill="#b9c0c8"/><text x="149" y="474" text-anchor="middle" class="mono" style="fill:#1b2633;font-size:10.5px">ESP32</text>
@@ -502,6 +568,7 @@ function buildSVG() {
   <g class="node" data-n="router" id="n_router"><rect class="box" x="356" y="458" width="28" height="24" rx="4"/><path d="M362 458 l-4 -12 M378 458 l4 -12" stroke="var(--line-strong)" stroke-width="1.6"/></g>
   <text class="zs" x="370" y="522" text-anchor="middle">Wi-Fi · internet</text>
   <g class="fault" id="fNet"><path d="M360 452 l20 20 M380 452 l-20 20" stroke="var(--err)" stroke-width="4"/><text x="370" y="444" text-anchor="middle">sem conexão</text></g>
+  </g>
   ${cyl('mongo', 400, 80, 165, 62, 'mongo-db', 'contexto + dispositivos')}
   ${box('iota', 400, 250, 165, 70, 'IoT Agent UL', ':4041 · tradutor UL ↔ NGSI')}
   ${box('mqtt', 400, 450, 165, 66, 'Mosquitto', 'broker MQTT :1883')}
@@ -526,6 +593,7 @@ function buildSVG() {
     <text class="tvs" id="tAlarm" x="1173" y="106" text-anchor="end">alarme —</text>
     <text class="tvs" id="tDev" x="1173" y="126" text-anchor="end">—</text>
     <text class="tvs" id="tDiff" x="1173" y="146" text-anchor="end"></text>
+    <text class="tvs" x="1100" y="342" text-anchor="end">casa: só o total</text>
   </g>
   ${box('dash', 820, 440, 175, 80, 'App do gêmeo', 'dashboard · consulta (pull)')}
   ${box('agent', 1010, 440, 175, 80, 'Agente de IA', 'observa · analisa · age')}
@@ -638,9 +706,16 @@ function demand() {
   const h = Math.floor((S.t % 1440) / 60);
   if (S.routine) {
     if (S.ev && S.ev.left > 0) S.ev.left--; else S.ev = null;
-    if (!S.ev && rnd() < PH[h]) { const k = EV[Math.floor(rnd() * EV.length)]; S.ev = { n: k.n, q: k.q[0] + rnd() * (k.q[1] - k.q[0]), left: k.d[0] + Math.floor(rnd() * (k.d[1] - k.d[0] + 1)) - 1 }; }
+    if (!S.ev && rnd() < PH[h]) { const k = EV[Math.floor(rnd() * EV.length)]; S.ev = { n: k.n, f: k.f, q: k.q[0] + rnd() * (k.q[1] - k.q[0]), left: k.d[0] + Math.floor(rnd() * (k.d[1] - k.d[0] + 1)) - 1 }; if (k.f === 'wc') S.wcT = 0; }
   } else S.ev = null;
-  return (S.ev ? S.ev.q : 0) + S.tap * 0.18 + (S.leak ? 2 : 0) + (S.burst ? 28 : 0);
+  const fx = { sh: 0, tap: 0, wc: 0, out: 0 };
+  if (S.ev) fx[S.ev.f] += S.ev.q;
+  fx.tap += S.tap * 0.18 + (S.drip ? 0.4 : 0);
+  if (S.leak) fx.sh += 2;
+  // privada: a caixa perde água para o vaso e a boia reabastece 6 L a cada 12 min
+  if (S.wcLeak) { S.wcT++; if (S.wcT % 12 === 0) fx.wc += 6; }
+  S.fx = fx;
+  return fx.sh + fx.tap + fx.wc + fx.out + (S.burst ? 28 : 0);
 }
 function physStep() {
   const p = S.phys;
@@ -656,7 +731,7 @@ const reading = () => ({ t: S.t, f: S.phys.q, v: S.phys.vol, vs: S.phys.valve, a
 const ul = r => `f|${r.f}|v|${r.v}|vs|${r.vs}|a|${r.a}`;
 function bufPush(r) { S.phys.buf.push(r); if (S.phys.buf.length > 60) S.phys.buf.shift(); }
 function setOrion(r) { Object.assign(S.orion, { flow: r.f, volume: r.v, valve: r.vs, alarm: r.a, mod: r.t }); }
-function sthPush(batch) { for (const r of batch) S.sth.push({ t: r.t, v: r.f }); if (S.sth.length > 3000) S.sth.splice(0, S.sth.length - 3000); }
+function sthPush(batch) { for (const r of batch) S.sth.push({ t: r.t, v: r.f }); if (S.sth.length > 12500) S.sth.splice(0, S.sth.length - 12500); }
 function execute(cmd) {
   const p = S.phys;
   if (cmd === 'alert') p.alarm = 'on';
@@ -725,16 +800,25 @@ async function dashPoll0(withSth) {
 }
 async function agentCycle0(withSth) {
   await gate('agent');
+  const j0 = S.jumps;
   log({ kind: 'qry', hop: 'Agente → Orion', proto: 'HTTP GET · NGSI v2', body: `GET /v2/entities/${ENT}?options=keyValues\n${HDR}` });
   await fly('ag_or', 'qry', 'GET');
   const v = { ...S.orion };
   await fly('ag_or~', 'qry', '200');
+  if (S.rules.hist.on && S.agent.baseKey !== Math.floor(S.t / 60)) {
+    const d0 = Math.floor(S.t / 1440) * 1440;
+    log({ kind: 'qry', hop: 'Agente → STH-Comet', proto: 'HTTP GET · API do STH · padrão histórico', body: `GET /STH/v1/contextEntities/type/${TYPE}/id/${ENT}/attributes/flow?aggrMethod=sum&aggrPeriod=hour&dateFrom=${iso(d0 - 7 * 1440)}&dateTo=${iso(S.t)}\n${HDR}\n\nUma vez por hora o agente relê o consumo de cada hora: os 7 dias anteriores dão o padrão de cada horário (o maior e o médio) e as horas cheias de hoje são comparadas com ele.` });
+    await fly('ag_sth', 'qry', 'GET');
+    S.agent.base = baselineOf(); S.agent.hnow = histCheck(S.agent.base); S.agent.baseKey = Math.floor(S.t / 60);
+    await fly('ag_sth~', 'qry', '200');
+  }
   if (withSth) {
     log({ kind: 'qry', hop: 'Agente → STH-Comet', proto: 'HTTP GET · API do STH', body: `GET /STH/v1/contextEntities/type/${TYPE}/id/${ENT}/attributes/flow?lastN=${lookback()}\n${HDR}` });
     await fly('ag_sth', 'qry', 'GET');
     S.agent.hist = S.sth.slice(-lookback());
     await fly('ag_sth~', 'qry', '200');
   }
+  if (S.jumps !== j0) return; // houve avanço rápido no meio da consulta: a leitura ficou velha
   S.agent.seen = v;
   await think(v);
   render();
@@ -751,19 +835,22 @@ function think(v) {
   const hist = A.hist.filter(p => S.t - p.t <= lookback() + 1);
   if (v.flow > 0 && hist.length === 0) once('nohist', 'alerta', 'O tempo real chega, mas o STH-Comet não devolve leituras recentes. Falta a subscription?'); else clear('nohist');
   const run = (n, th) => { const r = hist.slice(-n); return r.length >= n && r.every(p => p.v >= th && p.v > 0); };
+  const condN = R.night.on && inWin(h, R.night.from, R.night.to) && run(R.night.dur, R.night.min);
+  const condH = R.high.on && run(R.high.dur, R.high.min);
+  const hc = R.hist.on ? A.hnow : null, condX = !!(hc && hc.cond);
   if (v.valve === 'open') {
     clear('insp');
     if (v.alarm !== 'on') {
-      if (R.night.on && inWin(h, R.night.from, R.night.to) && run(R.night.dur, R.night.min))
-        return propose('alert', `Gatilho 1: vazão contínua de ${nf(v.flow)} L/min há ${R.night.dur} min às ${hhmm(S.t)}, dentro da janela noturna (${hh(R.night.from)}–${hh(R.night.to)}). Padrão típico de vazamento.`);
-      if (R.high.on && run(R.high.dur, R.high.min))
-        return propose('alert', `Gatilho 2: consumo acima de ${nf(R.high.min)} L/min há ${R.high.dur} min (${nf(v.flow)} L/min agora). Pode ser mangueira esquecida ou rompimento.`);
+      if (condN) return propose('alert', `Gatilho 1: vazão contínua de ${nf(v.flow)} L/min há ${R.night.dur} min às ${hhmm(S.t)}, dentro da janela noturna (${hh(R.night.from)}–${hh(R.night.to)}). Padrão típico de vazamento.`);
+      if (condH) return propose('alert', `Gatilho 2: consumo acima de ${nf(R.high.min)} L/min há ${R.high.dur} min (${nf(v.flow)} L/min agora). Pode ser mangueira esquecida ou rompimento.`);
+      if (condX) { const pt = pattern(hist); return propose('alert', `Gatilho 5: ${hc.rows.length === 1 ? 'a última hora cheia ficou' : `as últimas ${hc.rows.length} horas cheias ficaram`} acima do padrão: ${hc.rows.map(rowTxt).join('; ')}. O limite é o maior consumo dessa hora nos 7 dias anteriores + ${R.hist.pct}% + ${R.hist.add} L.` + (pt.text ? ` Hipótese pelo padrão da última hora: ${pt.text}.` : '')); }
     }
-    if (R.close.on && v.alarm === 'on' && A.alertAt != null && S.t - A.alertAt >= R.close.after && v.flow > 0)
-      return propose('close', `Gatilho 3: o alarme está ligado há ${S.t - A.alertAt} min e a água continua correndo (${nf(v.flow)} L/min). Fecho a válvula para limitar a perda.`);
+    const since = A.alertAt != null ? hist.filter(p => p.t > A.alertAt).reduce((s, p) => s + p.v, 0) : 0;
+    if (R.close.on && v.alarm === 'on' && A.alertAt != null && S.t - A.alertAt >= R.close.after && since > 0)
+      return propose('close', `Gatilho 3: o alarme está ligado há ${S.t - A.alertAt} min e ainda passou água (${nf(since)} L desde o alarme). Fecho o registro geral para limitar a perda.`);
     if (v.alarm === 'local') once('local', 'observa', `O próprio ESP32 ligou o alarme local (vazão ≥ ${R.edge} L/min, regra do firmware). O edge reagiu sem esperar a nuvem.`); else clear('local');
-    if (R.silence.on && v.alarm === 'on' && v.flow === 0 && hist.length >= R.silence.after && hist.slice(-R.silence.after).every(p => p.v === 0))
-      return propose('silence', `Gatilho 4: a vazão está zerada há ${R.silence.after} min. Desligo o alarme.`);
+    if (R.silence.on && v.alarm === 'on' && !condN && !condH && !(hc && hc.cond) && v.flow === 0 && hist.length >= R.silence.after && hist.slice(-R.silence.after).every(p => p.v === 0))
+      return propose('silence', `Gatilho 4: a vazão está zerada há ${R.silence.after} min e nenhum gatilho está ativo. Desligo o alarme.`);
   } else if (v.flow === 0) once('insp', 'observa', 'Válvula fechada e vazão zerada. Recomendo uma inspeção antes de reabrir; não reabro sozinho.');
 }
 function propose(cmd, why) {
@@ -830,6 +917,7 @@ function cycle() {
 }
 function schedule() { nextCycle = ac + cycleMs(); }
 function fastForward(to) {
+  S.jumps = (S.jumps || 0) + 1;
   while (S.t < to) {
     S.t++; physStep();
     if (S.maturity === 'model') continue;
@@ -851,7 +939,7 @@ function fastForward(to) {
 const setT = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
 const VAL = { open: 'aberta', closed: 'fechada' }, ALM = { off: 'desligado', on: 'ligado', local: 'local (edge)' };
 function waterAnim(pre, q) {
-  const w = document.getElementById(pre + 'Water'), tb = document.getElementById(pre + 'Turb'), st = document.getElementById(pre + 'Stream');
+  const w = document.getElementById(pre + 'Water'), tb = document.getElementById(pre + 'Turb'), st = document.getElementById(pre + 'Stream') || { style: {}, setAttribute() {} };
   const on = q > 0;
   w.classList.toggle('off', !on); tb.classList.toggle('off', !on);
   if (on) { w.style.animationDuration = Math.max(.25, 8 / q) + 's'; tb.style.animationDuration = Math.max(.12, 4 / q) + 's'; }
@@ -865,7 +953,12 @@ function render() {
   document.getElementById('pTank').setAttribute('height', 56 * p.level / 100);
   document.getElementById('pTank').setAttribute('y', 100 + 56 * (1 - p.level / 100));
   document.getElementById('pValve').setAttribute('fill', p.valve === 'closed' ? '#d6453a' : '#c99a3b');
-  document.getElementById('pLeak').style.display = S.leak && p.valve === 'open' ? '' : 'none';
+  const op = p.valve === 'open', f = S.fx, show = (id, on) => { const e = document.getElementById(id); if (e) e.style.display = on ? '' : 'none'; };
+  const wa = (id, on) => document.getElementById(id).classList.toggle('off', !on);
+  wa('wRam', op && p.q > 0 || op && (f.sh + f.tap + f.wc + f.out) > 0); wa('wSh', op && f.sh > 0); wa('wTap', op && f.tap > 0); wa('wWc', op && f.wc > 0);
+  show('sShower', op && f.sh >= 4); show('sTap', op && f.tap >= 1); show('sWc', op && f.wc > 0);
+  show('lkSh', op && S.leak); show('lkTap', op && S.drip); show('lkWc', op && S.wcLeak);
+  setT('lkTxt', [S.leak ? 'chuveiro pingando' : '', S.drip ? 'torneira gotejando' : '', S.wcLeak ? 'privada vazando' : ''].filter(Boolean).join(' · '));
   setT('oled1', `${nf(p.q)} L/min`);
   setT('oled2', p.alarm !== 'off' ? `ALARME · ${p.alarm === 'local' ? 'local' : 'nuvem'}` : offline ? `offline · ${p.buf.length} no buffer` : `V ${Math.round(p.vol)} L · online`);
   const al = p.alarm !== 'off';
@@ -901,8 +994,9 @@ function render() {
   chip('#dAlarm', `alarme ${has ? ALM[d.alarm] : '—'}`, has && d.alarm !== 'off' ? 'bad' : '');
   $('#cmdT').innerHTML = Object.keys(CMDN).map(c => { const s = o.cmd[c]; return `<tr><td class="m">${c}</td><td><span class="chip ${s ? (s.status === 'OK' ? 'ok' : 'warn') : ''}">${s ? s.status : '—'}</span></td><td class="m">${s ? esc(s.info) || '—' : '—'}</td><td class="m">${s ? hhmm(s.t) : '—'}</td></tr>`; }).join('');
   // instalação
-  $('#evNow').textContent = 'Agora: ' + ([S.ev ? `${S.ev.n} ${nf(S.ev.q)} L/min` : '', S.tap ? `torneira ${nf(S.tap * .18)} L/min` : '', S.leak ? 'vazamento 2,0 L/min' : '', S.burst ? 'rompimento 28 L/min' : ''].filter(Boolean).join(' + ') || 'sem consumo') + (p.valve === 'closed' ? ' (válvula fechada: nada passa)' : '');
-  const sv = S.agent.seen;
+  $('#evNow').textContent = 'Agora: ' + ([S.ev ? `${S.ev.n} ${nf(S.ev.q)} L/min` : '', S.tap ? `torneira ${nf(S.tap * .18)} L/min` : '', S.leak ? 'chuveiro pingando 2,0 L/min' : '', S.drip ? 'torneira gotejando 0,4 L/min' : '', S.wcLeak ? 'privada vazando (6 L a cada 12 min)' : '', S.burst ? 'rompimento 28 L/min' : ''].filter(Boolean).join(' + ') || 'sem consumo') + (p.valve === 'closed' ? ' (válvula fechada: nada passa)' : '');
+  const sv = S.agent.seen, hn = S.agent.hnow;
+  setT('histLive', !S.rules.hist.on ? 'desligado' : hn ? `agente às ${hhmm(hn.t)}: ${hn.rows.map(r => `${hh(r.h)} ${nf(r.act)} L / limite ${nf(r.lim)} L${r.over ? ' ↑' : ''}`).join(' · ')} → ${hn.cond ? 'ACIMA do padrão' : `${hn.over} de ${hn.rows.length} acima`}` : 'o agente lê o padrão no STH-Comet a cada hora cheia');
   setT('agState', S.agent.pending ? 'aguarda aprovação' : sv ? `leu ${hhmm(S.t)}` : 'observando');
   $('#aView').textContent = sv ? `Última leitura: vazão ${nf(sv.flow)} L/min, válvula ${VAL[sv.valve]}, alarme ${ALM[sv.alarm]}; ${S.agent.hist.length} pontos de histórico.` : 'Ainda não leu o Orion.';
 }
@@ -956,7 +1050,7 @@ async function runTour() {
   for (const c of document.querySelectorAll('[data-fault]')) c.checked = false;
   S.maturity = 'twin'; renderMat();
   S.routine = false; $('#routine').checked = false; S.tap = 0; $('#tap').value = 0; S.burst = false; setPressed('#burst', false);
-  S.leak = true; setPressed('#leak', true);
+  S.leak = true; setPressed('#leak', true); S.drip = false; setPressed('#drip', false); S.wcLeak = false; setPressed('#wcLeak', false);
   S.phys.valve = 'open'; S.phys.alarm = 'off'; S.orion.cmd = {}; S.agent.alertAt = null; S.agent.cool = {}; S.agent.pending = null;
   fastForward((Math.floor(S.t / 1440) + 1) * 1440 + 3 * 60 - 1);
   S.tour = { n: 0, next: null };
@@ -999,6 +1093,8 @@ $('#routine').addEventListener('change', e => { S.routine = e.target.checked; re
 $('#tap').addEventListener('input', e => { S.tap = +e.target.value; $('#tapOut').textContent = nf(S.tap * .18) + ' L/min'; render(); });
 $('#leak').addEventListener('click', () => { S.leak = !S.leak; setPressed('#leak', S.leak); render(); });
 $('#burst').addEventListener('click', () => { S.burst = !S.burst; setPressed('#burst', S.burst); render(); });
+$('#drip').addEventListener('click', () => { S.drip = !S.drip; setPressed('#drip', S.drip); render(); });
+$('#wcLeak').addEventListener('click', () => { S.wcLeak = !S.wcLeak; S.wcT = 0; setPressed('#wcLeak', S.wcLeak); render(); });
 for (const c of document.querySelectorAll('[data-fault]')) c.addEventListener('change', () => { S.faults[c.dataset.fault] = c.checked; render(); });
 for (const c of document.querySelectorAll('[data-show]')) c.addEventListener('change', () => { S.show[c.dataset.show] = c.checked; });
 for (const b of document.querySelectorAll('[data-mat]')) b.addEventListener('click', () => { S.maturity = b.dataset.mat; renderMat(); render(); });
@@ -1029,7 +1125,7 @@ $('#copy').addEventListener('click', async () => {
 });
 
 /* ---------- gatilhos ---------- */
-const RLIM = { 'night.min': [0.5, 30], 'night.dur': [1, 30], 'night.from': [0, 23], 'night.to': [0, 23], 'high.min': [1, 40], 'high.dur': [1, 30], 'close.after': [1, 60], 'silence.after': [1, 30], edge: [5, 40] };
+const RLIM = { 'hist.pct': [0, 300], 'hist.add': [0, 500], 'hist.n': [1, 6], 'night.min': [0.5, 30], 'night.dur': [1, 30], 'night.from': [0, 23], 'night.to': [0, 23], 'high.min': [1, 40], 'high.dur': [1, 30], 'close.after': [1, 60], 'silence.after': [1, 30], edge: [5, 40] };
 const getR = k => k.split('.').reduce((o, x) => o[x], S.rules);
 function putR(k, v) { const ks = k.split('.'), last = ks.pop(); ks.reduce((o, x) => o[x], S.rules)[last] = v; }
 function fillRules() {
@@ -1043,14 +1139,15 @@ function ruleLine(n) {
     `1. Vazamento noturno${off(R.night)}: vazão ≥ ${nf(R.night.min)} L/min por ${R.night.dur} min, das ${hh(R.night.from)} às ${hh(R.night.to)} → ligo o alarme.`,
     `2. Consumo alto${off(R.high)}: vazão ≥ ${nf(R.high.min)} L/min por ${R.high.dur} min → ligo o alarme.`,
     `3. Alarme sem efeito${off(R.close)}: alarme ligado há ${R.close.after} min e a água ainda corre → fecho a válvula.`,
-    `4. Tudo parado${off(R.silence)}: vazão zero por ${R.silence.after} min → desligo o alarme.`,
+    `4. Tudo parado${off(R.silence)}: vazão zero por ${R.silence.after} min e nenhum gatilho ativo → desligo o alarme.`,
+    `5. Consumo acima do histórico${off(R.hist)}: consumo da hora ≥ maior consumo dessa hora nos 7 dias anteriores + ${R.hist.pct}% + ${R.hist.add} L, em ${R.hist.n} ${R.hist.n === 1 ? 'hora cheia' : 'horas cheias seguidas'} → ligo o alarme.`,
     `No ESP32 (edge): alarme local com vazão ≥ ${R.edge} L/min, mesmo sem internet.`][n];
 }
-const RLINE = { night: 0, high: 1, close: 2, silence: 3, edge: 4 };
+const RLINE = { night: 0, high: 1, close: 2, silence: 3, hist: 4, edge: 5 };
 function setRule(k, v, src) {
   const lim = RLIM[k];
   if (lim) { v = Math.min(lim[1], Math.max(lim[0], v)); if (!k.endsWith('.min')) v = Math.round(v); else v = Math.round(v * 2) / 2; }
-  putR(k, v); fillRules();
+  putR(k, v); if (k.startsWith('hist.')) S.agent.baseKey = null; fillRules();
   const line = ruleLine(RLINE[k.split('.')[0]]);
   alog('regra', `${src === 'chat' ? 'Gatilho alterado pelo chat' : 'Gatilho alterado'}: ${line}`);
   render(); return line;
@@ -1065,7 +1162,7 @@ $('#rulesReset').addEventListener('click', () => { S.rules = JSON.parse(JSON.str
 
 /* ---------- chat com o agente ---------- */
 const chatLog = [];
-const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const norm = s => s.replace(/%/g, ' % ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const STHURL = `/STH/v1/contextEntities/type/${TYPE}/id/${ENT}/attributes/flow`;
 function renderChat() {
   const c = $('#chat');
@@ -1135,10 +1232,40 @@ async function history() {
   if (!pts.length) return { text: 'O histórico está vazio.' + sthGap(pts), src: 'STH-Comet · lastN=10' };
   return { text: 'Últimas leituras no STH-Comet:\n' + pts.map(p => `${hhmm(p.t)}  ${nf(p.v)} L/min`).join('\n') + sthGap(pts), src: 'STH-Comet · lastN=10' };
 }
+async function getBase() {
+  const d0 = dayStart(), q = `aggrMethod=sum&aggrPeriod=hour&dateFrom=${iso(d0 - 7 * 1440)}&dateTo=${iso(S.t)}`;
+  const { m, pts } = await getSth(q, () => baselineOf());
+  m.body += `\n\n200 OK\n(um documento por dia, com 24 pontos { offset: hora, samples, sum })\n\nPadrão por hora calculado pelo agente (maior · médio dos 7 dias anteriores):\n` + pts.max.map((v, i) => `${hh(i)}  ${nf(v)} L · ${nf(pts.mean[i])} L`).join('\n'); renderMsgs();
+  return pts;
+}
+async function compareHist() {
+  const R = S.rules.hist, base = await getBase(), hc = histCheck(base), h = Math.floor((S.t % 1440) / 60);
+  const { m, pts } = await getSth('lastN=60', () => S.sth.filter(p => p.t > S.t - 60));
+  m.body += `\n\n200 OK\n${rawBody(pts)}`; renderMsgs();
+  const pt = pattern(pts), cur = [...hourly(Math.floor(S.t / 60) * 60, S.t + 1).values()][0] || 0;
+  let txt = `Comparo cada hora cheia com a mesma hora nos ${base.days} dias anteriores. O limite é o maior consumo daquela hora na semana + ${R.pct}% + ${R.add} L.\n\n` + hc.rows.map(r => `• ${rowTxt(r)}; média da semana ${nf(r.mean)} L${r.over ? ' ↑' : ''}`).join('\n')
+    + `\n• hora em curso (desde ${hh(h)}): ${nf(cur)} L até agora; o maior da semana nessa hora foi ${nf(base.max[h])} L`;
+  txt += hc.cond ? `\n\nO consumo está acima do padrão em ${hc.rows.length === 1 ? 'a última hora cheia' : `${hc.rows.length} horas cheias seguidas`}.` + (pt.text ? ` Hipótese: ${pt.text}.` : '') + (R.on ? '' : ' O gatilho 5 está desligado, então não vou agir.')
+    : hc.over ? `\n\n${hc.over} de ${hc.rows.length} horas acima do limite: ainda não basta para o gatilho 5.` + (pt.text ? ` Mas já vejo: ${pt.text}.` : '')
+    : `\n\nEstá dentro do normal para estes horários.` + (pt.text ? ` Mesmo assim, o padrão da última hora chama atenção: ${pt.text}.` : '');
+  if (base.max[h] > 60 && !hc.cond) txt += '\n\nNeste horário a casa costuma usar bastante água, e um vazamento pequeno se perde no meio do uso normal. De madrugada o padrão é perto de zero, e aí qualquer consumo aparece.';
+  return { text: txt + sthGap(pts), src: 'STH-Comet · agregado por hora (7 dias anteriores e hoje) + lastN=60' };
+}
+async function origin() {
+  const { m, pts } = await getSth('lastN=60', () => S.sth.filter(p => p.t > S.t - 60));
+  m.body += `\n\n200 OK\n${rawBody(pts)}`; renderMsgs();
+  const pt = pattern(pts);
+  const txt = pt.kind === 'none'
+    ? 'Não vejo na última hora um padrão típico de vazamento (vazão contínua ou picos regulares sem uso).'
+    : `Pelo padrão da última hora: ${pt.text}.`;
+  return { text: txt + '\n\nÉ uma hipótese: há um só medidor, no registro geral, e ele mede apenas o total da casa. Não dá para afirmar qual ponto vaza. E um gotejamento abaixo de 1 L/min, como uma torneira pingando, nem aparece no sensor.' + sthGap(pts), src: 'STH-Comet · lastN=60' };
+}
 async function diagnose() {
   const o = await getOrion(), R = S.rules, n = lookback();
+  const base = R.hist.on ? await getBase() : null;
   const { m, pts } = await getSth(`lastN=${n}`, () => S.sth.slice(-n));
   m.body += `\n\n200 OK\n${rawBody(pts)}`; renderMsgs();
+  const hc = base ? histCheck(base) : null, pt = pattern(pts);
   const h = Math.floor((S.t % 1440) / 60), night = inWin(h, R.night.from, R.night.to);
   let c = 0; for (let i = pts.length - 1; i >= 0 && pts[i].v > 0 && pts[i].v >= R.night.min; i--) c++;
   let hi = 0; for (let i = pts.length - 1; i >= 0 && pts[i].v >= R.high.min; i--) hi++;
@@ -1149,10 +1276,11 @@ async function diagnose() {
   else if (c >= R.night.dur && night) txt = `Sim, parece vazamento: são ${c} min seguidos com vazão ≥ ${nf(R.night.min)} L/min (agora ${nf(o.flow)} L/min), dentro da janela noturna (${hh(R.night.from)}–${hh(R.night.to)}). ${alarm}` + (R.night.on ? '' : ' O gatilho 1 está desligado, por isso eu não agi.');
   else if (hi >= R.high.dur) txt = `O consumo está alto: ${hi} min seguidos acima de ${nf(R.high.min)} L/min (agora ${nf(o.flow)} L/min). Pode ser mangueira esquecida ou rompimento. ${alarm}`;
   else if (c >= R.night.dur) txt = `Há ${c} min seguidos de vazão (agora ${nf(o.flow)} L/min), mas fora da janela noturna (${hh(R.night.from)}–${hh(R.night.to)}). De dia isso pode ser uso normal, como banho ou máquina de lavar; o gatilho 1 só olha a madrugada. ${alarm}`;
-  else if (o.flow === 0) txt = `Nada fora do normal: a vazão está zerada. ${alarm} Um gotejamento abaixo de 1 L/min não apareceria, porque a turbina do sensor mal gira.`;
+  else if (hc && hc.cond) txt = `O consumo está acima do padrão da semana: ${hc.rows.map(rowTxt).join('; ')}.` + (pt.text ? ` Hipótese: ${pt.text}.` : '') + ` ${alarm}`;
+  else if (o.flow === 0) txt = `Nada fora do normal: a vazão está zerada${hc ? ` e as últimas horas cheias estão dentro do padrão da semana` : ''}${pt.text ? `. Só um ponto: ${pt.text}` : ''}. ${alarm} Um gotejamento abaixo de 1 L/min não apareceria, porque a turbina do sensor mal gira.`;
   else if (night && any >= R.night.dur) txt = `Há ${any} min seguidos de vazão de madrugada (agora ${nf(o.flow)} L/min), mas abaixo do limite do gatilho 1 (${nf(R.night.min)} L/min), por isso não disparei. Se isso for vazamento, o limite está alto demais. ${alarm}`;
   else txt = `Nada fora do normal: vazão de ${nf(o.flow)} L/min${any > 1 ? `, há ${any} min seguidos` : ''}, abaixo dos gatilhos. ${alarm}`;
-  return { text: txt + stale(o) + sthGap(pts), src: `Orion (estado atual) + STH-Comet (lastN=${n})` };
+  return { text: txt + stale(o) + sthGap(pts), src: `Orion (estado atual) + STH-Comet (lastN=${n}${base ? ' e padrão de 7 dias' : ''})` };
 }
 function why() {
   const d = S.agent.log.find(e => e.tag === 'analisa' || (e.tag === 'age' && e.text.startsWith('A pedido no chat')));
@@ -1182,15 +1310,16 @@ function ruleByChat(n, v) {
   if (has(/\b(local|esp|esp32|edge|firmware|placa)\b/)) k = 'edge';
   else if (has(/fech|valvula/)) k = 'close.after';
   else if (has(/deslig|silenc|zerad|parad/)) k = 'silence.after';
+  else if (has(/historic|padrao/)) k = has(/\bhoras?\b/) ? 'hist.n' : has(/%|por ?cento/) ? 'hist.pct' : 'hist.add';
   else if (has(/noturn|vazament|madrugada|noite/)) k = mins ? 'night.dur' : 'night.min';
   else if (has(/\balto\b|consumo|mangueira|excess/)) k = mins ? 'high.dur' : 'high.min';
   if (!k) return { text: 'Qual gatilho? Diga, por exemplo, "mude o gatilho noturno para 1,5", "mude o consumo alto para 12" ou "consumo alto por 3 minutos".' };
   const line = setRule(k, v, 'chat');
   return { text: `Pronto. ${line}` + (k === 'edge' ? '\n\nEssa regra roda no firmware do ESP32. Numa instalação real, mudá-la exige regravar a placa ou criar um comando de configuração; aqui ela vale na hora.' : ''), src: 'cartão Gatilhos dos alertas' };
 }
-const HELP = 'Posso responder sobre:\n• vazão, válvula, alarme, volume e última leitura (consulto o Orion);\n• consumo, média, pico e histórico (consulto o STH-Comet);\n• se há vazamento (Orion + STH-Comet);\n• os gatilhos e por que tomei a última decisão.\n\nTambém executo ordens: "feche a válvula", "abra a válvula", "ligue o alarme", "desligue o alarme". E mudo gatilhos: "mude o consumo alto para 12".';
+const HELP = 'Posso responder sobre:\n• vazão, válvula, alarme, volume e última leitura (consulto o Orion);\n• consumo, média, pico e histórico (consulto o STH-Comet);\n• se há vazamento (Orion + STH-Comet) e onde ele pode estar;\n• se o consumo está normal, comparado hora a hora com os 7 dias anteriores;\n• os gatilhos e por que tomei a última decisão.\n\nTambém executo ordens: "feche a válvula", "abra a válvula", "ligue o alarme", "desligue o alarme". E mudo gatilhos: "mude o consumo alto para 12".';
 async function reply(raw) {
-  const n = ' ' + norm(raw).replace(/[?!.;:]/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
+  const n = ' ' + norm(raw).replace(/[?!;:]/g, ' ').replace(/\.(?!\d)/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
   const has = re => re.test(n), num = (n.match(/(\d+(?:[.,]\d+)?)/) || [])[1];
   if (has(/^ (oi|ola|bom dia|boa tarde|boa noite|e ai) $/)) return { text: 'Olá! Sou o agente do Flux.io. Pergunte sobre a vazão, a válvula, o alarme, o consumo ou os gatilhos, ou peça para eu agir ("feche a válvula").' };
   if (has(/ajuda|o que (voce )?(sabe|pode|faz)|exemplos?\b|que perguntas/)) return { text: HELP };
@@ -1201,8 +1330,10 @@ async function reply(raw) {
     ['open', /\b(abra|abrir|abre|libere|liberar|reabra|reabrir)\b.*\b(valvula|agua|registro)/]];
   for (const [cmd, re] of CMDRE) if (re.test(n)) return order(cmd);
   if (num && (has(/\b(mud|alter|ajust|coloq|defin|pass|ponh|troqu|baix|aument|sub|reduz)/) || has(/\b(gatilho|limite|consumo alto|noturno|alarme local)\b.*\b(para|por|em)\b \d/))) return ruleByChat(n, parseFloat(num.replace(',', '.')));
-  if (has(/gatilho|trigger|\bregras?\b|\blimites?\b|criterio|quando (voce )?(age|agir|alerta|dispara|liga)/)) return { text: 'Gatilhos que eu confiro a cada leitura:\n' + [0, 1, 2, 3, 4].map(ruleLine).join('\n') + '\n\nAjuste no cartão Gatilhos dos alertas ou peça aqui, por exemplo: "mude o consumo alto para 12".', src: 'configuração do agente (aplicação) e do firmware (edge)' };
+  if (has(/gatilho|trigger|\bregras?\b|\blimites?\b|criterio|quando (voce )?(age|agir|alerta|dispara|liga)/)) return { text: 'Gatilhos que eu confiro a cada leitura:\n' + [0, 1, 2, 3, 4, 5].map(ruleLine).join('\n') + '\n\nAjuste no cartão Gatilhos dos alertas ou peça aqui, por exemplo: "mude o consumo alto para 12".', src: 'configuração do agente (aplicação) e do firmware (edge)' };
   if (has(/por ?que|motivo|expli|justifi/)) return why();
+  if (has(/\bonde\b|origem|localiz|qual ponto|que ponto|de qual/)) return origin();
+  if (has(/padrao|esperad|comparad|habitual|acima do (normal|historico)|consumo (esta )?normal|fora do (normal|padrao)|semana/)) return compareHist();
   if (has(/vazament|vazando|\bvaza\b|tudo (bem|certo|ok)|\bnormal\b|problema|anomal|resumo|situacao|status geral|como (esta|anda|vai)/)) return diagnose();
   if (has(/consum|gast|litros|quanto (de )?agua|quanto (foi|usou|passou|gastou)/)) return has(/hoje|\bdia\b/) ? today('sum') : lastHour('sum');
   if (has(/pico|maxim|\bmaior\b|mais alt/)) return today('max');
@@ -1231,12 +1362,12 @@ $('#sugg').addEventListener('click', e => { const b = e.target.closest('[data-q]
 
 /* ---------- início ---------- */
 buildSVG();
-fastForward(1440 + 19 * 60);
+fastForward(8 * 1440 + 19 * 60);
 fillRules(); renderChat(); renderMat(); renderAgent(); showInfo('orion'); renderMsgs(); syncButtons();
 requestAnimationFrame(frame);
 if (location.hash === '#tour') runTour(); else schedule();
 }
 </script>
-<footer class="bb-foot">Simulador · versão 1.1.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> (uso livre com crédito ao autor, sem fins comerciais e sem modificações) · <a href="../../">Bits&amp;Bytes · B&amp;BLab</a></footer>
+<footer class="bb-foot">Simulador · versão 1.2.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> (uso livre com crédito ao autor, sem fins comerciais e sem modificações) · <a href="../../">Bits&amp;Bytes · B&amp;BLab</a></footer>
 </body>
 </html>

@@ -3,6 +3,16 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 O portal tem a sua própria versão e cada simulador também (mostrada na barra do topo e no rodapé dele).
 
+## [1.6.0] — 2026-12-08
+
+### Internet das Coisas
+- **Flux.io** — 1.2.0 (12 experimentos).
+  - Chuveiro, pia, privada, lavanderia e jardim no desenho da instalação, todos depois de um único medidor e do registro geral. Três vazamentos com marcas diferentes no total: chuveiro pingando (2 L/min contínuos), privada vazando (6 L a cada 12 min) e torneira gotejando (0,4 L/min, abaixo do que o sensor mede).
+  - Gatilho 5, consumo acima do histórico: o agente lê no STH-Comet o consumo por hora dos 7 dias anteriores e liga o alarme quando horas cheias seguidas passam do maior consumo daquela hora na semana mais uma margem ajustável. O simulador abre com 7 dias de histórico.
+  - O agente arrisca a origem pelo formato da última hora (contínuo ou picos regulares) e responde no chat "o consumo está normal?" e "onde está o vazamento?".
+  - Correção: o agente não analisa mais uma leitura feita antes de um avanço rápido.
+  - Experimentos novos: A privada que ninguém vê e Dia contra noite.
+
 ## [1.5.0] — 2026-12-08
 
 ### Internet das Coisas
