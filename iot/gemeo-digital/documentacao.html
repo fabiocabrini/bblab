@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Documentação · Gêmeo Digital da Vazão: ESP32, FIWARE e aplicação</title>
+<meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
+<meta name="version" content="1.0.0">
+<meta name="license" content="CC BY-NC-ND 4.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: sumário fixo à esquerda em telas largas; texto em coluna de ~70 caracteres; cada experimento é um bloco com código e passos. */
+:root {
+  --bg: #f4f6f8; --paper: #ffffff; --ink: #17202b; --muted: #5a6573; --line: #d6dce3;
+  --hi: #1f6fe0; --act: #c9840c; --act-bg: #fff3d6; --code-bg: #f1f4f7; --ok: #18794e; --warn-bg: #fdecea; --warn: #b42318;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0e1318; --paper: #151c24; --ink: #e5eaf0; --muted: #96a2b0; --line: #2a3541;
+    --hi: #5aa2ff; --act: #f0b03a; --act-bg: #3a2b0e; --code-bg: #10161d; --ok: #4cc38a; --warn-bg: #3b1a17; --warn: #ff8a7f; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #0e1318; --paper: #151c24; --ink: #e5eaf0; --muted: #96a2b0; --line: #2a3541;
+  --hi: #5aa2ff; --act: #f0b03a; --act-bg: #3a2b0e; --code-bg: #10161d; --ok: #4cc38a; --warn-bg: #3b1a17; --warn: #ff8a7f; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.62 var(--f-body); }
+a { color: var(--hi); }
+.wrap { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 32px; max-width: 1180px; margin: 0 auto;
+  padding-block: 28px 60px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+nav.toc { position: sticky; top: 20px; align-self: start; font-size: 14px; max-height: calc(100vh - 40px); overflow: auto; }
+nav.toc b { font: 600 11px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: block; margin: 0 0 8px; }
+nav.toc ol { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 3px; }
+nav.toc a { color: var(--ink); text-decoration: none; display: block; padding: 2px 8px; border-radius: 4px; }
+nav.toc a:hover { background: var(--paper); color: var(--hi); }
+nav.toc .n { font-family: var(--f-mono); color: var(--muted); font-size: 12px; margin-right: 6px; }
+main { min-width: 0; }
+@media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr); } nav.toc { position: static; max-height: none; } }
+article { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 34px clamp(18px, 5vw, 56px) 44px; }
+.cover { border-bottom: 1px solid var(--line); padding-bottom: 26px; margin-bottom: 8px; }
+.eyebrow { font: 600 12px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--act); }
+h1 { font: 700 clamp(30px, 5vw, 46px)/1.08 var(--f-display); letter-spacing: -0.02em; margin: 10px 0 14px; text-wrap: balance; }
+.lead { font-size: 18.5px; color: var(--muted); max-width: 62ch; margin: 0; }
+.cover .meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; font: 13px var(--f-mono); color: var(--muted); }
+.cover .go { display: inline-block; margin-top: 20px; background: var(--ink); color: var(--paper); text-decoration: none; padding: 10px 16px; border-radius: 6px; font-weight: 600; }
+h2 { font: 700 27px/1.2 var(--f-display); margin: 52px 0 12px; letter-spacing: -0.01em; text-wrap: balance; scroll-margin-top: 16px; }
+h2 .num { font: 600 14px var(--f-mono); color: var(--act); display: block; letter-spacing: .06em; margin-bottom: 4px; }
+h3 { font: 600 18px/1.3 var(--f-display); margin: 26px 0 8px; }
+p, li { max-width: 70ch; }
+.mono, code { font-family: var(--f-mono); font-size: .9em; }
+p code, li code, td code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; font: 13.5px/1.55 var(--f-mono); margin: 12px 0; }
+pre code { background: none; padding: 0; font-size: inherit; }
+pre .cm { color: var(--muted); }
+pre .lb { color: var(--act); font-weight: 600; }
+pre .mn { color: var(--hi); font-weight: 600; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; margin: 12px 0; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 600 11.5px var(--f-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.tbl { overflow-x: auto; }
+td.c, th.c { text-align: center; }
+.mono-col td:nth-child(-n+3) { font-family: var(--f-mono); white-space: nowrap; }
+.note { border-left: 4px solid var(--act); background: var(--act-bg); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0; }
+.note.warn { border-color: var(--warn); background: var(--warn-bg); }
+.note p { margin: 4px 0; }
+.exp { border-top: 1px solid var(--line); margin-top: 52px; }
+.exp-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.exp-head h2 { margin-top: 32px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 12px; }
+.chip { font: 600 12px var(--f-mono); border: 1px solid var(--line); border-radius: 99px; padding: 2px 9px; color: var(--muted); }
+.chip.new { color: var(--hi); border-color: var(--hi); }
+.open { display: inline-flex; gap: 6px; align-items: center; font: 600 14px var(--f-body); text-decoration: none; border: 1px solid var(--hi); color: var(--hi); padding: 6px 12px; border-radius: 6px; white-space: nowrap; }
+.open:hover { background: var(--hi); color: var(--paper); }
+.goal { font-size: 17px; }
+.goal b { color: var(--act); font-family: var(--f-mono); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; margin-right: 6px; }
+ol.steps { padding-left: 22px; }
+ol.steps li { margin: 5px 0; }
+details { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; margin: 10px 0; }
+details summary { cursor: pointer; font-weight: 600; }
+details[open] summary { margin-bottom: 6px; }
+.q li { margin: 8px 0; }
+.challenge { border: 1px dashed var(--act); border-radius: 8px; padding: 12px 16px; margin: 14px 0; }
+.challenge b { font: 600 12px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--act); }
+.phases { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin: 14px 0; }
+.phases div { border: 1px solid var(--line); border-radius: 6px; padding: 8px 4px; text-align: center; font-size: 12px; line-height: 1.3; }
+.phases b { display: block; font: 700 16px var(--f-display); }
+.phases .a { background: var(--code-bg); } .phases .m { background: var(--act-bg); } .phases .x { background: var(--paper); }
+@media (max-width: 640px) { .phases { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.addr { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; font: 600 13px var(--f-mono); text-align: center; margin: 12px 0; max-width: 520px; }
+.addr span { padding: 6px 0; border-radius: 4px; }
+.addr .c { background: var(--act-bg); } .addr .r { background: var(--code-bg); border: 1px solid var(--line); } .addr .k { background: transparent; border: 1px solid var(--hi); color: var(--hi); }
+.addr small { grid-column: span 2; font: 11px var(--f-body); color: var(--muted); }
+.addr small.k4 { grid-column: span 4; }
+figure.tempo { margin: 18px 0; }
+.nw code { white-space: nowrap; }
+figure.tempo .sc { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; padding: 8px 6px 4px; background: var(--paper); }
+figure.tempo svg { display: block; width: 100%; min-width: 640px; height: auto; }
+figure.tempo figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.t-lbl { fill: var(--muted); font: 11px var(--f-mono); } .t-st { fill: var(--ink); font: 600 11px var(--f-mono); }
+.t-ins { fill: var(--hi); font: 600 11px var(--f-mono); } .t-hex { fill: var(--muted); font: 10px var(--f-mono); }
+.t-cap { fill: var(--ink); font: 10.5px var(--f-body); } .t-br { fill: none; stroke: var(--muted); stroke-width: 1; }
+.t-grid { stroke: var(--line); stroke-width: 1; } .t-a { fill: var(--code-bg); } .t-m { fill: var(--act-bg); }
+.t-hi { stroke: var(--hi); stroke-width: 2.4; } .t-lo { stroke: var(--muted); stroke-width: 1.5; opacity: .75; }
+.t-z { stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 4 3; } .t-edge { stroke: var(--muted); stroke-width: 1; }
+.t-b1 { stroke: var(--ink); stroke-width: 1.2; } .t-b2 { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; }
+.sw { display: inline-block; width: 22px; height: 0; vertical-align: middle; margin-right: 4px; border-top: 3px solid var(--hi); }
+.sw.lo { border-top: 2px solid var(--muted); } .sw.z { border-top: 2px dashed var(--warn); }
+@media print { figure.tempo { break-inside: avoid; } figure.tempo svg { min-width: 0; } }
+figure.blocos { margin: 18px 0; }
+figure.blocos .sc { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+figure.blocos svg { display: block; width: 100%; min-width: 680px; height: auto; }
+figure.blocos figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.bl-escuro { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bl-claro { display: none; } :root:not([data-theme="light"]) .bl-escuro { display: inline; } }
+:root[data-theme="dark"] .bl-claro { display: none; } :root[data-theme="dark"] .bl-escuro { display: inline; }
+.mk circle { fill: var(--act); stroke: var(--paper); stroke-width: 2.5; } .mk text { fill: #fff; font: 700 12px var(--f-body); }
+.nb { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 99px; background: var(--act); color: #fff; font: 700 12px var(--f-body); padding: 0 4px; }
+td .nb { margin-top: 1px; }
+.pins td:first-child { font-family: var(--f-mono); white-space: nowrap; }
+@media print { figure.blocos { break-inside: avoid; } figure.blocos svg { min-width: 0; } }
+footer { color: var(--muted); font-size: 13px; margin-top: 40px; border-top: 1px solid var(--line); padding-top: 16px; }
+@media print { nav.toc, .open, .cover .go { display: none; } .wrap { display: block; padding: 0; } article { border: 0; padding: 0; } details { break-inside: avoid; } .exp { break-before: page; } }
+
+/* acréscimos para documentação gerada de README */
+h4 { font: 600 16px/1.3 var(--f-display); margin: 20px 0 6px; }
+figure.capa { margin: 22px 0 6px; }
+figure.capa img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+.capa-leg { font-size: 14px; color: var(--muted); margin: 6px 0 0; }
+pre code { font: inherit; background: none; padding: 0; }
+a.pl { text-decoration: none; } a.pl code { color: var(--hi); border: 1px solid var(--hi); }
+a.pl:hover code { background: var(--hi); color: var(--paper); }
+.part-sub { list-style: none; padding: 0 0 0 14px; margin: 2px 0 6px; display: grid; gap: 1px; font-size: 13px; }
+.part-sub a { color: var(--muted); padding: 1px 8px; }
+.exp-body > p:first-child { margin-top: 4px; }
+.note > :first-child { margin-top: 0; } .note > :last-child { margin-bottom: 0; }
+li > ul, li > ol { margin: 4px 0; }
+</style>
+<style id="bb-css">
+.bb-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px max(16px,env(safe-area-inset-left,0px));background:#0f141b;color:#e6ebf1;
+  font:500 13px/1.3 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;position:relative;z-index:1000}
+.bb-bar a{color:inherit;text-decoration:none}.bb-home{font-weight:700;letter-spacing:.01em}.bb-home b{color:#f0b03a}
+.bb-sep,.bb-cat,.bb-ver{color:#9aa6b4}.bb-grow{flex:1}.bb-ver{font:12px ui-monospace,Menlo,Consolas,monospace}
+.bb-btn{border:1px solid #f0b03a;color:#f0b03a!important;padding:4px 11px;border-radius:6px;font-weight:600}
+.bb-btn:hover{background:#f0b03a;color:#0f141b!important}
+.bb-foot{text-align:center;font:12px/1.6 "IBM Plex Sans",system-ui,sans-serif;color:#7d8896;padding:18px 16px 30px}
+.bb-foot a{color:inherit}
+</style>
+</head>
+<body>
+<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores">Bits&amp;Bytes · B&amp;B<b>Lab</b></a><span class="bb-sep">/</span><span class="bb-cat">Internet das Coisas</span><span class="bb-grow"></span><span class="bb-ver">v1.0.0</span><a class="bb-btn" href="gemeo-digital-vazao.html">Abrir o simulador</a></nav>
+<div class="wrap">
+<nav class="toc" aria-label="Sumário">
+<b>Sumário</b><ol><li><a href="#1-teoria-gêmeo-digital-com-fiware">Teoria: gêmeo digital com FIWARE</a><ol class="part-sub"><li><a href="#11-o-que-é-um-gêmeo-digital">O que é um gêmeo digital</a></li><li><a href="#12-edge-cloud-e-aplicação">Edge, cloud e aplicação</a></li><li><a href="#13-o-caminho-da-telemetria">O caminho da telemetria</a></li><li><a href="#14-modelo-da-entidade">Modelo da entidade</a></li><li><a href="#15-push-e-pull">Push e pull</a></li><li><a href="#16-o-caminho-do-comando">O caminho do comando</a></li><li><a href="#17-o-agente-de-ia">O agente de IA</a></li><li><a href="#18-o-que-o-simulador-simplifica">O que o simulador simplifica</a></li></ol></li><li><a href="#2-guia-do-simulador">Guia do Simulador</a><ol class="part-sub"><li><a href="#21-barra-superior">Barra superior</a></li><li><a href="#22-o-diagrama">O diagrama</a></li><li><a href="#23-cartões-de-controle">Cartões de controle</a></li><li><a href="#24-dashboard-agente-e-mensagens">Dashboard, agente e mensagens</a></li></ol></li></ol><b>Experimentos</b><ol><li><a href="#experimento-1--o-tour-guiado"><span class="n">01</span>O tour guiado</a></li><li><a href="#experimento-2--estado-atual-e-histórico"><span class="n">02</span>Estado atual e histórico</a></li><li><a href="#experimento-3--o-edge-continua-trabalhando"><span class="n">03</span>O edge continua trabalhando</a></li><li><a href="#experimento-4--onde-o-dado-se-perde"><span class="n">04</span>Onde o dado se perde</a></li><li><a href="#experimento-5--a-apikey-errada"><span class="n">05</span>A apikey errada</a></li><li><a href="#experimento-6--o-agente-e-o-vazamento-noturno"><span class="n">06</span>O agente e o vazamento noturno</a></li><li><a href="#experimento-7--modelo-sombra-e-gêmeo"><span class="n">07</span>Modelo, sombra e gêmeo</a></li><li><a href="#experimento-8--o-que-o-gêmeo-não-sabe"><span class="n">08</span>O que o gêmeo não sabe</a></li></ol><b>Consulta</b><ol><li><a href="#4-referências">Referências</a></li></ol>
+</nav>
+<main>
+<article>
+<header class="cover">
+  <div class="eyebrow">Documentação · Internet das Coisas</div>
+  <h1>Gêmeo Digital da Vazão: ESP32, FIWARE e aplicação</h1>
+  <p class="lead">Documento de referência teórica e guia de uso do simulador interativo.</p>
+  <div class="meta"><span>Versão 1.0.0</span><span>Prof. Dr. Fábio Henrique Cabrini</span><span>Licença CC BY-NC-ND 4.0</span></div>
+  <a class="go" href="gemeo-digital-vazao.html">Abrir o simulador ▶</a>
+  <figure class="capa"><img src="gemeo-digital-vazao.png" alt="Simulador do gêmeo digital: à esquerda a instalação hidráulica com o ESP32 (edge), no meio os componentes do FIWARE (cloud) e à direita a mesma instalação desenhada como planta azul, o gêmeo digital, com o dashboard e o agente de IA"></figure><p class="capa-leg"><i>A mesma instalação aparece duas vezes: a <b>física</b>, colorida, na faixa do edge, e a <b>digital</b>, em planta azul, na faixa da aplicação. Tudo o que o gêmeo sabe chegou pelos componentes do meio. Ver o <a href="#experimento-1--o-tour-guiado">Experimento 1</a>.</i></p>
+</header>
+
+<section id="1-teoria-gêmeo-digital-com-fiware">
+<h2><span class="num">PARTE 1</span>Teoria: gêmeo digital com FIWARE</h2>
+<h3 id="11-o-que-é-um-gêmeo-digital">1.1 O que é um gêmeo digital</h3>
+<p>Um <b>gêmeo digital</b> é uma representação computacional de um objeto físico que se mantém atualizada com dados do próprio objeto e que pode agir sobre ele. Três partes:</p>
+<ul><li>o <b>objeto físico</b> (aqui, a instalação hidráulica com sensor, válvula e alarme);</li><li>o <b>objeto digital</b> (o estado da instalação guardado na nuvem, com seu histórico);</li><li>os <b>fluxos de dados</b> entre os dois.</li></ul>
+<p>Kritzinger et al. (2018) classificam a integração pelos fluxos automáticos:</p>
+<div class="tbl"><table><tr><th>Nível</th><th>Físico → digital</th><th>Digital → físico</th><th>No simulador</th></tr><tr><td><b>Modelo digital</b></td><td>manual</td><td>manual</td><td>Ninguém publica; alguém digita os valores no Orion</td></tr><tr><td><b>Sombra digital</b></td><td>automático</td><td>manual</td><td>Telemetria sobe; comandos viram ordens para uma pessoa executar</td></tr><tr><td><b>Gêmeo digital</b></td><td>automático</td><td>automático</td><td>Telemetria sobe e comandos descem pelo FIWARE</td></tr></table></div>
+<p>Um painel que só mostra dados é, no máximo, uma <b>sombra</b>. Vira gêmeo quando a decisão tomada no digital volta sozinha para o físico.</p>
+<h3 id="12-edge-cloud-e-aplicação">1.2 Edge, cloud e aplicação</h3>
+<div class="tbl"><table><tr><th>Faixa</th><th>O que roda</th><th>Papel</th></tr><tr><td><b>Edge</b></td><td>ESP32 junto da instalação</td><td>Medir, pré-processar (pulsos → L/min), reagir localmente, guardar leituras se a rede cair</td></tr><tr><td><b>Cloud</b></td><td>FIWARE Made Simple em Docker: Mosquitto, IoT Agent UL, Orion, STH-Comet, MongoDB</td><td>Transportar, traduzir, guardar o estado atual e o histórico, distribuir</td></tr><tr><td><b>Aplicação</b></td><td>App do gêmeo (dashboard) e agente de IA</td><td>Visualizar, analisar, decidir e mandar comandos</td></tr></table></div>
+<p>O ESP32 é <b>edge</b>, e não só um sensor, porque processa e decide junto da instalação:</p>
+<ul><li><b>Pré-processamento:</b> o YF-S201 gera pulsos com frequência f = 7,5 × Q (Q em L/min), cerca de 450 pulsos por litro. O ESP32 conta os pulsos e envia a vazão já calculada.</li><li><b>Regra local:</b> se Q ≥ 25 L/min (rompimento), liga o alarme sem esperar a nuvem.</li><li><b>Store and forward:</b> sem rede, guarda as leituras e as envia com carimbo de tempo quando a conexão volta.</li></ul>
+<h3 id="13-o-caminho-da-telemetria">1.3 O caminho da telemetria</h3>
+<pre><code>ESP32 ──MQTT──▶ Mosquitto ──▶ IoT Agent UL ──NGSI v2──▶ Orion ──subscription──▶ STH-Comet ──▶ mongo-db-sth
+ (UL 2.0)                       (tradução)              (estado atual)          (histórico)</code></pre>
+<ol><li><b>ESP32 → Mosquitto.</b> Publica em UltraLight 2.0 no tópico <code>/TEF/flow001/attrs</code>: ``` f|12.4|v|1532.6|vs|open|a|off ``` O ESP32 só conhece o broker. Não sabe que existe Orion.</li><li><b>Mosquitto → IoT Agent.</b> O IoT Agent assina <code>/+/+/attrs</code>. Pelo apikey <code>TEF</code> acha o service group e, pelo <code>device_id</code> <code>flow001</code>, o dispositivo provisionado.</li><li><b>IoT Agent → Orion.</b> Traduz os nomes curtos e atualiza a entidade <code>urn:ngsi-ld:WaterMeter:001</code> por HTTP, com os cabeçalhos <code>fiware-service: smart</code> e <code>fiware-servicepath: /</code>.</li><li><b>Orion → STH-Comet.</b> O Orion guarda <b>só o último valor</b>. Como há uma subscription para <code>flow</code>, ele notifica o STH-Comet com um corpo <code>httpCustom</code> no formato NGSIv1.</li><li><b>STH-Comet → mongo-db-sth.</b> Cada notificação vira um documento na coleção <code>sth_/_urn:ngsi-ld:WaterMeter:001_WaterMeter</code> do banco <code>sth_smart</code>.</li></ol>
+<h3 id="14-modelo-da-entidade">1.4 Modelo da entidade</h3>
+<div class="tbl"><table><tr><th>No dispositivo</th><th>Na entidade (Orion)</th><th>Tipo</th><th>Significado</th></tr><tr><td><code>f</code></td><td><code>flow</code></td><td><code>Number</code></td><td>Vazão em L/min</td></tr><tr><td><code>v</code></td><td><code>volume</code></td><td><code>Number</code></td><td>Volume acumulado em litros</td></tr><tr><td><code>vs</code></td><td><code>valve</code></td><td><code>Text</code></td><td>Estado da válvula: <code>open</code> ou <code>closed</code></td></tr><tr><td><code>a</code></td><td><code>alarm</code></td><td><code>Text</code></td><td><code>off</code>, <code>on</code> (comando) ou <code>local</code> (regra do edge)</td></tr><tr><td>comandos <code>alert</code>, <code>silence</code>, <code>close</code>, <code>open</code></td><td><code>&lt;cmd&gt;_status</code>, <code>&lt;cmd&gt;_info</code></td><td></td><td>Estado da execução e resposta do dispositivo</td></tr></table></div>
+<p>A convenção segue a Smart Lamp do FIWARE Made Simple: service <code>smart</code>, apikey <code>TEF</code>, resource <code>/iot/d</code>, <code>autoprovision: false</code> e uma subscription por atributo.</p>
+<h3 id="15-push-e-pull">1.5 Push e pull</h3>
+<ul><li><b>Push:</b> o Orion <b>empurra</b> as mudanças para o STH-Comet (subscription). O STH-Comet nunca pergunta.</li><li><b>Pull:</b> a aplicação e o agente <b>perguntam</b> de tempos em tempos:<ul><li>ao Orion, pelo tempo real: <code>GET /v2/entities/urn:ngsi-ld:WaterMeter:001?options=keyValues</code>;</li><li>ao STH-Comet, pelo histórico: <code>GET /STH/v1/contextEntities/type/WaterMeter/id/urn:ngsi-ld:WaterMeter:001/attributes/flow?lastN=100</code>. O <code>lastN</code> aceita no máximo 100.</li></ul></li></ul>
+<p>Por isso o número grande do dashboard e o gráfico podem discordar: vêm de lugares diferentes.</p>
+<h3 id="16-o-caminho-do-comando">1.6 O caminho do comando</h3>
+<pre><code>Agente ──PATCH──▶ Orion ──▶ IoT Agent ──MQTT──▶ Mosquitto ──▶ ESP32
+                    ▲                                           │
+                    └──── IoT Agent ◀── Mosquitto ◀── cmdexe ───┘</code></pre>
+<ol><li>O agente (ou o operador) atualiza o atributo de comando no Orion: ``` PATCH /v2/entities/urn:ngsi-ld:WaterMeter:001/attrs { "close": { "type": "command", "value": "" } } ```</li><li>O IoT Agent registrou os comandos no Orion como <b>provedor de contexto</b>. Por isso o Orion não guarda o comando: repassa a atualização ao IoT Agent, e <code>close_status</code> vira <code>PENDING</code>.</li><li>O IoT Agent publica <code>flow001@close|</code> em <code>/TEF/flow001/cmd</code>.</li><li>O ESP32 executa e confirma <code>flow001@close|ok</code> em <code>/TEF/flow001/cmdexe</code>.</li><li>O IoT Agent muda <code>close_status</code> para <code>OK</code> e copia o texto após o <code>|</code> para <code>close_info</code>.</li></ol>
+<p>Sem a confirmação em <code>/cmdexe</code>, o status fica <code>PENDING</code> para sempre e a aplicação não sabe se o comando foi executado.</p>
+<h3 id="17-o-agente-de-ia">1.7 O agente de IA</h3>
+<p>O agente segue o ciclo <b>observar → analisar → agir</b>:</p>
+<ul><li><b>Observa:</b> lê o Orion (estado atual) e as últimas 15 leituras do STH-Comet.</li><li><b>Analisa:</b><ul><li><b>vazamento noturno:</b> entre 00:00 e 05:00, vazão ≥ 1 L/min por 10 min seguidos;</li><li><b>consumo alto:</b> ≥ 15 L/min por 5 min;</li><li><b>dados velhos:</b> <code>TimeInstant</code> parado há mais de 4 min.</li></ul></li><li><b>Age:</b> manda comandos pelas mesmas APIs que qualquer aplicação usa:<ul><li>liga o alarme;</li><li>se o vazamento continua 10 min depois, fecha a válvula;</li><li>nunca reabre sozinho.</li></ul></li></ul>
+<p>Duas regras de projeto que valem para agentes reais:</p>
+<ul><li><b>Não agir sobre dados velhos.</b> Se o gêmeo está dessincronizado, o agente avisa em vez de atuar.</li><li><b>Humano no circuito.</b> No modo correspondente, o agente só propõe, e uma pessoa aprova ou recusa.</li></ul>
+<p>Para a aula ser reproduzível, as decisões são <b>regras fixas</b>, e não um modelo de linguagem. A arquitetura é a mesma em que um LLM com ferramentas leria o Orion e chamaria a API de comandos.</p>
+<h3 id="18-o-que-o-simulador-simplifica">1.8 O que o simulador simplifica</h3>
+<ul><li>Uma leitura por minuto de tempo simulado. A rotina da casa é aleatória, mas com semente fixa.</li><li>As mensagens seguem os formatos reais. O caminho exato da atualização do IoT Agent para o Orion (<code>POST /v2/op/update</code>) pode variar com a versão do iotagent-node-lib.</li><li>Leituras do buffer vão numa única mensagem UL com carimbo de tempo e grupos separados por <code>#</code>. No IoT Agent real, o carimbo só vira <code>TimeInstant</code> se o grupo ou dispositivo estiver configurado para isso.</li><li>Quando o IoT Agent está parado, o Orion devolve um erro ao comando. O simulador não reproduz o código HTTP exato.</li></ul>
+</section><section id="2-guia-do-simulador">
+<h2><span class="num">PARTE 2</span>Guia do Simulador</h2>
+<h3 id="21-barra-superior">2.1 Barra superior</h3>
+<div class="tbl"><table><tr><th>Controle</th><th>Função</th></tr><tr><td><b>Pausar / Continuar</b></td><td>Congela o relógio e os pacotes em voo</td></tr><tr><td><b>Velocidade</b></td><td>0,5× a 4×. Em 1×, um minuto simulado leva 3,2 s</td></tr><tr><td><b>Relógio</b></td><td>Dia e hora simulados</td></tr><tr><td><b>Avançar até 02:00</b></td><td>Pula, sem animação, para as 02:00 seguintes. As leituras do período vão para o Orion e o STH-Comet respeitando as falhas ligadas</td></tr><tr><td><b>Tour guiado</b></td><td>17 passos narrados: uma telemetria completa e um comando de ida e volta (também abre com <code>#tour</code> no endereço)</td></tr></table></div>
+<h3 id="22-o-diagrama">2.2 O diagrama</h3>
+<ul><li><b>Faixas:</b><ul><li>areia: edge;</li><li>azul: cloud;</li><li>verde-água: aplicação.</li></ul></li><li><b>Cores dos pacotes:</b><ul><li>azul: telemetria;</li><li>verde: notificação e gravação;</li><li>roxo: consultas e respostas;</li><li>laranja: comandos.</li></ul> As caixas abaixo do diagrama escondem cada tipo.</li><li><b>X vermelho:</b> onde o fluxo quebrou, com o motivo.</li><li><b>Clique num componente:</b> o cartão à direita explica o papel dele.</li><li><b>O lado físico:</b><ul><li>água correndo e turbina girando conforme a vazão;</li><li>válvula vermelha quando fechada;</li><li>buzzer e LED acesos no alarme;</li><li>display do ESP32 com a vazão, o estado e o buffer.</li></ul></li><li><b>O gêmeo:</b><ul><li>selo <b>sincronizado</b> ou <b>dessincronizado há N min</b>;</li><li>diferença entre a vazão física e a do gêmeo, quando houver;</li><li>lembrete do que ele não sabe: o nível da caixa.</li></ul></li></ul>
+<h3 id="23-cartões-de-controle">2.3 Cartões de controle</h3>
+<ul><li><b>Instalação física:</b><ul><li>rotina da casa;</li><li>torneira extra (até 18 L/min);</li><li>vazamento de 2 L/min depois do medidor;</li><li>rompimento de 28 L/min.</li></ul></li><li><b>Falhas:</b><ul><li>internet do ESP32;</li><li>broker fora;</li><li>IoT Agent parado;</li><li>sem subscription;</li><li>apikey errada no firmware.</li></ul></li><li><b>Nível de integração:</b> modelo, sombra ou gêmeo. Em modelo aparece o botão <b>Atualizar o modelo à mão</b>. Em modelo e sombra, os comandos viram ordens com o botão <b>Executar na instalação</b>.</li></ul>
+<h3 id="24-dashboard-agente-e-mensagens">2.4 Dashboard, agente e mensagens</h3>
+<ul><li><b>Dashboard:</b><ul><li>vazão lida do Orion, com o <code>TimeInstant</code> e a idade;</li><li>gráfico das últimas 2 h, com o histórico lido do STH-Comet (azul) e a vazão real (tracejada), que só o simulador conhece;</li><li>botões de comando;</li><li>tabela <code>_status</code> / <code>_info</code>.</li></ul></li><li><b>Agente de IA:</b><ul><li>modo autônomo ou humano no circuito;</li><li>o que leu por último;</li><li>proposta pendente;</li><li>registro de decisões.</li></ul></li><li><b>Mensagens:</b><ul><li>cada salto com o conteúdo real (tópico e payload MQTT, requisições HTTP com cabeçalhos e corpo);</li><li>clique numa linha para fixá-la;</li><li><b>Copiar</b> leva o conteúdo para a área de transferência.</li></ul></li></ul>
+</section><section id="3-experimentos-sugeridos">
+<h2><span class="num">PARTE 3</span>Experimentos sugeridos</h2>
+<section class="exp" id="experimento-1--o-tour-guiado"><div class="exp-head"><h2><span class="num">EXPERIMENTO 01</span>O tour guiado</h2><a class="open" href="gemeo-digital-vazao.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> botão <b>Tour guiado</b>.</p>
+<ol><li>Em cada passo, só os componentes envolvidos ficam acesos. Leia o texto antes de clicar em <b>Próximo</b> (ou Enter).</li><li>Nos passos 2 a 6, abra a mensagem correspondente no cartão <b>Mensagens</b> e compare o UltraLight (<code>f|2.0|v|…</code>) com o JSON NGSI que chega ao Orion.</li><li>No passo 9, compare os dois desenhos da instalação.</li></ol>
+<p><b>Para discutir:</b> quem traduz <code>f</code> em <code>flow</code>? Onde está escrito que <code>flow001</code> é <code>urn:ngsi-ld:WaterMeter:001</code>?</p>
+</div></section>
+<section class="exp" id="experimento-2--estado-atual-e-histórico"><div class="exp-head"><h2><span class="num">EXPERIMENTO 02</span>Estado atual e histórico</h2><a class="open" href="gemeo-digital-vazao.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> marque <b>Sem subscription para o STH</b>.</p>
+<ol><li>O número do dashboard continua mudando, mas a linha azul do gráfico para. A linha tracejada (realidade) segue.</li><li>O X aparece logo abaixo do Orion: a atualização chegou, mas ninguém foi notificado.</li><li>Desmarque. O histórico volta, mas o buraco <b>não se preenche</b>: o Orion não guarda o passado.</li></ol>
+<p><b>Para discutir:</b> por que o Orion sozinho não serve para desenhar um gráfico? Quantas subscriptions seriam necessárias para guardar também o <code>volume</code>?</p>
+</div></section>
+<section class="exp" id="experimento-3--o-edge-continua-trabalhando"><div class="exp-head"><h2><span class="num">EXPERIMENTO 03</span>O edge continua trabalhando</h2><a class="open" href="gemeo-digital-vazao.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> marque <b>Cortar a internet do ESP32</b>.</p>
+<ol><li>O display do ESP32 mostra <b>offline</b> e o contador do buffer sobe a cada minuto.</li><li>No gêmeo, o selo passa a <b>dessincronizado há N min</b>. Depois de 4 min, o agente avisa que não vai atuar com dados velhos.</li><li>Clique em <b>Rompimento (28 L/min)</b>. O buzzer e o LED acendem <b>sem nuvem nenhuma</b>.</li><li>Desligue o rompimento e devolva a internet. A próxima mensagem leva todo o buffer, com carimbo de tempo, e o buraco do gráfico se preenche.</li></ol>
+<p><b>Para discutir:</b> que decisões precisam ficar no edge e quais podem esperar a nuvem? O que acontece se a queda durar mais do que o buffer aguenta?</p>
+</div></section>
+<section class="exp" id="experimento-4--onde-o-dado-se-perde"><div class="exp-head"><h2><span class="num">EXPERIMENTO 04</span>Onde o dado se perde</h2><a class="open" href="gemeo-digital-vazao.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> alterne <b>Broker MQTT fora do ar</b> e <b>IoT Agent parado</b>, deixando cada um ligado por cerca de 5 min.</p>
+<ol><li>Com o broker fora, o ESP32 percebe a falha e guarda as leituras: ao voltar, o histórico fica completo.</li><li>Com o IoT Agent parado, o broker aceita a mensagem mas ninguém a consome. Com QoS 0 ela é descartada e o buraco no gráfico é <b>permanente</b>.</li><li>Com o IoT Agent parado, tente <b>Fechar válvula</b>: o comando morre entre o Orion e o IoT Agent.</li></ol>
+<p><b>Para discutir:</b> por que o ESP32 não sabe que o IoT Agent caiu? Como QoS 1 e sessões persistentes mudariam o resultado?</p>
+</div></section>
+<section class="exp" id="experimento-5--a-apikey-errada"><div class="exp-head"><h2><span class="num">EXPERIMENTO 05</span>A apikey errada</h2><a class="open" href="gemeo-digital-vazao.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> marque <b>apikey errada no firmware</b> (o firmware usa <code>tef</code> em vez de <code>TEF</code>).</p>
+<ol><li>A telemetria chega ao IoT Agent e é descartada: não há service group para essa apikey.</li><li>Mande <b>Ligar alarme</b>. O status fica <code>PENDING</code>: o IoT Agent publica em <code>/TEF/flow001/cmd</code>, mas o ESP32 assinou <code>/tef/flow001/cmd</code>.</li></ol>
+<p><b>Para discutir:</b> este é um dos erros mais comuns na primeira montagem. Que sintomas no Orion e no log do IoT Agent apontam para ele?</p>
+</div></section>
+<section class="exp" id="experimento-6--o-agente-e-o-vazamento-noturno"><div class="exp-head"><h2><span class="num">EXPERIMENTO 06</span>O agente e o vazamento noturno</h2><a class="open" href="gemeo-digital-vazao.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> <b>Vazamento (2 L/min)</b> ligado, depois <b>Avançar até 02:00</b> e velocidade <b>4×</b>.</p>
+<ol><li>Em poucos minutos simulados, o agente registra a análise e envia <code>alert</code>. O buzzer acende e <code>alert_status</code> passa de <code>PENDING</code> a <code>OK</code>.</li><li>Dez minutos depois, com a vazão ainda presente, o agente envia <code>close</code>. A válvula fica vermelha, a vazão zera e o agente recomenda inspeção, sem reabrir.</li><li>Repita em <b>Humano no circuito</b>: as propostas esperam <b>Aprovar</b> ou <b>Recusar</b>.</li></ol>
+<p><b>Para discutir:</b> por que a mesma vazão de 2 L/min às 15:00 não dispara o alarme? Quais ações um agente deveria poder fazer sozinho, e quais só com aprovação?</p>
+</div></section>
+<section class="exp" id="experimento-7--modelo-sombra-e-gêmeo"><div class="exp-head"><h2><span class="num">EXPERIMENTO 07</span>Modelo, sombra e gêmeo</h2><a class="open" href="gemeo-digital-vazao.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> deixe o vazamento ligado e alterne o <b>Nível de integração</b>.</p>
+<ol><li><b>Sombra:</b> a telemetria continua, mas os comandos do agente viram ordens no cartão. Clique em <b>Executar na instalação</b> para cumprir uma ordem à mão.</li><li><b>Modelo:</b> nada mais é publicado. O gêmeo envelhece até alguém clicar em <b>Atualizar o modelo à mão</b>.</li><li>Volte a <b>Gêmeo</b>.</li></ol>
+<p><b>Para discutir:</b> um dashboard de monitoramento comum está em que nível? O que falta para ele virar um gêmeo?</p>
+</div></section>
+<section class="exp" id="experimento-8--o-que-o-gêmeo-não-sabe"><div class="exp-head"><h2><span class="num">EXPERIMENTO 08</span>O que o gêmeo não sabe</h2><a class="open" href="gemeo-digital-vazao.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> ligue o vazamento e compare os dois desenhos.</p>
+<ol><li>O lado físico mostra a água pingando depois da válvula. O gêmeo mostra só <b>2,0 L/min</b>: ele não sabe <b>onde</b> está o vazamento, nem o nível da caixa.</li><li>Ponha a <b>Torneira extra</b> em 5% (0,9 L/min) com a rotina desligada. A linha tracejada mostra vazão real, mas o sensor marca 0: abaixo de 1 L/min a turbina do YF-S201 mal gira.</li></ol>
+<p><b>Para discutir:</b> que sensores tornariam o gêmeo mais fiel? Até onde vale a pena ir, em custo e complexidade?</p>
+</div></section>
+</section><section id="4-referências">
+<h2><span class="num">PARTE 4</span>Referências</h2>
+<ul><li>KRITZINGER, W. et al. Digital Twin in manufacturing: a categorical literature review and classification. <b>IFAC-PapersOnLine</b>, v. 51, n. 11, p. 1016–1022, 2018.</li><li>GRIEVES, M.; VICKERS, J. Digital Twin: mitigating unpredictable, undesirable emergent behavior in complex systems. In: KAHLEN, F.-J. et al. (org.). <b>Transdisciplinary Perspectives on Complex Systems</b>. Cham: Springer, 2017. p. 85–113.</li><li>CABRINI, Fábio Henrique. <b>FIWARE Made Simple</b>. GitHub, 2026. Disponível em: https://github.com/fabiocabrini/fiware-made-simple.</li><li>FIWARE FOUNDATION. <b>FIWARE-NGSI v2 Specification</b>. Disponível em: https://fiware.github.io/specifications/ngsiv2/stable/.</li><li>TELEFÓNICA I+D / FIWARE. <b>IoT Agent for the Ultralight 2.0 protocol</b>: documentação. Disponível em: https://fiware-iotagent-ul.readthedocs.io/.</li><li>TELEFÓNICA I+D / FIWARE. <b>STH-Comet</b>: documentação. Disponível em: https://fiware-sth-comet.readthedocs.io/.</li><li>OASIS. <b>MQTT Version 3.1.1</b>. 2014. Disponível em: https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/mqtt-v3.1.1.html.</li></ul>
+</section>
+<footer>Documentação do simulador "Gêmeo digital da vazão · ESP32 e FIWARE" · versão 1.0.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> · parte do <a href="../../">Bits&amp;Bytes · B&amp;BLab</a>.</footer>
+</article>
+</main>
+</div>
+</body>
+</html>

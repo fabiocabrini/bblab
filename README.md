@@ -26,6 +26,12 @@ Cada simulador é um arquivo HTML único, sem instalação, e vem com documenta�
 | B&BLab Calc 4004 · calculadora com 4004, 4001, 4002 e 4003 | 1.3.2 | [abrir](https://fabiocabrini.github.io/bblab/embarcados/calculadora-4004/calculadora-4004.html) | [documentação](https://fabiocabrini.github.io/bblab/embarcados/calculadora-4004/documentacao.html) |
 | C · Operadores bit a bit (ENADE 2023) | 1.0.0 | [abrir](https://fabiocabrini.github.io/bblab/embarcados/bitwise/simulador_bitwise.html) | [documentação](https://fabiocabrini.github.io/bblab/embarcados/bitwise/documentacao.html) |
 
+### Internet das Coisas
+
+| Simulador | Versão | Abrir | Documentação |
+|---|---|---|---|
+| Gêmeo digital da vazão · ESP32 e FIWARE | 1.0.0 | [abrir](https://fabiocabrini.github.io/bblab/iot/gemeo-digital/gemeo-digital-vazao.html) | [documentação](https://fabiocabrini.github.io/bblab/iot/gemeo-digital/documentacao.html) |
+
 ### Sinais e Sistemas
 
 | Simulador | Versão | Abrir | Documentação |

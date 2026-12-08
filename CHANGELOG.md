@@ -3,6 +3,11 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 O portal tem a sua própria versão e cada simulador também (mostrada na barra do topo e no rodapé dele).
 
+## [1.3.0] — 2026-12-08
+
+### Internet das Coisas (categoria nova)
+- Gêmeo digital da vazão · ESP32 e FIWARE — 1.0.0 (8 experimentos). Medidor de vazão com ESP32 publicando por MQTT no FIWARE Made Simple; a instalação física (edge) e o gêmeo digital (aplicação) lado a lado, com os componentes do FIWARE no meio, mensagens reais em cada salto, cinco falhas injetáveis, níveis modelo/sombra/gêmeo, agente de IA que envia comandos de volta (autônomo ou com aprovação humana) e tour guiado de 17 passos.
+
 ## [1.2.5] — 2026-12-08
 
 ### Sistemas Embarcados
