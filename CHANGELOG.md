@@ -3,6 +3,14 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 O portal tem a sua própria versão e cada simulador também (mostrada na barra do topo e no rodapé dele).
 
+## [1.6.1] — 2026-12-08
+
+### Internet das Coisas
+- **Flux.io** — 1.2.1: correções no alarme.
+  - A mangueira da rotina disparava o gatilho 2 (cerca de 13 vezes por dia), e o gatilho 3 fechava o registro geral com qualquer uso de água depois do alarme. Agora o gatilho 2 pede 15 min seguidos, a rotina faz uma pausa de 1 min entre dois usos, e o gatilho 3 só fecha o registro se a causa do alarme continua. Alarme ligado por uma pessoa nunca fecha o registro.
+  - Com o registro fechado, o alarme ficava ligado para sempre. Agora o gatilho 4 o desliga depois de 5 min de vazão zero, e o registro continua fechado até alguém inspecionar.
+  - Margem do gatilho 5 passou para 50% + 20 L (cerca de um alarme falso a cada 140 dias na rotina simulada).
+
 ## [1.6.0] — 2026-12-08
 
 ### Internet das Coisas
