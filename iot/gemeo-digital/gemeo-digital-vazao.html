@@ -343,9 +343,9 @@ pre { margin: 8px 0 0; background: var(--panel-2); border: 1px solid var(--line)
       <div class="rule" data-rule="high"><label class="chk"><input type="checkbox" data-rv="high.on"><div><b>2 · Consumo alto → liga o alarme</b></div></label>
         <div class="rf">vazão ≥ <input type="number" data-rv="high.min" min="1" max="40" step="0.5" aria-label="Vazão do consumo alto"> L/min por <input type="number" data-rv="high.dur" min="1" max="30" step="1" aria-label="Minutos seguidos do consumo alto"> min, a qualquer hora</div></div>
       <div class="rule" data-rule="close"><label class="chk"><input type="checkbox" data-rv="close.on"><div><b>3 · Alarme sem efeito → fecha a válvula</b></div></label>
-        <div class="rf">alarme ligado há <input type="number" data-rv="close.after" min="1" max="60" step="1" aria-label="Minutos de alarme antes de fechar a válvula"> min e a água ainda corre</div></div>
+        <div class="rf">alarme de um gatilho ligado há <input type="number" data-rv="close.after" min="1" max="60" step="1" aria-label="Minutos de alarme antes de fechar a válvula"> min e a causa continua</div></div>
       <div class="rule" data-rule="silence"><label class="chk"><input type="checkbox" data-rv="silence.on"><div><b>4 · Tudo parado → desliga o alarme</b></div></label>
-        <div class="rf">vazão zero por <input type="number" data-rv="silence.after" min="1" max="30" step="1" aria-label="Minutos de vazão zero antes de desligar o alarme"> min</div></div>
+        <div class="rf">vazão zero por <input type="number" data-rv="silence.after" min="1" max="30" step="1" aria-label="Minutos de vazão zero antes de desligar o alarme"> min, sem gatilho ativo ou com o registro fechado</div></div>
       <div class="rule" data-rule="hist"><label class="chk"><input type="checkbox" data-rv="hist.on"><div><b>5 · Consumo acima do histórico → liga o alarme</b></div></label>
         <div class="rf">consumo da hora ≥ maior dos 7 dias anteriores nessa hora + <input type="number" data-rv="hist.pct" min="0" max="300" step="10" aria-label="Margem percentual sobre o maior consumo da hora"> % + <input type="number" data-rv="hist.add" min="0" max="500" step="5" aria-label="Margem em litros"> L, em <input type="number" data-rv="hist.n" min="1" max="6" step="1" aria-label="Horas cheias seguidas"> horas cheias seguidas</div>
         <p class="small" id="histLive" style="margin:0 0 0 28px">padrão de cada hora vem do STH-Comet (agregado por hora)</p></div>
@@ -418,13 +418,13 @@ const S = {
   phys: { q: 0, vol: 1532, valve: 'open', alarm: 'off', level: 70, buf: [] },
   orion: { flow: 0, volume: 1532, valve: 'open', alarm: 'off', mod: 0, cmd: {} },
   sth: [], real: [], app: [], dash: { mod: null },
-  agent: { mode: 'auto', hist: [], pending: null, notes: {}, alertAt: null, cool: {}, log: [], seen: null },
+  agent: { mode: 'auto', hist: [], pending: null, notes: {}, alertAt: null, alertKey: null, nextKey: null, cool: {}, log: [], seen: null },
   rules: null, asking: 0,
   manual: [], msgs: [], sel: null, follow: true, show: { tel: true, ntf: true, qry: true, cmd: true }, tour: null };
 let mid = 0;
-const RULES0 = { night: { on: true, min: 1, dur: 10, from: 0, to: 5 }, high: { on: true, min: 15, dur: 5 }, close: { on: true, after: 10 }, silence: { on: true, after: 5 }, hist: { on: true, pct: 20, add: 20, n: 2 }, edge: 25 };
+const RULES0 = { night: { on: true, min: 1, dur: 10, from: 0, to: 5 }, high: { on: true, min: 15, dur: 15 }, close: { on: true, after: 10 }, silence: { on: true, after: 5 }, hist: { on: true, pct: 50, add: 20, n: 2 }, edge: 25 };
 S.rules = JSON.parse(JSON.stringify(RULES0));
-const lookback = () => { const R = S.rules; return Math.max(15, R.night.dur, R.high.dur, R.silence.after, R.hist.on ? 60 : 0) + 1; };
+const lookback = () => { const R = S.rules; return Math.max(15, R.night.dur, R.high.dur, R.silence.after, R.close.after, R.hist.on ? 60 : 0) + 1; };
 /* padrão histórico: soma de cada hora (o agregado aggrPeriod=hour do STH-Comet) e, para cada hora do dia,
    o maior e o médio consumo nos 7 dias anteriores */
 function hourly(from, to) { const m = new Map(); for (const p of S.sth) if (p.t >= from && p.t < to) { const k = Math.floor(p.t / 60); m.set(k, (m.get(k) || 0) + p.v); } return m; }
@@ -705,8 +705,10 @@ function gate(k) {
 function demand() {
   const h = Math.floor((S.t % 1440) / 60);
   if (S.routine) {
-    if (S.ev && S.ev.left > 0) S.ev.left--; else S.ev = null;
-    if (!S.ev && rnd() < PH[h]) { const k = EV[Math.floor(rnd() * EV.length)]; S.ev = { n: k.n, f: k.f, q: k.q[0] + rnd() * (k.q[1] - k.q[0]), left: k.d[0] + Math.floor(rnd() * (k.d[1] - k.d[0] + 1)) - 1 }; if (k.f === 'wc') S.wcT = 0; }
+    // um uso por vez, com pelo menos 1 min de pausa entre dois usos
+    let gap = false;
+    if (S.ev && S.ev.left > 0) S.ev.left--; else if (S.ev) { S.ev = null; gap = true; }
+    if (!S.ev && !gap && rnd() < PH[h]) { const k = EV[Math.floor(rnd() * EV.length)]; S.ev = { n: k.n, f: k.f, q: k.q[0] + rnd() * (k.q[1] - k.q[0]), left: k.d[0] + Math.floor(rnd() * (k.d[1] - k.d[0] + 1)) - 1 }; if (k.f === 'wc') S.wcT = 0; }
   } else S.ev = null;
   const fx = { sh: 0, tap: 0, wc: 0, out: 0 };
   if (S.ev) fx[S.ev.f] += S.ev.q;
@@ -841,25 +843,36 @@ function think(v) {
   if (v.valve === 'open') {
     clear('insp');
     if (v.alarm !== 'on') {
-      if (condN) return propose('alert', `Gatilho 1: vazão contínua de ${nf(v.flow)} L/min há ${R.night.dur} min às ${hhmm(S.t)}, dentro da janela noturna (${hh(R.night.from)}–${hh(R.night.to)}). Padrão típico de vazamento.`);
-      if (condH) return propose('alert', `Gatilho 2: consumo acima de ${nf(R.high.min)} L/min há ${R.high.dur} min (${nf(v.flow)} L/min agora). Pode ser mangueira esquecida ou rompimento.`);
-      if (condX) { const pt = pattern(hist); return propose('alert', `Gatilho 5: ${hc.rows.length === 1 ? 'a última hora cheia ficou' : `as últimas ${hc.rows.length} horas cheias ficaram`} acima do padrão: ${hc.rows.map(rowTxt).join('; ')}. O limite é o maior consumo dessa hora nos 7 dias anteriores + ${R.hist.pct}% + ${R.hist.add} L.` + (pt.text ? ` Hipótese pelo padrão da última hora: ${pt.text}.` : '')); }
+      if (condN) return propose('alert', `Gatilho 1: vazão contínua de ${nf(v.flow)} L/min há ${R.night.dur} min às ${hhmm(S.t)}, dentro da janela noturna (${hh(R.night.from)}–${hh(R.night.to)}). Padrão típico de vazamento.`, 'night');
+      if (condH) return propose('alert', `Gatilho 2: consumo acima de ${nf(R.high.min)} L/min há ${R.high.dur} min (${nf(v.flow)} L/min agora). Pode ser mangueira esquecida ou rompimento.`, 'high');
+      if (condX) { const pt = pattern(hist); return propose('alert', `Gatilho 5: ${hc.rows.length === 1 ? 'a última hora cheia ficou' : `as últimas ${hc.rows.length} horas cheias ficaram`} acima do padrão: ${hc.rows.map(rowTxt).join('; ')}. O limite é o maior consumo dessa hora nos 7 dias anteriores + ${R.hist.pct}% + ${R.hist.add} L.` + (pt.text ? ` Hipótese pelo padrão da última hora: ${pt.text}.` : ''), 'hist'); }
     }
+    // gatilho 3: só fecha se a causa do alarme continua; alarme ligado por uma pessoa nunca fecha o registro
     const since = A.alertAt != null ? hist.filter(p => p.t > A.alertAt).reduce((s, p) => s + p.v, 0) : 0;
-    if (R.close.on && v.alarm === 'on' && A.alertAt != null && S.t - A.alertAt >= R.close.after && since > 0)
-      return propose('close', `Gatilho 3: o alarme está ligado há ${S.t - A.alertAt} min e ainda passou água (${nf(since)} L desde o alarme). Fecho o registro geral para limitar a perda.`);
+    if (R.close.on && v.alarm === 'on' && A.alertAt != null && S.t - A.alertAt >= R.close.after) {
+      const k = A.alertKey, n = R.close.after;
+      if (k === 'night' && run(n, R.night.min)) return propose('close', `Gatilho 3: o alarme do gatilho 1 está ligado há ${S.t - A.alertAt} min e a vazão contínua não parou (≥ ${nf(R.night.min)} L/min nos últimos ${n} min, ${nf(v.flow)} L/min agora). Fecho o registro geral para limitar a perda.`);
+      if (k === 'high' && run(n, R.high.min)) return propose('close', `Gatilho 3: o alarme do gatilho 2 está ligado há ${S.t - A.alertAt} min e o consumo alto não parou (≥ ${nf(R.high.min)} L/min nos últimos ${n} min, ${nf(v.flow)} L/min agora). Fecho o registro geral para limitar a perda.`);
+      const ptn = k === 'hist' ? pattern(hist) : null;
+      if (k === 'hist' && since > 0 && ptn.kind === 'none') once('histuse', 'observa', `O alarme do gatilho 5 continua, e passou água desde então (${nf(since)} L), mas o formato da última hora parece uso normal, e não vazamento. Não fecho o registro; se for alarme falso, desligue o alarme.`);
+      if (k === 'hist' && since > 0 && ptn.kind !== 'none') return propose('close', `Gatilho 3: o alarme do gatilho 5 está ligado há ${S.t - A.alertAt} min e ainda passou água (${nf(since)} L desde o alarme), e o formato da última hora continua o de um vazamento (${ptn.text}). Fecho o registro geral para limitar a perda.`);
+      if (k === 'manual') once('manual', 'observa', 'O alarme foi ligado por uma pessoa, e não por um gatilho meu. Não fecho o registro por conta própria.');
+    }
     if (v.alarm === 'local') once('local', 'observa', `O próprio ESP32 ligou o alarme local (vazão ≥ ${R.edge} L/min, regra do firmware). O edge reagiu sem esperar a nuvem.`); else clear('local');
     if (R.silence.on && v.alarm === 'on' && !condN && !condH && !(hc && hc.cond) && v.flow === 0 && hist.length >= R.silence.after && hist.slice(-R.silence.after).every(p => p.v === 0))
       return propose('silence', `Gatilho 4: a vazão está zerada há ${R.silence.after} min e nenhum gatilho está ativo. Desligo o alarme.`);
+  } else if (R.silence.on && v.alarm === 'on' && v.flow === 0 && hist.length >= R.silence.after && hist.slice(-R.silence.after).every(p => p.v === 0)) {
+    return propose('silence', `Gatilho 4: o registro geral está fechado e a vazão está zerada há ${R.silence.after} min, então o vazamento está contido. Desligo o alarme; o registro fica fechado até alguém inspecionar.`);
   } else if (v.flow === 0) once('insp', 'observa', 'Válvula fechada e vazão zerada. Recomendo uma inspeção antes de reabrir; não reabro sozinho.');
 }
-function propose(cmd, why) {
+function propose(cmd, why, key = null) {
   const A = S.agent;
   if (A.pending || (A.cool[cmd] || 0) > S.t) return;
   A.cool[cmd] = S.t + 8;
   alog('analisa', why);
-  if (A.mode === 'hitl' && !S.tour) { A.pending = { cmd, why }; alog('aguarda', `Proponho ${CMDN[cmd]}. Aguardo a aprovação de uma pessoa.`); renderAgent(); return; }
+  if (A.mode === 'hitl' && !S.tour) { A.pending = { cmd, why, key }; alog('aguarda', `Proponho ${CMDN[cmd]}. Aguardo a aprovação de uma pessoa.`); renderAgent(); return; }
   alog('age', `Envio o comando ${cmd} (${CMDN[cmd]}).`);
+  A.nextKey = key;
   return sendCommand(cmd, 'Agente');
 }
 async function sendCommand0(cmd, who) {
@@ -896,8 +909,9 @@ async function sendCommand0(cmd, who) {
   log({ kind: 'cmd', hop: 'IoT Agent → Orion', proto: 'HTTP POST · NGSI v2', body: `POST /v2/op/update\n${HDR}\n\n${JSON.stringify({ actionType: 'append', entities: [{ id: ENT, type: TYPE, [cmd + '_status']: { type: 'commandStatus', value: 'OK' }, [cmd + '_info']: { type: 'commandResult', value: 'ok' } }] }, null, 2)}` });
   await fly('iota_or', 'cmd', 'status');
   S.orion.cmd[cmd] = { status: 'OK', info: 'ok', t: S.t };
-  if (cmd === 'alert') S.agent.alertAt = S.t;
-  if (cmd === 'silence') S.agent.alertAt = null;
+  if (cmd === 'alert') { S.agent.alertAt = S.t; S.agent.alertKey = S.agent.nextKey || 'manual'; clear('manual'); }
+  if (cmd === 'silence') { S.agent.alertAt = null; S.agent.alertKey = null; clear('histuse'); clear('manual'); }
+  S.agent.nextKey = null;
   render();
 }
 
@@ -1051,7 +1065,7 @@ async function runTour() {
   S.maturity = 'twin'; renderMat();
   S.routine = false; $('#routine').checked = false; S.tap = 0; $('#tap').value = 0; S.burst = false; setPressed('#burst', false);
   S.leak = true; setPressed('#leak', true); S.drip = false; setPressed('#drip', false); S.wcLeak = false; setPressed('#wcLeak', false);
-  S.phys.valve = 'open'; S.phys.alarm = 'off'; S.orion.cmd = {}; S.agent.alertAt = null; S.agent.cool = {}; S.agent.pending = null;
+  S.phys.valve = 'open'; S.phys.alarm = 'off'; S.orion.cmd = {}; S.agent.alertAt = null; S.agent.alertKey = null; S.agent.nextKey = null; S.agent.cool = {}; S.agent.pending = null;
   fastForward((Math.floor(S.t / 1440) + 1) * 1440 + 3 * 60 - 1);
   S.tour = { n: 0, next: null };
   $('#tourbar').hidden = false; $('#diag').classList.add('touring'); syncButtons();
@@ -1115,7 +1129,7 @@ $('#manualSync').addEventListener('click', () => {
   log({ kind: 'tel', hop: 'Pessoa → Orion', proto: 'HTTP PATCH · digitado à mão', body: `Alguém leu o display do ESP32 e digitou:\n\nPATCH /v2/entities/${ENT}/attrs\n${HDR}\n\n${JSON.stringify({ flow: { type: 'Number', value: S.phys.q }, volume: { type: 'Number', value: S.phys.vol } }, null, 2)}` });
   pulse('orion'); render();
 });
-$('#approve').addEventListener('click', () => { const p = S.agent.pending; if (!p) return; S.agent.pending = null; alog('age', `Aprovado. Envio o comando ${p.cmd} (${CMDN[p.cmd]}).`); sendCommand(p.cmd, 'Agente'); });
+$('#approve').addEventListener('click', () => { const p = S.agent.pending; if (!p) return; S.agent.pending = null; alog('age', `Aprovado. Envio o comando ${p.cmd} (${CMDN[p.cmd]}).`); S.agent.nextKey = p.key; sendCommand(p.cmd, 'Agente'); });
 $('#reject').addEventListener('click', () => { const p = S.agent.pending; if (!p) return; S.agent.pending = null; alog('observa', `Proposta recusada (${CMDN[p.cmd]}). Volto a observar.`); });
 $('#mlist').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; S.sel = +b.dataset.m; S.follow = false; $('#follow').checked = false; renderMsgs(); });
 $('#follow').addEventListener('change', e => { S.follow = e.target.checked; if (S.follow && S.msgs[0]) S.sel = S.msgs[0].id; renderMsgs(); });
@@ -1138,8 +1152,8 @@ function ruleLine(n) {
   return [
     `1. Vazamento noturno${off(R.night)}: vazão ≥ ${nf(R.night.min)} L/min por ${R.night.dur} min, das ${hh(R.night.from)} às ${hh(R.night.to)} → ligo o alarme.`,
     `2. Consumo alto${off(R.high)}: vazão ≥ ${nf(R.high.min)} L/min por ${R.high.dur} min → ligo o alarme.`,
-    `3. Alarme sem efeito${off(R.close)}: alarme ligado há ${R.close.after} min e a água ainda corre → fecho a válvula.`,
-    `4. Tudo parado${off(R.silence)}: vazão zero por ${R.silence.after} min e nenhum gatilho ativo → desligo o alarme.`,
+    `3. Alarme sem efeito${off(R.close)}: alarme de um gatilho ligado há ${R.close.after} min e a causa continua (a mesma vazão, ou água passando no caso do gatilho 5) → fecho a válvula. Alarme ligado por uma pessoa não fecha a válvula.`,
+    `4. Tudo parado${off(R.silence)}: vazão zero por ${R.silence.after} min, sem gatilho ativo ou com o registro fechado → desligo o alarme.`,
     `5. Consumo acima do histórico${off(R.hist)}: consumo da hora ≥ maior consumo dessa hora nos 7 dias anteriores + ${R.hist.pct}% + ${R.hist.add} L, em ${R.hist.n} ${R.hist.n === 1 ? 'hora cheia' : 'horas cheias seguidas'} → ligo o alarme.`,
     `No ESP32 (edge): alarme local com vazão ≥ ${R.edge} L/min, mesmo sem internet.`][n];
 }
