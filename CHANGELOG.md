@@ -3,6 +3,13 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 O portal tem a sua própria versão e cada simulador também (mostrada na barra do topo e no rodapé dele).
 
+## [1.8.0] — 2026-12-11
+
+### Portal
+- Nova faixa **Ferramentas**, no fim da página e separada dos simuladores: ambientes reais para praticar o que os simuladores mostram. Não entram na contagem de simuladores e abrem o repositório no GitHub.
+  - **FIWARE Made Simple**: a plataforma FIWARE completa num único docker-compose (externo, em inglês, licença MIT).
+- Smart Lamp e Flux.io ganham o link "Na plataforma real" no cartão e o botão "Plataforma real" na barra do topo.
+
 ## [1.7.1] — 2026-12-11
 
 ### Portal

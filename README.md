@@ -41,6 +41,14 @@ Cada simulador é um arquivo HTML único, sem instalação, e vem com documenta�
 |---|---|---|---|
 | Série de Fourier · Onda quadrada | 1.0.0 | [abrir](https://fabiocabrini.github.io/bblab/sinais/fourier/simulador_fourier.html) | [documentação](https://fabiocabrini.github.io/bblab/sinais/fourier/documentacao.html) |
 
+### Ferramentas
+
+Ambientes reais para praticar o que os simuladores mostram. Ficam em repositórios próprios, com versão, licença e idioma próprios, e precisam de instalação.
+
+| Ferramenta | O que é | Repositório |
+|---|---|---|
+| FIWARE Made Simple | externo · Docker · em inglês · licença MIT | [GitHub](https://github.com/fabiocabrini/fiware-made-simple) |
+
 ## Licença
 
 © 2026 Prof. Dr. Fábio Henrique Cabrini. Simuladores e documentação licenciados sob [Creative Commons Atribuição-NãoComercial-SemDerivações 4.0 Internacional (CC BY-NC-ND 4.0)](https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br).

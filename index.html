@@ -6,7 +6,7 @@
 <title>Bits&amp;Bytes · B&amp;BLab — simuladores didáticos de Prof. Dr. Fábio Henrique Cabrini</title>
 <meta name="description" content="Simuladores didáticos de redes de computadores, sistemas embarcados, Internet das Coisas e sinais, para usar direto no navegador, com documentação e experimentos.">
 <meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
-<meta name="version" content="1.7.1">
+<meta name="version" content="1.8.0">
 <meta name="license" content="CC BY-NC-ND 4.0">
 <meta property="og:title" content="Bits&amp;Bytes · B&amp;BLab">
 <meta property="og:description" content="Simuladores didáticos para usar direto no navegador, com documentação e experimentos.">
@@ -49,6 +49,10 @@ a { color: var(--hi); }
 .catnav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 26px; }
 .catnav a { color: #e6ebf1; text-decoration: none; border: 1px solid #3a4553; padding: 6px 12px; border-radius: 99px; font-size: 14px; }
 .catnav a:hover { border-color: #f0b03a; color: #f0b03a; }
+.catnav a.ext { border-style: dashed; }
+.card p.real { flex: 0; margin: -6px 0 14px; font-size: 14px; }
+.card p.real a { font-weight: 600; }
+.ferr { margin-top: 56px; padding-top: 8px; border-top: 1px dashed var(--line); }
 main { padding-top: 8px; padding-bottom: 30px; }
 .cat { margin-top: 44px; scroll-margin-top: 16px; }
 .cathead { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
@@ -84,8 +88,8 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
 <header class="top"><div class="in">
   <h1 class="logo"><img src="assets/bblab-logo-cabecalho.png" width="1400" height="315" alt="B&amp;BLab · Bits &amp; Bytes · simuladores didáticos"></h1>
   <p class="tag">Redes, sistemas embarcados, Internet das Coisas e sinais. Cada simulador roda direto no navegador, sem instalar nada, e vem com documentação, teoria e experimentos para sala de aula.</p>
-  <div class="by"><span>por Prof. Dr. Fábio Henrique Cabrini</span><span>13 simuladores</span><span>versão 1.7.1</span><a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a></div>
-  <nav class="catnav" aria-label="Categorias"><a href="#redes">Redes de Computadores</a><a href="#embarcados">Sistemas Embarcados</a><a href="#iot">Internet das Coisas</a><a href="#sinais">Sinais e Sistemas</a></nav>
+  <div class="by"><span>por Prof. Dr. Fábio Henrique Cabrini</span><span>13 simuladores</span><span>1 ferramenta externa</span><span>versão 1.8.0</span><a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a></div>
+  <nav class="catnav" aria-label="Categorias"><a href="#redes">Redes de Computadores</a><a href="#embarcados">Sistemas Embarcados</a><a href="#iot">Internet das Coisas</a><a href="#sinais">Sinais e Sistemas</a><a class="ext" href="#ferramentas">Ferramentas</a></nav>
 </div></header>
 <main>
 <section class="cat" id="redes">
@@ -195,6 +199,7 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
     <div class="tags"><span>FIWARE</span><span>MQTT</span><span>Postman</span><span>UltraLight</span></div>
     <h3><a href="iot/smart-lamp/smart-lamp-fiware.html">Smart Lamp · FIWARE Made Simple</a></h3>
     <p>O exemplo do repositório peça por peça: a collection do Postman (pastas 0 a 6) executada contra um FIWARE simulado, o diagrama com a telemetria de 1 a 6 e o comando de A a E, o firmware do ESP32 com LDR e LED, o log do IoT Agent e o dashboard lendo o STH-Comet, com respostas capturadas da plataforma real.</p>
+    <p class="real">Na plataforma real: <a href="#ferramentas">FIWARE Made Simple</a></p>
     <div class="cfoot"><span class="ver">v1.0.0 · 10 experimentos</span>
       <span class="acts"><a class="b doc" href="iot/smart-lamp/documentacao.html">Documentação</a><a class="b go" href="iot/smart-lamp/smart-lamp-fiware.html">Abrir ▶</a></span></div>
   </div>
@@ -204,6 +209,7 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
     <div class="tags"><span>FIWARE</span><span>MQTT</span><span>gêmeo digital</span><span>edge</span></div>
     <h3><a href="iot/gemeo-digital/gemeo-digital-vazao.html">Flux.io · Gêmeo digital da vazão</a></h3>
     <p>Um medidor de vazão com ESP32 publica por MQTT no FIWARE (IoT Agent, Orion, STH-Comet); a instalação física e o seu gêmeo digital aparecem lado a lado, com dashboard, agente de IA com chat (pergunte a vazão, o consumo ou se há vazamento; ele consulta o Orion e o STH-Comet) que envia comandos de volta, gatilhos de alerta ajustáveis, falhas injetáveis e tour guiado. Chuveiro, torneira e privada podem vazar: com um só medidor, o agente compara cada hora com os 7 dias anteriores, arrisca a origem pelo padrão e fecha o registro geral.</p>
+    <p class="real">Na plataforma real: <a href="#ferramentas">FIWARE Made Simple</a></p>
     <div class="cfoot"><span class="ver">v1.2.1 · 12 experimentos</span>
       <span class="acts"><a class="b doc" href="iot/gemeo-digital/documentacao.html">Documentação</a><a class="b go" href="iot/gemeo-digital/gemeo-digital-vazao.html">Abrir ▶</a></span></div>
   </div>
@@ -221,13 +227,26 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
       <span class="acts"><a class="b doc" href="sinais/fourier/documentacao.html">Documentação</a><a class="b go" href="sinais/fourier/simulador_fourier.html">Abrir ▶</a></span></div>
   </div>
 </article></div>
+</section><section class="cat ferr" id="ferramentas">
+<div class="cathead"><h2>Ferramentas</h2><span class="count">1 ferramenta externa</span></div>
+<p class="catdesc">Ambientes reais para praticar o que os simuladores mostram. Não rodam no navegador: precisam de instalação (Docker) e ficam em repositórios próprios, com versão, licença e idioma próprios.</p>
+<div class="grid"><article class="card ext">
+  <a class="thumb" href="https://github.com/fabiocabrini/fiware-made-simple" target="_blank" rel="noopener"><img src="assets/ferramentas/fiware-made-simple.png" alt="FIWARE Made Simple" loading="lazy"></a>
+  <div class="cbody">
+    <div class="tags"><span>FIWARE</span><span>Docker</span><span>sandbox</span></div>
+    <h3><a href="https://github.com/fabiocabrini/fiware-made-simple" target="_blank" rel="noopener">FIWARE Made Simple ↗</a></h3>
+    <p>A plataforma FIWARE completa (Orion, IoT Agent UltraLight, STH-Comet, Mosquitto e MongoDB) num único docker-compose, pronta para subir no notebook, no servidor do laboratório ou na nuvem, com firmware do ESP32, collection do Postman, dashboards e teste automático. O Smart Lamp simula o exemplo deste repositório, e o Flux.io usa a mesma pilha.</p>
+    <div class="cfoot"><span class="ver">externo · Docker · em inglês · licença MIT</span>
+      <span class="acts"><a class="b go" href="https://github.com/fabiocabrini/fiware-made-simple" target="_blank" rel="noopener">Ver no GitHub ↗</a></span></div>
+  </div>
+</article></div>
 </section>
 <section class="sobre" id="sobre">
-  <div><h2>Como usar</h2><p>Clique em <b>Abrir</b> para usar o simulador e em <b>Documentação</b> para a teoria, o guia e os experimentos. Tudo funciona no navegador do computador, do tablet ou do celular. Para usar sem internet, salve a página (Ctrl+S): cada simulador é um arquivo único.</p></div>
-  <div><h2>Licença e créditos</h2><p>Os simuladores e as documentações podem ser usados e compartilhados livremente em aulas, cursos e estudos, <b>desde que o autor seja citado</b>, sem fins comerciais e sem versões modificadas (<a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a>). Para outros usos, fale com o autor.</p></div>
+  <div><h2>Como usar</h2><p>Clique em <b>Abrir</b> para usar o simulador e em <b>Documentação</b> para a teoria, o guia e os experimentos. Tudo funciona no navegador do computador, do tablet ou do celular. Para usar sem internet, salve a página (Ctrl+S): cada simulador é um arquivo único. As <b>Ferramentas</b> do fim da página abrem no GitHub e precisam de instalação.</p></div>
+  <div><h2>Licença e créditos</h2><p>Os simuladores e as documentações podem ser usados e compartilhados livremente em aulas, cursos e estudos, <b>desde que o autor seja citado</b>, sem fins comerciais e sem versões modificadas (<a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a>). Para outros usos, fale com o autor. As ferramentas externas têm licença própria, indicada no repositório de cada uma.</p></div>
   <div><h2>Como citar</h2><p>Por exemplo, para o simulador do 4004:</p><code>CABRINI, Fábio Henrique. Intel 4004 · O primeiro microprocessador (simulador), versão 1.0.0. Bits&amp;Bytes · B&amp;BLab, 2026. Disponível em: https://fabiocabrini.github.io/bblab/</code></div>
 </section>
 </main>
-<footer>© 2026 Prof. Dr. Fábio Henrique Cabrini · Bits&amp;Bytes · B&amp;BLab v1.7.1 · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> · <a href="https://github.com/fabiocabrini/bblab">código no GitHub</a></footer>
+<footer>© 2026 Prof. Dr. Fábio Henrique Cabrini · Bits&amp;Bytes · B&amp;BLab v1.8.0 · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> · <a href="https://github.com/fabiocabrini/bblab">código no GitHub</a></footer>
 </body>
 </html>
