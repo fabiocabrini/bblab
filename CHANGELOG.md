@@ -3,6 +3,13 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 O portal tem a sua própria versão e cada simulador também (mostrada na barra do topo e no rodapé dele).
 
+## [1.7.0] — 2026-12-11
+
+### Portal
+- Logo do B&BLab no cabeçalho do portal (versão horizontal para fundo escuro) e no README (versão empilhada).
+- Favicon e ícone de atalho (celular) em todas as páginas; imagem de compartilhamento para redes sociais e WhatsApp.
+- Frasco do B&BLab na barra do topo dos simuladores e das documentações; cabeçalho e barra no azul-marinho da marca.
+
 ## [1.6.1] — 2026-12-08
 
 ### Internet das Coisas

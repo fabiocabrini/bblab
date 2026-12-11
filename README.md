@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/bblab-logo-empilhado.png" width="380" alt="B&BLab · Bits &amp; Bytes · simuladores didáticos"></p>
+
 # Bits&Bytes · B&BLab
 
 Simuladores didáticos de redes de computadores, sistemas embarcados e sinais, para usar direto no navegador.

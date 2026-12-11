@@ -6,10 +6,17 @@
 <title>Bits&amp;Bytes · B&amp;BLab — simuladores didáticos de Prof. Dr. Fábio Henrique Cabrini</title>
 <meta name="description" content="Simuladores didáticos de redes de computadores, sistemas embarcados e sinais, para usar direto no navegador, com documentação e experimentos.">
 <meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
-<meta name="version" content="1.6.1">
+<meta name="version" content="1.7.0">
 <meta name="license" content="CC BY-NC-ND 4.0">
 <meta property="og:title" content="Bits&amp;Bytes · B&amp;BLab">
 <meta property="og:description" content="Simuladores didáticos para usar direto no navegador, com documentação e experimentos.">
+<meta property="og:image" content="https://fabiocabrini.github.io/bblab/assets/bblab-logo-horizontal-fundo-escuro.png">
+<meta property="og:image:width" content="2400"><meta property="og:image:height" content="1260">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0F1B2D">
+<link rel="icon" href="assets/favicon.ico" sizes="any">
+<link rel="icon" href="assets/bblab-icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/bblab-icone-180-apple-touch.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
@@ -31,12 +38,11 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 var(--f-body); }
 a { color: var(--hi); }
-.top { background: #0f141b; color: #e6ebf1; }
+.top { background: #0F1B2D; color: #e6ebf1; }
 .top .in, main, footer { max-width: 1180px; margin: 0 auto; padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(18px, env(safe-area-inset-right, 0px)); }
 .top .in { padding-top: 46px; padding-bottom: 40px; }
-.logo { font: 700 clamp(38px, 7vw, 64px)/1 var(--f-display); letter-spacing: -0.03em; margin: 0; }
-.logo b { color: #f0b03a; }
-.logo small { display: block; font: 600 13px var(--f-mono); letter-spacing: .14em; text-transform: uppercase; color: #9aa6b4; margin-bottom: 12px; }
+.logo { margin: 0; line-height: 0; }
+.logo img { display: block; width: min(100%, 520px); height: auto; margin-left: -6px; }
 .tag { font-size: clamp(17px, 2.2vw, 20px); color: #c4ccd6; max-width: 60ch; margin: 18px 0 0; }
 .by { margin-top: 18px; font: 13px var(--f-mono); color: #9aa6b4; display: flex; flex-wrap: wrap; gap: 6px 18px; }
 .by a { color: inherit; }
@@ -76,9 +82,9 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
 </head>
 <body>
 <header class="top"><div class="in">
-  <h1 class="logo"><small>Simuladores didáticos</small>Bits&amp;Bytes · B&amp;B<b>Lab</b></h1>
+  <h1 class="logo"><img src="assets/bblab-logo-cabecalho.png" width="1400" height="315" alt="B&amp;BLab · Bits &amp; Bytes · simuladores didáticos"></h1>
   <p class="tag">Redes, sistemas embarcados, sinais e computação em câmera lenta. Cada simulador roda direto no navegador, sem instalar nada, e vem com documentação, teoria e experimentos para sala de aula.</p>
-  <div class="by"><span>por Prof. Dr. Fábio Henrique Cabrini</span><span>13 simuladores</span><span>versão 1.6.1</span><a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a></div>
+  <div class="by"><span>por Prof. Dr. Fábio Henrique Cabrini</span><span>13 simuladores</span><span>versão 1.7.0</span><a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a></div>
   <nav class="catnav" aria-label="Categorias"><a href="#redes">Redes de Computadores</a><a href="#embarcados">Sistemas Embarcados</a><a href="#iot">Internet das Coisas</a><a href="#sinais">Sinais e Sistemas</a></nav>
 </div></header>
 <main>
@@ -222,6 +228,6 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
   <div><h2>Como citar</h2><p>Por exemplo, para o simulador do 4004:</p><code>CABRINI, Fábio Henrique. Intel 4004 · O primeiro microprocessador (simulador), versão 1.0.0. Bits&amp;Bytes · B&amp;BLab, 2026. Disponível em: https://fabiocabrini.github.io/bblab/</code></div>
 </section>
 </main>
-<footer>© 2026 Prof. Dr. Fábio Henrique Cabrini · Bits&amp;Bytes · B&amp;BLab v1.6.1 · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> · <a href="https://github.com/fabiocabrini/bblab">código no GitHub</a></footer>
+<footer>© 2026 Prof. Dr. Fábio Henrique Cabrini · Bits&amp;Bytes · B&amp;BLab v1.7.0 · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> · <a href="https://github.com/fabiocabrini/bblab">código no GitHub</a></footer>
 </body>
 </html>
