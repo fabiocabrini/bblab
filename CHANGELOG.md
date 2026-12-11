@@ -3,6 +3,11 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 O portal tem a sua própria versão e cada simulador também (mostrada na barra do topo e no rodapé dele).
 
+## [1.7.1] — 2026-12-11
+
+### Portal
+- Textos da página inicial revistos: saiu "câmera lenta" da apresentação e do resumo de Redes; a apresentação e a descrição da página passam a citar a Internet das Coisas.
+
 ## [1.7.0] — 2026-12-11
 
 ### Portal

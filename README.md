@@ -2,7 +2,7 @@
 
 # Bits&Bytes · B&BLab
 
-Simuladores didáticos de redes de computadores, sistemas embarcados e sinais, para usar direto no navegador.
+Simuladores didáticos de redes de computadores, sistemas embarcados, Internet das Coisas e sinais, para usar direto no navegador.
 
 **Acesse:** https://fabiocabrini.github.io/bblab/
 
