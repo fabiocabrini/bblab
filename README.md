@@ -2,7 +2,7 @@
 
 # Bits&Bytes · B&BLab
 
-Simuladores didáticos de redes de computadores, sistemas embarcados, Internet das Coisas e sinais, para usar direto no navegador.
+Simuladores didáticos de redes de computadores, sistemas embarcados, Internet das Coisas, data spaces e sinais, para usar direto no navegador.
 
 **Acesse:** https://fabiocabrini.github.io/bblab/
 
@@ -34,6 +34,12 @@ Cada simulador é um arquivo HTML único, sem instalação, e vem com documenta�
 |---|---|---|---|
 | Smart Lamp · FIWARE Made Simple | 1.0.0 | [abrir](https://fabiocabrini.github.io/bblab/iot/smart-lamp/smart-lamp-fiware.html) | [documentação](https://fabiocabrini.github.io/bblab/iot/smart-lamp/documentacao.html) |
 | Flux.io · Gêmeo digital da vazão | 1.2.1 | [abrir](https://fabiocabrini.github.io/bblab/iot/gemeo-digital/gemeo-digital-vazao.html) | [documentação](https://fabiocabrini.github.io/bblab/iot/gemeo-digital/documentacao.html) |
+
+### Data Spaces
+
+| Simulador | Versão | Abrir | Documentação |
+|---|---|---|---|
+| Confluência · Data space de cidades inteligentes | 1.0.0 | [abrir](https://fabiocabrini.github.io/bblab/dataspaces/confluencia/data-space-cidades.html) | [documentação](https://fabiocabrini.github.io/bblab/dataspaces/confluencia/documentacao.html) |
 
 ### Sinais e Sistemas
 

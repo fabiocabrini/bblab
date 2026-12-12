@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Documentação · Confluência: data space de cidades inteligentes com Gaia-X e FIWARE</title>
+<meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
+<meta name="version" content="1.0.0">
+<meta name="license" content="CC BY-NC-ND 4.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: sumário fixo à esquerda em telas largas; texto em coluna de ~70 caracteres; cada experimento é um bloco com código e passos. */
+:root {
+  --bg: #f4f6f8; --paper: #ffffff; --ink: #17202b; --muted: #5a6573; --line: #d6dce3;
+  --hi: #1f6fe0; --act: #c9840c; --act-bg: #fff3d6; --code-bg: #f1f4f7; --ok: #18794e; --warn-bg: #fdecea; --warn: #b42318;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0e1318; --paper: #151c24; --ink: #e5eaf0; --muted: #96a2b0; --line: #2a3541;
+    --hi: #5aa2ff; --act: #f0b03a; --act-bg: #3a2b0e; --code-bg: #10161d; --ok: #4cc38a; --warn-bg: #3b1a17; --warn: #ff8a7f; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #0e1318; --paper: #151c24; --ink: #e5eaf0; --muted: #96a2b0; --line: #2a3541;
+  --hi: #5aa2ff; --act: #f0b03a; --act-bg: #3a2b0e; --code-bg: #10161d; --ok: #4cc38a; --warn-bg: #3b1a17; --warn: #ff8a7f; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.62 var(--f-body); }
+a { color: var(--hi); }
+.wrap { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 32px; max-width: 1180px; margin: 0 auto;
+  padding-block: 28px 60px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+nav.toc { position: sticky; top: 20px; align-self: start; font-size: 14px; max-height: calc(100vh - 40px); overflow: auto; }
+nav.toc b { font: 600 11px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: block; margin: 0 0 8px; }
+nav.toc ol { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 3px; }
+nav.toc a { color: var(--ink); text-decoration: none; display: block; padding: 2px 8px; border-radius: 4px; }
+nav.toc a:hover { background: var(--paper); color: var(--hi); }
+nav.toc .n { font-family: var(--f-mono); color: var(--muted); font-size: 12px; margin-right: 6px; }
+main { min-width: 0; }
+@media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr); } nav.toc { position: static; max-height: none; } }
+article { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 34px clamp(18px, 5vw, 56px) 44px; }
+.cover { border-bottom: 1px solid var(--line); padding-bottom: 26px; margin-bottom: 8px; }
+.eyebrow { font: 600 12px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--act); }
+h1 { font: 700 clamp(30px, 5vw, 46px)/1.08 var(--f-display); letter-spacing: -0.02em; margin: 10px 0 14px; text-wrap: balance; }
+.lead { font-size: 18.5px; color: var(--muted); max-width: 62ch; margin: 0; }
+.cover .meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; font: 13px var(--f-mono); color: var(--muted); }
+.cover .go { display: inline-block; margin-top: 20px; background: var(--ink); color: var(--paper); text-decoration: none; padding: 10px 16px; border-radius: 6px; font-weight: 600; }
+h2 { font: 700 27px/1.2 var(--f-display); margin: 52px 0 12px; letter-spacing: -0.01em; text-wrap: balance; scroll-margin-top: 16px; }
+h2 .num { font: 600 14px var(--f-mono); color: var(--act); display: block; letter-spacing: .06em; margin-bottom: 4px; }
+h3 { font: 600 18px/1.3 var(--f-display); margin: 26px 0 8px; }
+p, li { max-width: 70ch; }
+.mono, code { font-family: var(--f-mono); font-size: .9em; }
+p code, li code, td code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; font: 13.5px/1.55 var(--f-mono); margin: 12px 0; }
+pre code { background: none; padding: 0; font-size: inherit; }
+pre .cm { color: var(--muted); }
+pre .lb { color: var(--act); font-weight: 600; }
+pre .mn { color: var(--hi); font-weight: 600; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; margin: 12px 0; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 600 11.5px var(--f-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.tbl { overflow-x: auto; }
+td.c, th.c { text-align: center; }
+.mono-col td:nth-child(-n+3) { font-family: var(--f-mono); white-space: nowrap; }
+.note { border-left: 4px solid var(--act); background: var(--act-bg); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0; }
+.note.warn { border-color: var(--warn); background: var(--warn-bg); }
+.note p { margin: 4px 0; }
+.exp { border-top: 1px solid var(--line); margin-top: 52px; }
+.exp-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.exp-head h2 { margin-top: 32px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 12px; }
+.chip { font: 600 12px var(--f-mono); border: 1px solid var(--line); border-radius: 99px; padding: 2px 9px; color: var(--muted); }
+.chip.new { color: var(--hi); border-color: var(--hi); }
+.open { display: inline-flex; gap: 6px; align-items: center; font: 600 14px var(--f-body); text-decoration: none; border: 1px solid var(--hi); color: var(--hi); padding: 6px 12px; border-radius: 6px; white-space: nowrap; }
+.open:hover { background: var(--hi); color: var(--paper); }
+.goal { font-size: 17px; }
+.goal b { color: var(--act); font-family: var(--f-mono); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; margin-right: 6px; }
+ol.steps { padding-left: 22px; }
+ol.steps li { margin: 5px 0; }
+details { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; margin: 10px 0; }
+details summary { cursor: pointer; font-weight: 600; }
+details[open] summary { margin-bottom: 6px; }
+.q li { margin: 8px 0; }
+.challenge { border: 1px dashed var(--act); border-radius: 8px; padding: 12px 16px; margin: 14px 0; }
+.challenge b { font: 600 12px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--act); }
+.phases { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin: 14px 0; }
+.phases div { border: 1px solid var(--line); border-radius: 6px; padding: 8px 4px; text-align: center; font-size: 12px; line-height: 1.3; }
+.phases b { display: block; font: 700 16px var(--f-display); }
+.phases .a { background: var(--code-bg); } .phases .m { background: var(--act-bg); } .phases .x { background: var(--paper); }
+@media (max-width: 640px) { .phases { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.addr { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; font: 600 13px var(--f-mono); text-align: center; margin: 12px 0; max-width: 520px; }
+.addr span { padding: 6px 0; border-radius: 4px; }
+.addr .c { background: var(--act-bg); } .addr .r { background: var(--code-bg); border: 1px solid var(--line); } .addr .k { background: transparent; border: 1px solid var(--hi); color: var(--hi); }
+.addr small { grid-column: span 2; font: 11px var(--f-body); color: var(--muted); }
+.addr small.k4 { grid-column: span 4; }
+figure.tempo { margin: 18px 0; }
+.nw code { white-space: nowrap; }
+figure.tempo .sc { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; padding: 8px 6px 4px; background: var(--paper); }
+figure.tempo svg { display: block; width: 100%; min-width: 640px; height: auto; }
+figure.tempo figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.t-lbl { fill: var(--muted); font: 11px var(--f-mono); } .t-st { fill: var(--ink); font: 600 11px var(--f-mono); }
+.t-ins { fill: var(--hi); font: 600 11px var(--f-mono); } .t-hex { fill: var(--muted); font: 10px var(--f-mono); }
+.t-cap { fill: var(--ink); font: 10.5px var(--f-body); } .t-br { fill: none; stroke: var(--muted); stroke-width: 1; }
+.t-grid { stroke: var(--line); stroke-width: 1; } .t-a { fill: var(--code-bg); } .t-m { fill: var(--act-bg); }
+.t-hi { stroke: var(--hi); stroke-width: 2.4; } .t-lo { stroke: var(--muted); stroke-width: 1.5; opacity: .75; }
+.t-z { stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 4 3; } .t-edge { stroke: var(--muted); stroke-width: 1; }
+.t-b1 { stroke: var(--ink); stroke-width: 1.2; } .t-b2 { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; }
+.sw { display: inline-block; width: 22px; height: 0; vertical-align: middle; margin-right: 4px; border-top: 3px solid var(--hi); }
+.sw.lo { border-top: 2px solid var(--muted); } .sw.z { border-top: 2px dashed var(--warn); }
+@media print { figure.tempo { break-inside: avoid; } figure.tempo svg { min-width: 0; } }
+figure.blocos { margin: 18px 0; }
+figure.blocos .sc { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+figure.blocos svg { display: block; width: 100%; min-width: 680px; height: auto; }
+figure.blocos figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.bl-escuro { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bl-claro { display: none; } :root:not([data-theme="light"]) .bl-escuro { display: inline; } }
+:root[data-theme="dark"] .bl-claro { display: none; } :root[data-theme="dark"] .bl-escuro { display: inline; }
+.mk circle { fill: var(--act); stroke: var(--paper); stroke-width: 2.5; } .mk text { fill: #fff; font: 700 12px var(--f-body); }
+.nb { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 99px; background: var(--act); color: #fff; font: 700 12px var(--f-body); padding: 0 4px; }
+td .nb { margin-top: 1px; }
+.pins td:first-child { font-family: var(--f-mono); white-space: nowrap; }
+@media print { figure.blocos { break-inside: avoid; } figure.blocos svg { min-width: 0; } }
+footer { color: var(--muted); font-size: 13px; margin-top: 40px; border-top: 1px solid var(--line); padding-top: 16px; }
+@media print { nav.toc, .open, .cover .go { display: none; } .wrap { display: block; padding: 0; } article { border: 0; padding: 0; } details { break-inside: avoid; } .exp { break-before: page; } }
+
+/* acréscimos para documentação gerada de README */
+h4 { font: 600 16px/1.3 var(--f-display); margin: 20px 0 6px; }
+figure.capa { margin: 22px 0 6px; }
+figure.capa img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+.capa-leg { font-size: 14px; color: var(--muted); margin: 6px 0 0; }
+pre code { font: inherit; background: none; padding: 0; }
+a.pl { text-decoration: none; } a.pl code { color: var(--hi); border: 1px solid var(--hi); }
+a.pl:hover code { background: var(--hi); color: var(--paper); }
+.part-sub { list-style: none; padding: 0 0 0 14px; margin: 2px 0 6px; display: grid; gap: 1px; font-size: 13px; }
+.part-sub a { color: var(--muted); padding: 1px 8px; }
+.exp-body > p:first-child { margin-top: 4px; }
+.note > :first-child { margin-top: 0; } .note > :last-child { margin-bottom: 0; }
+li > ul, li > ol { margin: 4px 0; }
+</style>
+<style id="bb-css">
+.bb-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px max(16px,env(safe-area-inset-left,0px));background:#0F1B2D;color:#e6ebf1;
+  font:500 13px/1.3 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;position:relative;z-index:1000}
+.bb-bar a{color:inherit;text-decoration:none}.bb-home{font-weight:700;letter-spacing:.01em;display:inline-flex;align-items:center;gap:7px}.bb-home svg{flex:none;display:block}.bb-home i{font-style:normal;color:#FBBF24}.bb-home b{color:#2DD4BF}
+.bb-sep,.bb-cat,.bb-ver{color:#9aa6b4}.bb-grow{flex:1}.bb-ver{font:12px ui-monospace,Menlo,Consolas,monospace}
+.bb-btn{border:1px solid #f0b03a;color:#f0b03a!important;padding:4px 11px;border-radius:6px;font-weight:600}
+.bb-btn:hover{background:#f0b03a;color:#0f141b!important}
+.bb-foot{text-align:center;font:12px/1.6 "IBM Plex Sans",system-ui,sans-serif;color:#7d8896;padding:18px 16px 30px}
+.bb-foot a{color:inherit}
+</style>
+</head>
+<body>
+<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="22" height="22" aria-hidden="true"><defs><clipPath id="bb-f"><path d="M52 14 V46 L24 96 Q20 106 30 106 H90 Q100 106 96 96 L68 46 V14 Z"/></clipPath></defs><path clip-path="url(#bb-f)" d="M0 84 H42 V70 H56 V84 H70 V70 H120 V120 H0 Z" fill="#2DD4BF"/><rect x="57" y="54" width="7" height="7" fill="#FBBF24"/><rect x="59" y="40" width="5" height="5" fill="#FBBF24"/><rect x="56" y="28" width="4" height="4" fill="#FBBF24"/><path d="M52 14 V46 L24 96 Q20 106 30 106 H90 Q100 106 96 96 L68 46 V14" fill="none" stroke="#F1F5F9" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><path d="M44 14 H76" stroke="#F1F5F9" stroke-width="6" stroke-linecap="round"/></svg><span>Bits&amp;Bytes · B<i>&amp;</i>B<b>Lab</b></span></a><span class="bb-sep">/</span><span class="bb-cat">Data Spaces</span><span class="bb-grow"></span><span class="bb-ver">v1.0.0</span><a class="bb-btn" href="data-space-cidades.html">Abrir o simulador</a></nav>
+<div class="wrap">
+<nav class="toc" aria-label="Sumário">
+<b>Sumário</b><ol><li><a href="#1-teoria-data-spaces-soberania-e-segurança">Teoria: data spaces, soberania e segurança</a><ol class="part-sub"><li><a href="#11-o-problema-que-o-data-space-resolve">O problema que o data space resolve</a></li><li><a href="#12-o-que-é-um-data-space">O que é um data space</a></li><li><a href="#13-soberania-de-dados">Soberania de dados</a></li><li><a href="#14-confiança-did-credenciais-verificáveis-e-gaia-x">Confiança: DID, credenciais verificáveis e Gaia-X</a></li><li><a href="#15-catálogo-contrato-e-política">Catálogo, contrato e política</a></li><li><a href="#16-o-caminho-de-um-pedido">O caminho de um pedido</a></li><li><a href="#17-segurança-em-camadas">Segurança em camadas</a></li><li><a href="#18-cidades-inteligentes-indústria-e-agro">Cidades inteligentes, indústria e agro</a></li><li><a href="#19-lgpd-por-máquina">LGPD por máquina</a></li><li><a href="#110-o-que-o-simulador-simplifica">O que o simulador simplifica</a></li></ol></li><li><a href="#2-guia-do-simulador">Guia do Simulador</a><ol class="part-sub"><li><a href="#21-barra-superior">Barra superior</a></li><li><a href="#22-missões">Missões</a></li><li><a href="#23-o-mapa">O mapa</a></li><li><a href="#24-painel-da-região-e-esteira">Painel da região e esteira</a></li><li><a href="#25-laboratório-política-e-participante">Laboratório, política e participante</a></li><li><a href="#26-conectores-e-mensagens">Conectores e mensagens</a></li></ol></li></ol><b>Experimentos</b><ol><li><a href="#experimento-1--o-jeito-antigo"><span class="n">01</span>O jeito antigo</a></li><li><a href="#experimento-2--como-se-entra-num-data-space"><span class="n">02</span>Como se entra num data space</a></li><li><a href="#experimento-3--cooperar-sem-entregar-segredos"><span class="n">03</span>Cooperar sem entregar segredos</a></li><li><a href="#experimento-4--a-exceção-que-expira"><span class="n">04</span>A exceção que expira</a></li><li><a href="#experimento-5--selo-verificável"><span class="n">05</span>Selo verificável</a></li><li><a href="#experimento-6--dado-de-saúde"><span class="n">06</span>Dado de saúde</a></li><li><a href="#experimento-7--seis-ataques-seis-portas"><span class="n">07</span>Seis ataques, seis portas</a></li><li><a href="#experimento-8--edite-a-política-e-quebre-o-pedido"><span class="n">08</span>Edite a política e quebre o pedido</a></li><li><a href="#experimento-9--cota-e-tempo"><span class="n">09</span>Cota e tempo</a></li><li><a href="#experimento-10--dado-aberto-também-é-soberania"><span class="n">10</span>Dado aberto também é soberania</a></li><li><a href="#experimento-11--o-tempo-cumpre-o-contrato"><span class="n">11</span>O tempo cumpre o contrato</a></li></ol><b>Consulta</b><ol><li><a href="#4-referências">Referências</a></li></ol>
+</nav>
+<main>
+<article>
+<header class="cover">
+  <div class="eyebrow">Documentação · Data Spaces</div>
+  <h1>Confluência: data space de cidades inteligentes com Gaia-X e FIWARE</h1>
+  <p class="lead">Documento de referência teórica e guia de uso do simulador interativo.</p>
+  <div class="meta"><span>Versão 1.0.0</span><span>Prof. Dr. Fábio Henrique Cabrini</span><span>Licença CC BY-NC-ND 4.0</span></div>
+  <a class="go" href="data-space-cidades.html">Abrir o simulador ▶</a>
+  <figure class="capa"><img src="data-space-cidades.png" alt="Simulador Confluência: mapa da região com Vale Verde (agro), Nova Forja (indústria) e Porto Aurora (porto), a governança do data space no centro e a DataMax Brokers, fora da fronteira, barrada na porta da prefeitura"></figure><p class="capa-leg"><i>Três cidades às margens do mesmo rio compartilham dados sem juntá-los num lago central. No centro fica só a governança (confiança e metadados); o dado vai direto de um conector a outro. Na imagem, a DataMax Brokers, fora da fronteira de confiança, tenta chamar a API da prefeitura sem credencial e é barrada no PEP (Missão 6).</i></p>
+</header>
+
+<section id="1-teoria-data-spaces-soberania-e-segurança">
+<h2><span class="num">PARTE 1</span>Teoria: data spaces, soberania e segurança</h2>
+<h3 id="11-o-problema-que-o-data-space-resolve">1.1 O problema que o data space resolve</h3>
+<p>Uma cidade inteligente depende de dados que não são dela: o fluxo de caminhões de uma fábrica, as janelas de um porto, a irrigação de uma cooperativa, a internação num hospital. Hoje, esses dados circulam como <b>planilha por e-mail</b>, pendrive ou API com senha compartilhada. Três coisas dão errado sempre:</p>
+<ul><li><b>Cópia sem regra.</b> Depois do envio, o dono não sabe quem tem o arquivo, para quê, por quanto tempo, nem se ele foi revendido.</li><li><b>Excesso.</b> Sem ferramenta para mandar só o necessário, vai a planilha inteira: clientes, toneladas, nomes e CPFs.</li><li><b>Integração sob medida.</b> Cada parceria nova é um projeto de TI. Com <i>n</i> organizações, podem ser necessárias até <i>n</i>(<i>n</i>−1)/2 integrações bilaterais: 36 para as 9 organizações do simulador.</li></ul>
+<p>A resposta clássica, um <b>data lake central</b> da região, troca um problema por outro: alguém passa a guardar o dado de todos, vira alvo de ataque, decide as regras sozinho e cria dependência de fornecedor. Empresas não entregam segredo comercial a uma plataforma da prefeitura, e a prefeitura não pode entregar dado de saúde a ninguém.</p>
+<h3 id="12-o-que-é-um-data-space">1.2 O que é um data space</h3>
+<p>Um <b>data space</b> é uma infraestrutura <b>federada</b> para compartilhar dados entre organizações que não confiam cegamente umas nas outras, com regras comuns e verificáveis. Quatro ideias o definem:</p>
+<div class="tbl"><table><tr><th>Ideia</th><th>No simulador</th></tr><tr><td>O dado fica na origem, atrás do <b>conector</b> de cada participante</td><td>cada caixa do mapa tem um ⛨; nenhum dado passa pela governança</td></tr><tr><td>A <b>confiança</b> é verificada por criptografia, não por cadastro e senha</td><td>credenciais verificáveis, DID, Gaia-X e lista de emissores confiáveis</td></tr><tr><td>Toda troca tem um <b>contrato</b> que a máquina entende</td><td>Dataspace Protocol + política ODRL</td></tr><tr><td>O uso é <b>controlado e auditável</b></td><td>PEP/PDP no provedor, controle de uso no consumidor, recibos na auditoria</td></tr></table></div>
+<p>A Estratégia Europeia de Dados (2020) colocou os <i>common European data spaces</i> no centro da política digital da UE, com o Data Governance Act (2022) e o Data Act (2023) como base legal. Gaia-X, IDSA, FIWARE e BDVA formaram a <b>Data Spaces Business Alliance (DSBA)</b> para convergir a arquitetura técnica; os componentes deste simulador seguem essa convergência.</p>
+<h3 id="13-soberania-de-dados">1.3 Soberania de dados</h3>
+<p><b>Soberania de dados</b> é a capacidade do dono de decidir, e continuar decidindo depois de compartilhar:</p>
+<ul><li><b>quem</b> pode usar (perfil comprovado por credencial);</li><li><b>para quê</b> (finalidade declarada no contrato);</li><li><b>de que forma</b> (bruto, agregado, anonimizado; quais campos);</li><li><b>por quanto tempo</b> (validade do contrato e dever de apagar);</li><li><b>o que não pode</b> (repassar, revender);</li><li>e de <b>retirar</b> o acesso (revogação).</li></ul>
+<p>No simulador, cada provedor edita a própria política no cartão <b>Política do provedor</b> e revoga contratos no cartão <b>Participante</b>. Ninguém de fora muda a regra de um dono: nem a governança, nem o consumidor.</p>
+<p>Soberania não é fechar tudo. A qualidade do ar de Nova Forja e o nível do rio de Vale Verde são dados abertos, com repasse permitido; a internação respiratória só sai anonimizada, com aprovação ética. O dono escolhe, dado a dado.</p>
+<h3 id="14-confiança-did-credenciais-verificáveis-e-gaia-x">1.4 Confiança: DID, credenciais verificáveis e Gaia-X</h3>
+<p>Num data space ninguém tem usuário e senha no sistema do outro. A identidade é feita de três peças:</p>
+<ul><li><b>DID</b> (<i>Decentralized Identifier</i>, W3C): um identificador que a organização controla. No <code>did:web</code>, o documento com a chave pública fica num endereço da própria organização (<code>did:web:pa.triade.example</code>).</li><li><b>Credencial verificável</b> (VC, W3C VC Data Model 2.0): uma afirmação assinada por um <b>emissor</b> sobre um <b>sujeito</b>. Ex.: “o Consórcio Tríade afirma que a RotaLimpa é Operador logístico”. Quem recebe confere a assinatura com a chave pública do emissor, sem ligar para ele.</li><li><b>Apresentação verificável</b> (VP): o portador junta suas credenciais e assina um desafio (<i>nonce</i>) do verificador, provando que é o dono delas (<i>holder binding</i>). O protocolo usado é o <b>OpenID for Verifiable Presentations (OID4VP)</b>; para emitir credenciais, o <b>OID4VCI</b>.</li></ul>
+<p>Uma assinatura válida só prova que alguém assinou. Por isso existe a <b>âncora de confiança</b>:</p>
+<ul><li>O <b>Gaia-X Digital Clearing House (GXDCH)</b> oferece o serviço de <b>notário</b> (confere o número de registro, no Brasil o CNPJ, numa fonte oficial) e o de <b>compliance</b> (confere a autodescrição <i>LegalParticipant</i> e a aceitação dos termos, e emite a credencial de conformidade).</li><li>A <b>lista de emissores confiáveis</b> (<i>Trusted Issuers Registry</i>, TIR) diz <b>quem pode assinar o quê</b>: o Consórcio Tríade pode emitir credenciais de perfil; o CEP da UFVale, só aprovação ética; a Certificadora Biovale, só certificação orgânica.</li><li>A <b>revogação</b> usa uma <i>status list</i> publicada pelo emissor (W3C Bitstring Status List): revogar é virar um bit, e todo verificador consulta a lista a cada apresentação.</li></ul>
+<p>A verificação no simulador segue a ordem da <b>esteira</b>: assinatura e posse → emissor confiável → validade → revogação.</p>
+<h3 id="15-catálogo-contrato-e-política">1.5 Catálogo, contrato e política</h3>
+<p>O <b>catálogo federado</b> é uma vitrine de <b>metadados</b> em DCAT: que dados existem, quem é o dono, qual o modelo e qual a <b>oferta</b> (política de uso). O dado não está no catálogo.</p>
+<p>O contrato é negociado entre os conectores pelo <b>Dataspace Protocol (DSP)</b>, especificação da IDSA mantida hoje no Eclipse Dataspace Working Group:</p>
+<ol><li><code>CatalogRequestMessage</code> → catálogo com a oferta;</li><li><code>ContractRequestMessage</code> com a oferta e a finalidade;</li><li><code>ContractAgreementMessage</code> (acordo) ou <code>ContractNegotiationTerminationMessage</code> (recusa).</li></ol>
+<p>A política é escrita em <b>ODRL 2.2</b> (W3C), com três blocos:</p>
+<ul><li><b>permissão</b> (<code>permission</code>): ação <code>use</code> com restrições (<code>constraint</code>): perfil, finalidade (<code>purpose</code>), granularidade, quantidade (<code>count</code>), prazo (<code>elapsedTime</code>);</li><li><b>proibição</b> (<code>prohibition</code>): <code>distribute</code>, <code>sell</code>;</li><li><b>dever</b> (<code>duty</code>): <code>delete</code> depois de N dias; remover campos.</li></ul>
+<p>Abra <b>Ver a oferta em ODRL</b> no cartão da política: o JSON-LD muda à medida que você marca as opções.</p>
+<h3 id="16-o-caminho-de-um-pedido">1.6 O caminho de um pedido</h3>
+<pre><code>Consumidor                    Governança                        Provedor (FIWARE Data Space Connector)
+──────────                    ──────────                        ──────────────────────────────────────
+Cliente DSP ── consulta ────► Catálogo federado
+            ◄── oferta+ODRL ─
+Carteira ─────── VP (OID4VP) ────────────────────────────────► VCVerifier
+                              Consórcio (TIR, status) ◄──────── confere emissor e revogação
+                              GXDCH (compliance)      ◄────────
+         ◄─────────────────────────────────── token (5 min) ── VCVerifier
+Cliente DSP ──── ContractRequest ─────────────────────────────► Contratos (DSP, TM Forum)
+            ◄─── ContractAgreement ─────────────────────────── 
+                              Auditoria ◄──── hash do acordo ── 
+Conector ──── GET NGSI-LD + token ────────────────────────────► PEP (APISIX) → PDP (OPA ← ODRL-PAP)
+         ◄─────────────────── entidades NGSI-LD ────────────── Context Broker (Orion-LD)
+Controle de uso ── recibo ──► Auditoria ◄── recibo ─────────── Log de uso</code></pre>
+<p>Duas linhas separam o <b>plano de controle</b> (catálogo, credenciais, contrato: roxo e âmbar no mapa) do <b>plano de dados</b> (verde-água): este último vai sempre de conector a conector.</p>
+<p>Do lado do provedor, o <b>FIWARE Data Space Connector</b> junta componentes conhecidos:</p>
+<div class="tbl"><table><tr><th>Componente</th><th>Papel</th></tr><tr><td><b>VCVerifier</b></td><td>recebe a VP (OID4VP), confere e emite o token de acesso</td></tr><tr><td><b>Trusted Issuers List</b></td><td>quais emissores o provedor aceita, para quais tipos de credencial</td></tr><tr><td><b>Contratos</b> (TM Forum APIs, DSP)</td><td>ofertas, pedidos e acordos</td></tr><tr><td><b>PEP: Apache APISIX</b></td><td>portão HTTP; sem token válido, 401</td></tr><tr><td><b>PDP: Open Policy Agent (OPA)</b></td><td>decide cada pedido; as regras em Rego vêm do <b>ODRL-PAP</b>, que traduz a política ODRL</td></tr><tr><td><b>Context Broker: Orion-LD</b></td><td>guarda e serve os dados em <b>NGSI-LD</b></td></tr><tr><td><b>Smart Data Models</b></td><td>vocabulário comum (TrafficFlowObserved, AirQualityObserved, AgriParcelOperation…)</td></tr></table></div>
+<h3 id="17-segurança-em-camadas">1.7 Segurança em camadas</h3>
+<p>Cada ataque das missões cai numa porta diferente:</p>
+<div class="tbl"><table><tr><th>Ataque</th><th>Onde é barrado</th><th>Por quê</th></tr><tr><td>Pedido sem credencial</td><td>PEP</td><td>não existe token sem VP verificada</td></tr><tr><td>Credencial autoemitida</td><td>emissor confiável</td><td>o emissor não está na TIR; não há conformidade Gaia-X</td></tr><tr><td>Credencial copiada e alterada</td><td>assinatura</td><td>a prova não confere com a chave do emissor</td></tr><tr><td>Credencial vencida</td><td>validade</td><td><code>validUntil</code> no passado</td></tr><tr><td>Participante punido</td><td>revogação</td><td>bit 1 na status list</td></tr><tr><td>Token capturado (replay)</td><td>PEP</td><td>expira em 5 min e é vinculado à chave do conector (DPoP)</td></tr><tr><td>Perfil ou finalidade errados</td><td>contrato</td><td>a oferta ODRL não permite</td></tr><tr><td>Dado bruto quando só cabe agregado</td><td>PDP</td><td>restrição de granularidade</td></tr><tr><td>Repasse proibido</td><td>conector do consumidor</td><td>proibição <code>distribute</code>; vira alerta na auditoria</td></tr></table></div>
+<p><b>Honestidade técnica.</b> Depois que o dado chega ao consumidor, o controle de uso depende do conector dele cumprir o contrato. Quem copiar o dado por fora do conector (um print, um export manual) fica sujeito ao contrato, à auditoria e à revogação da credencial. O data space torna a violação <b>detectável, atribuível e cara</b>, não impossível. Ambientes de execução confiáveis (<i>trusted execution</i>) e <i>compute-to-data</i> são as respostas para casos em que nem isso basta.</p>
+<h3 id="18-cidades-inteligentes-indústria-e-agro">1.8 Cidades inteligentes, indústria e agro</h3>
+<p>A UE financiou o <b>DS4SSCC</b> (<i>Data Space for Smart and Sustainable Cities and Communities</i>), que usa FIWARE e NGSI-LD como base. As missões do simulador mostram casos de uso típicos desse tipo de data space:</p>
+<ul><li><b>Mobilidade + smart industry</b> (Missão 2): corredor de carga entre fábrica, porto e prefeitura.</li><li><b>Água + agro + indústria</b> (Missão 3): gestão de crise hídrica na bacia, com acesso de emergência que expira.</li><li><b>Agri-food</b> (Missão 4): rastreabilidade de lotes, cadeia fria e certificado orgânico verificável na merenda escolar.</li><li><b>Saúde e ambiente</b> (Missão 5): pesquisa com dado sensível, aprovação ética e anonimização.</li></ul>
+<h3 id="19-lgpd-por-máquina">1.9 LGPD por máquina</h3>
+<p>A Lei Geral de Proteção de Dados (Lei 13.709/2018) exige <b>finalidade</b> (art. 6º, I), <b>necessidade</b> (art. 6º, III) e cuidado redobrado com dado de saúde (art. 11). Num data space esses princípios viram regras executadas pelo PDP: a finalidade entra no contrato, a granularidade mínima e os campos ocultos garantem a necessidade, e o dever <code>delete</code> limita a retenção. A Missão 0 mostra o oposto: planilha de internações com nome e CPF enviada por e-mail.</p>
+<h3 id="110-o-que-o-simulador-simplifica">1.10 O que o simulador simplifica</h3>
+<ul><li><b>Organizações e números são fictícios.</b> Cidades, empresas, DIDs (<code>.example</code>), CNPJs e resultados das missões (−31% de caminhões no pico, 9 t de CO₂, rodízio evitado) são ilustrativos.</li><li><b>Criptografia não é calculada.</b> Assinaturas, hashes e tokens são textos com aparência real; a esteira decide pelo cenário escolhido.</li><li><b>Mensagens resumidas.</b> Os payloads seguem os formatos reais (VCDM 2.0, DSP 2025-1, ODRL, NGSI-LD), mas omitem campos.</li><li><b>Um verificador por provedor, sem SIOP completo.</b> Na plataforma real a troca OID4VP tem mais idas e vindas (requisição, <i>presentation definition</i>, <i>redirect</i>).</li><li><b>Revogação de contrato bloqueia novas negociações</b> do mesmo consumidor para o mesmo conjunto; na prática, isso é uma decisão de negócio configurável.</li><li><b>Granularidade como restrição ODRL própria</b> (<code>dsc:granularity</code>). O ODRL não tem esse operando; data spaces reais definem perfis com vocabulário próprio, como foi feito aqui.</li><li><b>Cota diária zera só quando o tempo avança</b> (botão <b>+30 dias</b> ou o fim da crise na Missão 3).</li></ul>
+</section><section id="2-guia-do-simulador">
+<h2><span class="num">PARTE 2</span>Guia do Simulador</h2>
+<h3 id="21-barra-superior">2.1 Barra superior</h3>
+<div class="tbl"><table><tr><th>Controle</th><th>Função</th></tr><tr><td>Relógio</td><td>data e hora da simulação; avança a cada mensagem</td></tr><tr><td><b>+30 dias</b></td><td>contratos vencem, consumidores apagam cópias (dever do contrato), cotas zeram</td></tr><tr><td>Velocidade</td><td>0,5×, 1× ou 2× na animação e nas pausas do modo Auto</td></tr><tr><td><b>Reiniciar</b></td><td>volta ao estado inicial (políticas, carteiras, contratos, painel)</td></tr><tr><td>◐</td><td>tema claro ou escuro</td></tr></table></div>
+<h3 id="22-missões">2.2 Missões</h3>
+<p>Sete histórias, da 0 à 6. Cada uma roda passo a passo numa faixa escura no topo: <b>Próximo</b> avança, <b>Auto</b> avança sozinho com pausa para leitura, <b>Encerrar</b> sai. As missões mudam o estado do data space (contratos, credenciais, políticas), e o laboratório usa esse mesmo estado. Cada missão pode ser repetida; as que dependem de outra (a 6 precisa da RotaLimpa no data space) preparam o que falta.</p>
+<h3 id="23-o-mapa">2.3 O mapa</h3>
+<ul><li><b>Zonas:</b> Vale Verde (verde, agro), Nova Forja (âmbar, indústria), Porto Aurora (azul, porto e serviços) e instituições/empresas (cinza).</li><li><b>Governança</b> (violeta, no centro): Gaia-X GXDCH, Consórcio Tríade (emissor e lista de confiáveis), catálogo federado e auditoria. <b>Nenhum dado passa aqui.</b></li><li><b>Fronteira tracejada:</b> dentro, só quem tem credencial verificável. Fora: DataMax Brokers e, antes da Missão 1, a RotaLimpa.</li><li><b>⛨ conector:</b> azul para membro, cinza para quem está fora.</li><li><b>Pacotes:</b> roxo (controle), âmbar (credenciais e tokens), verde-água (dados), cinza (auditoria), vermelho (recusa), marrom (jeito antigo). Um <b>✕</b> marca onde o pedido foi barrado.</li><li><b>Rótulos vermelhos</b> sob as caixas: cópias sem controle (Missão 0), credencial revogada, alerta de repasse.</li><li>Clique num participante para abrir carteira, contratos e log no cartão <b>Participante</b>.</li></ul>
+<h3 id="24-painel-da-região-e-esteira">2.4 Painel da região e esteira</h3>
+<p>O <b>Painel da região</b> soma os contadores de segurança e soberania (contratos ativos, acessos, bloqueios, cópias controladas) e o valor gerado pelas missões.</p>
+<p>A <b>Esteira de verificações</b> mostra as nove portas de cada pedido: Descoberta, Assinatura, Emissor confiável, Validade, Revogação, Contrato, Acesso (PEP/PDP), Entrega direta e Auditoria. Verde passou, vermelho barrou, apagado não chegou a ser testado. Abaixo aparece o motivo.</p>
+<h3 id="25-laboratório-política-e-participante">2.5 Laboratório, política e participante</h3>
+<ul><li><b>Laboratório:</b> consumidor, conjunto de dados, finalidade, granularidade e credencial (a da carteira, expirada, revogada, adulterada, autoemitida ou nenhuma). Duas opções de ataque: <b>token antigo</b> (replay) e <b>repassar à DataMax</b>. Ao trocar o conjunto, finalidade e granularidade assumem os valores da política, para você mudar a partir daí.</li><li><b>Política do provedor:</b> perfis aceitos, aprovação ética, finalidades, granularidade mínima, cota diária, validade do contrato, prazo para apagar, proibições e campos ocultos. Vale para <b>novos</b> contratos.</li><li><b>Participante:</b> DID, carteira (com o estado de cada credencial), ofertas, contratos como provedor (com <b>Revogar</b> e <b>Liberar</b>) e como consumidor, cópias recebidas com o prazo para apagar e o log de uso dos dados do participante.</li></ul>
+<h3 id="26-conectores-e-mensagens">2.6 Conectores e mensagens</h3>
+<p><b>Por dentro dos conectores</b> acende os componentes envolvidos em cada passo. <b>Mensagens</b> lista tudo o que chegou, do mais novo ao mais antigo; clique para ver o conteúdo: catálogo DCAT, VP decodificada, relatório do verificador, token, mensagens DSP, decisão do OPA, entidades NGSI-LD, recibos.</p>
+</section><section id="3-experimentos-sugeridos">
+<h2><span class="num">PARTE 3</span>Experimentos sugeridos</h2>
+<section class="exp" id="experimento-1--o-jeito-antigo"><div class="exp-head"><h2><span class="num">EXPERIMENTO 01</span>O jeito antigo</h2><a class="open" href="data-space-cidades.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> <a href="#perfil=0">Missão 0</a>.</p>
+<ol><li>Acompanhe as quatro trocas e abra cada e-mail em <b>Mensagens</b>.</li><li>No fim, veja o painel: <b>4 cópias fora de controle</b>. Clique na DataMax: ela tem uma cópia e a prefeitura nem sabe.</li><li>Repare que o pedido de exclusão recebe um “ok” sem prova.</li></ol>
+<p><b>Para discutir:</b> quantas integrações bilaterais seriam necessárias para as 9 organizações conversarem entre si? Por que um data lake central não resolveria a confiança entre a fábrica e a prefeitura?</p>
+</div></section>
+<section class="exp" id="experimento-2--como-se-entra-num-data-space"><div class="exp-head"><h2><span class="num">EXPERIMENTO 02</span>Como se entra num data space</h2><a class="open" href="data-space-cidades.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> <a href="#perfil=1">Missão 1</a>.</p>
+<ol><li>Abra o DID document, a credencial do notário, a de conformidade e a de perfil.</li><li>Veja a RotaLimpa atravessar a fronteira no passo da credencial do consórcio.</li><li>No laboratório, peça <b>RotaLimpa → Porto de Aurora · janelas de chegada</b> com finalidade <i>Planejamento logístico</i>.</li></ol>
+<p><b>Para discutir:</b> a RotaLimpa ganhou acesso a algum dado ao entrar? Qual a diferença entre a credencial do GXDCH e a do consórcio?</p>
+</div></section>
+<section class="exp" id="experimento-3--cooperar-sem-entregar-segredos"><div class="exp-head"><h2><span class="num">EXPERIMENTO 03</span>Cooperar sem entregar segredos</h2><a class="open" href="data-space-cidades.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> <a href="#perfil=2">Missão 2</a>.</p>
+<ol><li>Na segunda troca, abra a mensagem <b>NGSI-LD · DeliverySchedule</b>: os campos <code>cliente</code> e <code>carga_t</code> foram removidos pelo PEP.</li><li>Compare com a planilha da Missão 0.</li><li>No cartão <b>Participante</b>, selecione a Metalúrgica e veja o log de uso dos dados dela.</li></ol>
+<p><b>Para discutir:</b> quais dados de cada participante bastaram para o corredor verde? Quem poderia desfazer a cooperação, e como?</p>
+</div></section>
+<section class="exp" id="experimento-4--a-exceção-que-expira"><div class="exp-head"><h2><span class="num">EXPERIMENTO 04</span>A exceção que expira</h2><a class="open" href="data-space-cidades.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> <a href="#perfil=3">Missão 3</a>.</p>
+<ol><li>No passo “AgroVale abre uma exceção com prazo”, olhe o cartão <b>Política do provedor</b>: órgão público e crise hídrica marcados, contrato e cópia de 7 dias.</li><li>No último passo, veja o contrato da prefeitura com a AgroVale como <b>expirado</b> e a política de volta ao normal.</li></ol>
+<p><b>Para discutir:</b> em que isso difere de mandar a planilha de irrigação por e-mail “só durante a crise”?</p>
+</div></section>
+<section class="exp" id="experimento-5--selo-verificável"><div class="exp-head"><h2><span class="num">EXPERIMENTO 05</span>Selo verificável</h2><a class="open" href="data-space-cidades.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> <a href="#perfil=4">Missão 4</a>.</p>
+<ol><li>Na entrega dos lotes, confira que <code>preco_kg</code> não chegou.</li><li>Abra a consulta à lista de emissores sobre a Certificadora Biovale.</li><li>Veja o alerta do lote L-0457 (11,2 °C).</li></ol>
+<p><b>Para discutir:</b> um selo orgânico em PDF prova o quê? E uma credencial assinada por um emissor da lista?</p>
+</div></section>
+<section class="exp" id="experimento-6--dado-de-saúde"><div class="exp-head"><h2><span class="num">EXPERIMENTO 06</span>Dado de saúde</h2><a class="open" href="data-space-cidades.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> <a href="#perfil=5">Missão 5</a>.</p>
+<ol><li>A primeira tentativa para no <b>Contrato</b>: falta a aprovação ética.</li><li>A segunda passa no contrato e para no <b>Acesso</b>: dado bruto não é permitido.</li><li>A terceira entrega contagens por bairro; o Jardim Bela Vista aparece como <code>&lt;10 (suprimido)</code>.</li></ol>
+<p><b>Para discutir:</b> que artigos da LGPD a política implementa? Por que suprimir células pequenas, se não há nome nenhum?</p>
+</div></section>
+<section class="exp" id="experimento-7--seis-ataques-seis-portas"><div class="exp-head"><h2><span class="num">EXPERIMENTO 07</span>Seis ataques, seis portas</h2><a class="open" href="data-space-cidades.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> <a href="#perfil=6">Missão 6</a>.</p>
+<ol><li>Anote onde cada tentativa para: sem credencial, autoemitida, adulterada, repasse, revogada, replay.</li><li>Abra a mensagem <b>Verificação</b> de cada tentativa: o relatório do VCVerifier diz o que conferiu e onde parou.</li><li>Veja o painel: <b>tentativas bloqueadas</b> e o rótulo “credencial revogada” na RotaLimpa.</li></ol>
+<p><b>Para discutir:</b> por que revogar a credencial no consórcio basta para barrar a RotaLimpa em todos os provedores? O que o data space não consegue impedir?</p>
+</div></section>
+<section class="exp" id="experimento-8--edite-a-política-e-quebre-o-pedido"><div class="exp-head"><h2><span class="num">EXPERIMENTO 08</span>Edite a política e quebre o pedido</h2><a class="open" href="data-space-cidades.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> <a href="#perfil=lab">laboratório</a>, depois de <b>Reiniciar</b>.</p>
+<ol><li>Peça <b>Metalúrgica Forja → Fluxo de tráfego</b>, <i>Planejamento logístico</i>, agregado: passa.</li><li>Na política da prefeitura, desmarque <b>Indústria</b> e peça de novo: passa, porque o contrato já existe.</li><li>No cartão <b>Participante</b> (Pref. Porto Aurora), revogue o contrato e repita: agora para no <b>Contrato</b>.</li><li>Clique em <b>Liberar</b> e repita: a negociação nova já segue a política editada e falha pelo perfil.</li></ol>
+<p><b>Para discutir:</b> por que mudar a política não altera contratos assinados? Isso é bom ou ruim para o consumidor?</p>
+</div></section>
+<section class="exp" id="experimento-9--cota-e-tempo"><div class="exp-head"><h2><span class="num">EXPERIMENTO 09</span>Cota e tempo</h2><a class="open" href="data-space-cidades.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> laboratório, depois de <b>Reiniciar</b>.</p>
+<ol><li>Na política de <b>Qualidade do ar · Nova Forja</b>, mude a cota para <b>1</b> pedido/dia.</li><li>Peça <b>UFVale → Qualidade do ar · Nova Forja</b>, <i>Pesquisa científica</i>, bruto: passa (1/1 no cartão do participante).</li><li>Peça de novo: para no <b>Acesso</b>, cota esgotada (429).</li><li>Clique em <b>+30 dias</b> e repita: passa, porque a cota zerou e o contrato (365 dias) continua valendo.</li></ol>
+<p><b>Para discutir:</b> quem conta os pedidos, o consumidor ou o provedor? Onde fica essa contagem na arquitetura?</p>
+</div></section>
+<section class="exp" id="experimento-10--dado-aberto-também-é-soberania"><div class="exp-head"><h2><span class="num">EXPERIMENTO 10</span>Dado aberto também é soberania</h2><a class="open" href="data-space-cidades.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> laboratório.</p>
+<ol><li><b>Porto de Aurora → Qualidade do ar · Nova Forja</b>, marque <b>repassar à DataMax</b>: “repasse permitido”.</li><li>Faça o mesmo com <b>Porto de Aurora → Nível do rio</b>, e depois com um conjunto que proíbe repasse (por exemplo <b>Metalúrgica Forja → Janelas do porto</b>).</li></ol>
+<p><b>Para discutir:</b> por que alguns donos liberam repasse? O que muda no ODRL?</p>
+</div></section>
+<section class="exp" id="experimento-11--o-tempo-cumpre-o-contrato"><div class="exp-head"><h2><span class="num">EXPERIMENTO 11</span>O tempo cumpre o contrato</h2><a class="open" href="data-space-cidades.html" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p><b>Configuração:</b> depois de rodar as missões 2 a 5.</p>
+<ol><li>Veja <b>Cópias controladas</b> no painel e, no cartão <b>Participante</b>, os prazos de cada cópia.</li><li>Clique em <b>+30 dias</b> algumas vezes e acompanhe as mensagens <b>Dever cumprido</b>.</li></ol>
+<p><b>Para discutir:</b> quem garante que a cópia foi mesmo apagada? Que evidência fica na auditoria?</p>
+</div></section>
+</section><section id="4-referências">
+<h2><span class="num">PARTE 4</span>Referências</h2>
+<ul><li>BRASIL. <b>Lei nº 13.709, de 14 de agosto de 2018</b>. Lei Geral de Proteção de Dados Pessoais (LGPD).</li><li>EUROPEAN COMMISSION. <b>A European strategy for data</b>. COM(2020) 66 final. Bruxelas, 2020.</li><li>EUROPEAN UNION. <b>Regulation (EU) 2022/868</b> (Data Governance Act) e <b>Regulation (EU) 2023/2854</b> (Data Act).</li><li>GAIA-X EUROPEAN ASSOCIATION FOR DATA AND CLOUD. <b>Gaia-X Architecture Document</b> e <b>Gaia-X Compliance Document</b>. Disponível em: https://docs.gaia-x.eu/.</li><li>DATA SPACES BUSINESS ALLIANCE. <b>Technical Convergence</b>. Disponível em: https://data-spaces-business-alliance.eu/.</li><li>ECLIPSE FOUNDATION / INTERNATIONAL DATA SPACES ASSOCIATION. <b>Dataspace Protocol</b>. Disponível em: https://eclipse-dataspace-protocol-base.github.io/DataspaceProtocol/.</li><li>FIWARE FOUNDATION. <b>FIWARE Data Space Connector</b>. GitHub. Disponível em: https://github.com/FIWARE/data-space-connector.</li><li>W3C. <b>Verifiable Credentials Data Model v2.0</b>. 2025. Disponível em: https://www.w3.org/TR/vc-data-model-2.0/.</li><li>W3C. <b>Decentralized Identifiers (DIDs) v1.0</b>. 2022. Disponível em: https://www.w3.org/TR/did-core/.</li><li>W3C. <b>Bitstring Status List v1.0</b>. Disponível em: https://www.w3.org/TR/vc-bitstring-status-list/.</li><li>W3C. <b>ODRL Information Model 2.2</b> e <b>ODRL Vocabulary &amp; Expression 2.2</b>. 2018. Disponível em: https://www.w3.org/TR/odrl-model/.</li><li>OPENID FOUNDATION. <b>OpenID for Verifiable Presentations</b> e <b>OpenID for Verifiable Credential Issuance</b>. Disponível em: https://openid.net/sg/openid4vc/.</li><li>ETSI. <b>GS CIM 009: Context Information Management (CIM); NGSI-LD API</b>. Disponível em: https://www.etsi.org/committee/cim.</li><li>SMART DATA MODELS. <b>Smart Data Models</b>. Disponível em: https://smartdatamodels.org/.</li><li>DS4SSCC. <b>Data Space for Smart and Sustainable Cities and Communities</b>. Disponível em: https://www.ds4sscc.eu/.</li><li>OPEN POLICY AGENT. <b>OPA documentation</b>. Disponível em: https://www.openpolicyagent.org/docs/.</li><li>APACHE SOFTWARE FOUNDATION. <b>Apache APISIX</b>. Disponível em: https://apisix.apache.org/.</li><li>CABRINI, Fábio Henrique. <b>FIWARE Made Simple</b>. GitHub, 2026. Disponível em: https://github.com/fabiocabrini/fiware-made-simple.</li></ul>
+</section>
+<footer>Documentação do simulador "Confluência · Data space de cidades inteligentes" · versão 1.0.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> · parte do <a href="../../">Bits&amp;Bytes · B&amp;BLab</a>.</footer>
+</article>
+</main>
+</div>
+</body>
+</html>

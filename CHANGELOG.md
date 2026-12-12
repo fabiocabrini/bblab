@@ -3,6 +3,16 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 O portal tem a sua própria versão e cada simulador também (mostrada na barra do topo e no rodapé dele).
 
+## [1.9.0] — 2026-12-11
+
+### Data Spaces (categoria nova)
+- **Confluência · Data space de cidades inteligentes** — 1.0.0 (11 experimentos). Três cidades fictícias (Vale Verde, agrícola; Nova Forja, industrial; Porto Aurora, portuária), uma universidade, uma startup e um intruso compartilham dados num data space Gaia-X com o FIWARE Data Space Connector.
+  - Sete missões guiadas: o jeito antigo (planilha por e-mail), a entrada no data space (DID, notário e compliance Gaia-X, credencial do consórcio), o corredor logístico verde, a crise hídrica com acesso de emergência que expira, a merenda rastreável com selo verificável, a pesquisa em saúde com LGPD e seis ataques barrados em pontos diferentes.
+  - Esteira com as nove verificações de cada pedido, laboratório para montar pedidos e ataques, editor da política ODRL do dono, contratos com revogação, log de uso, componentes do conector acendendo a cada passo e o conteúdo de cada mensagem (DCAT, VP, DSP, decisão do OPA, NGSI-LD, recibos).
+
+### Portal
+- A apresentação e a descrição da página passam a citar os data spaces.
+
 ## [1.8.0] — 2026-12-11
 
 ### Portal

@@ -1,0 +1,1181 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
+<meta name="version" content="1.0.0">
+<meta name="license" content="CC BY-NC-ND 4.0">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confluência · Data space de cidades inteligentes</title>
+<meta name="claude:search" content="Confluência, simulador didático de data space (Gaia-X + FIWARE Data Space Connector): três cidades, indústria, agro, universidade e um intruso trocando dados com credenciais verificáveis, contratos DSP, políticas ODRL, PEP/PDP, auditoria e revogação. Missões guiadas e laboratório livre.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* VOICE  ferramenta de aula, técnica e clara; segue o sistema visual dos simuladores do B&BLab
+   IDEA   três cidades às margens de um mesmo rio: os dados se encontram (confluência) sem se misturar num lago central
+   PICTURE mapa da região com a fronteira de confiança do data space; governança no centro só com metadados; pacotes viajam de conector a conector
+   COLOUR fundo B&BLab; verde (Vale Verde, agro), âmbar (Nova Forja, indústria), azul (Porto Aurora), violeta (governança)
+   TYPE   Space Grotesk nos títulos, IBM Plex Sans no texto, JetBrains Mono nas mensagens
+   LAYOUT missões, mapa largo, esteira de verificações, laboratório + política + participante, conector por dentro + mensagens */
+:root {
+  --bg: #e8ecf0; --panel: #ffffff; --panel-2: #f3f5f8; --ink: #17202b; --muted: #5a6573;
+  --line: #d3d9e1; --line-strong: #8d98a7; --hi: #1f6fe0; --ok: #18794e; --ok-bg: #e3f4ea; --err: #b42318; --err-bg: #fde8e6;
+  --warn: #b25e09; --warn-bg: #fff1dc; --btn: #17202b; --btn-ink: #ffffff;
+  --zV: #e4f1e2; --iV: #2e7d32; --zN: #f7ebdb; --iN: #a0570f; --zP: #e2ecf8; --iP: #2d5a9a; --zG: #ece7f8; --iG: #5b47a6; --zX: #eef1f4; --iX: #4b5766;
+  --river: #4f9fd8; --kc: #7c5cc4; --kv: #b7791f; --kd: #0d9488; --ka: #64748b; --kl: #a1662f;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1318; --panel: #151c24; --panel-2: #1b242e; --ink: #e5eaf0; --muted: #94a0ae;
+    --line: #29343f; --line-strong: #5d6b7a; --hi: #4f9cff; --ok: #4cc38a; --ok-bg: #12291d; --err: #ff8a7f; --err-bg: #3b1a17;
+    --warn: #f0b03a; --warn-bg: #3a2b0e; --btn: #e5eaf0; --btn-ink: #0e1318;
+    --zV: #13231a; --iV: #7fd18a; --zN: #2a1f12; --iN: #f0b46a; --zP: #121c2a; --iP: #8db8f5; --zG: #1d1830; --iG: #b4a5f5; --zX: #171e26; --iX: #a5b0bd;
+    --river: #3d7fb5; --kc: #a78bfa; --kv: #f0b03a; --kd: #2dd4bf; --ka: #94a3b8; --kl: #d69e64; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1318; --panel: #151c24; --panel-2: #1b242e; --ink: #e5eaf0; --muted: #94a0ae;
+  --line: #29343f; --line-strong: #5d6b7a; --hi: #4f9cff; --ok: #4cc38a; --ok-bg: #12291d; --err: #ff8a7f; --err-bg: #3b1a17;
+  --warn: #f0b03a; --warn-bg: #3a2b0e; --btn: #e5eaf0; --btn-ink: #0e1318;
+  --zV: #13231a; --iV: #7fd18a; --zN: #2a1f12; --iN: #f0b46a; --zP: #121c2a; --iP: #8db8f5; --zG: #1d1830; --iG: #b4a5f5; --zX: #171e26; --iX: #a5b0bd;
+  --river: #3d7fb5; --kc: #a78bfa; --kv: #f0b03a; --kd: #2dd4bf; --ka: #94a3b8; --kl: #d69e64; color-scheme: dark;
+}
+* { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--f-body); overflow-x: clip; }
+button, select, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
+code { font: 12.5px var(--f-mono); background: var(--panel-2); padding: 0 4px; border-radius: 4px; }
+.top { position: sticky; top: 0; z-index: 6; background: var(--panel); border-bottom: 1px solid var(--line); padding: 10px max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.brand { margin-right: auto; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.brand h1 { font: 700 22px/1.1 var(--f-display); margin: 0; letter-spacing: -0.015em; }
+.brand span { color: var(--muted); font-size: 13.5px; }
+.ctrls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.btn { border: 1px solid var(--line-strong); background: var(--panel); border-radius: 6px; padding: 7px 12px; min-height: 38px; cursor: pointer; font-weight: 500; white-space: nowrap; }
+.btn:hover { background: var(--panel-2); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.primary { background: var(--btn); color: var(--btn-ink); border-color: var(--btn); }
+.btn.sm { min-height: 30px; padding: 3px 9px; font-size: 13px; }
+.btn.danger { color: var(--err); border-color: var(--err); }
+.btn.on { background: var(--warn-bg); border-color: var(--warn); color: var(--ink); }
+select.btn { padding-right: 6px; }
+.clock { font: 600 14px var(--f-mono); padding: 0 6px; white-space: nowrap; }
+.narr { background: var(--btn); color: var(--btn-ink); padding: 12px max(16px, env(safe-area-inset-left, 0px)); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 18px; align-items: center; position: sticky; top: 59px; z-index: 5; }
+.narr[hidden] { display: none; }
+.narr h2 { margin: 0 0 2px; font: 700 17px/1.25 var(--f-display); }
+.narr p { margin: 0; max-width: 104ch; font-size: 14.5px; }
+.narr p code { background: rgba(127,127,127,.25); color: inherit; }
+.narr .n { font: 12.5px var(--f-mono); opacity: .75; }
+.narr .btn { border-color: var(--btn-ink); background: transparent; color: var(--btn-ink); }
+.narr .btn.primary { background: var(--btn-ink); color: var(--btn); }
+.narr .btn.on { background: rgba(240,176,58,.25); }
+.narr .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+main { padding: 14px max(16px, env(safe-area-inset-left, 0px)) 40px; max-width: 1480px; margin: 0 auto; display: grid; gap: 14px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.card h3 { margin: 0 0 8px; font: 700 16px/1.2 var(--f-display); }
+.card h4 { margin: 14px 0 4px; font: 700 14px/1.2 var(--f-display); }
+.card p { margin: 6px 0; }
+.small { font-size: 13.5px; color: var(--muted); }
+.mis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; }
+.mi { text-align: left; border: 1px solid var(--line); background: var(--panel); border-radius: 9px; padding: 9px 11px; cursor: pointer; display: grid; gap: 3px; position: relative; }
+.mi:hover { border-color: var(--hi); }
+.mi .k { font: 600 12px var(--f-mono); color: var(--muted); }
+.mi b { font: 700 14.5px/1.25 var(--f-display); }
+.mi span { font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+.mi .tg { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.mi .tg i { font: 600 10.5px var(--f-mono); font-style: normal; padding: 1px 6px; border-radius: 99px; background: var(--panel-2); color: var(--muted); }
+.mi.done::after { content: "✓"; position: absolute; top: 7px; right: 10px; color: var(--ok); font-weight: 700; }
+.mi[aria-current="true"] { border-color: var(--hi); box-shadow: inset 0 0 0 1px var(--hi); }
+.mihead { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.mihead h3 { margin: 0; }
+.diagwrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+svg#diag { display: block; width: 100%; min-width: 1040px; height: auto; font-family: var(--f-body); }
+#diag text { fill: var(--ink); font-size: 13px; }
+#diag .zone { stroke: none; }
+#diag .zV { fill: var(--zV); } #diag .zN { fill: var(--zN); } #diag .zP { fill: var(--zP); } #diag .zG { fill: var(--zG); } #diag .zX { fill: var(--zX); }
+#diag .tV { fill: var(--iV); } #diag .tN { fill: var(--iN); } #diag .tP { fill: var(--iP); } #diag .tG { fill: var(--iG); } #diag .tX { fill: var(--iX); }
+#diag .zt { font: 700 18px var(--f-display); }
+#diag .zs { font-size: 12px; fill: var(--muted); }
+#diag .river { fill: none; stroke: var(--river); stroke-width: 15; stroke-linecap: round; opacity: .32; }
+#diag .river.t { stroke-width: 8; }
+#diag .sea { fill: var(--river); opacity: .2; }
+#diag .rl { font: italic 12px var(--f-body); fill: var(--river); }
+#diag .bound { fill: none; stroke: var(--hi); stroke-width: 2; stroke-dasharray: 9 6; opacity: .75; }
+#diag .bl { font: 600 12px var(--f-body); fill: var(--hi); }
+#diag .outl { font-size: 12.5px; fill: var(--muted); }
+#diag .node { cursor: pointer; }
+#diag .node .box { fill: var(--panel); stroke: var(--line-strong); stroke-width: 1.2; transition: stroke .2s; }
+#diag .node:hover .box { stroke: var(--hi); }
+#diag .node.sel .box { stroke: var(--hi); stroke-width: 2.4; }
+#diag .node.nm .box { stroke-dasharray: 5 4; }
+#diag .node.nm { opacity: .82; }
+#diag .node.hit .box { stroke-width: 3; animation: hit .7s; }
+@keyframes hit { 0% { stroke: var(--kd); } 100% { stroke: var(--line-strong); } }
+#diag .stripe.vv { fill: var(--iV); } #diag .stripe.nf { fill: var(--iN); } #diag .stripe.pa { fill: var(--iP); } #diag .stripe.gov { fill: var(--iG); } #diag .stripe.ex { fill: var(--iX); } #diag .stripe.out { fill: var(--err); }
+#diag .bt { font: 700 13.5px var(--f-display); }
+#diag .bs { font-size: 11px; fill: var(--muted); }
+#diag .shield { fill: var(--panel-2); stroke: var(--line-strong); stroke-width: 1.1; }
+#diag .shield.mem { fill: var(--hi); stroke: var(--hi); opacity: .85; }
+#diag .nb { font: 600 11px var(--f-body); fill: var(--err); paint-order: stroke; stroke: var(--panel); stroke-width: 3.5px; }
+#diag .nb.ok { fill: var(--ok); }
+#diag .trail { fill: none; stroke-width: 2; stroke-dasharray: 5 5; opacity: .6; transition: opacity 1.2s; }
+#diag .trail.fade { opacity: 0; }
+#diag .k-ctl { stroke: var(--kc); } #diag .k-vc { stroke: var(--kv); } #diag .k-data { stroke: var(--kd); } #diag .k-deny { stroke: var(--err); } #diag .k-aud { stroke: var(--ka); } #diag .k-leg { stroke: var(--kl); }
+#diag .pkt circle { stroke: var(--panel); stroke-width: 2; }
+#diag .pkt.k-ctl circle { fill: var(--kc); } #diag .pkt.k-vc circle { fill: var(--kv); } #diag .pkt.k-data circle { fill: var(--kd); } #diag .pkt.k-deny circle { fill: var(--err); } #diag .pkt.k-aud circle { fill: var(--ka); } #diag .pkt.k-leg circle { fill: var(--kl); }
+#diag .pkt text { font: 600 11px var(--f-mono); paint-order: stroke; stroke: var(--panel); stroke-width: 3.5px; stroke-linejoin: round; }
+#diag .xm path { stroke: var(--err); stroke-width: 4; stroke-linecap: round; }
+#diag .xm text { fill: var(--err); font: 600 12px var(--f-body); paint-order: stroke; stroke: var(--panel); stroke-width: 4px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; font-size: 13.5px; color: var(--muted); padding: 8px 14px 10px; border-top: 1px solid var(--line); }
+.legend span { display: inline-flex; align-items: center; gap: 7px; color: var(--ink); }
+.dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex: none; }
+.dot.k-ctl { background: var(--kc); } .dot.k-vc { background: var(--kv); } .dot.k-data { background: var(--kd); } .dot.k-deny { background: var(--err); } .dot.k-aud { background: var(--ka); } .dot.k-leg { background: var(--kl); }
+.legend .note { margin-left: auto; font-size: 13px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.kpi { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--panel-2); }
+.kpi small { display: block; font-size: 12px; color: var(--muted); line-height: 1.3; min-height: 2.6em; }
+.kpi b { font: 700 22px/1.15 var(--f-display); font-variant-numeric: tabular-nums; }
+.kpi em { font-style: normal; font-size: 12px; color: var(--muted); display: block; }
+.kpi.bad b { color: var(--err); } .kpi.good b { color: var(--ok); }
+.gates { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; }
+@media (max-width: 1100px) { .gates { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.gates li { border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px 8px; background: var(--panel-2); display: grid; gap: 2px; align-content: start; transition: background .25s, border-color .25s; position: relative; }
+.gates .gi { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 12px var(--f-mono); background: var(--panel); border: 1px solid var(--line-strong); }
+.gates b { font: 700 13px/1.2 var(--f-display); }
+.gates small { font-size: 11.5px; color: var(--muted); line-height: 1.25; }
+.gates li.run { border-color: var(--hi); box-shadow: inset 0 0 0 1px var(--hi); }
+.gates li.run .gi { border-color: var(--hi); color: var(--hi); animation: blink 1s infinite; }
+@keyframes blink { 50% { opacity: .35; } }
+.gates li.ok { background: var(--ok-bg); border-color: var(--ok); }
+.gates li.ok .gi { background: var(--ok); color: #fff; border-color: var(--ok); }
+.gates li.bad { background: var(--err-bg); border-color: var(--err); }
+.gates li.bad .gi { background: var(--err); color: #fff; border-color: var(--err); }
+.gates li.skip { opacity: .4; }
+.gwhy { margin: 10px 0 0; font-size: 14px; }
+.gwhy.bad { color: var(--err); } .gwhy.ok { color: var(--ok); }
+.g3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; align-items: start; }
+@media (min-width: 1200px) { .g3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1.15fr); } }
+.g2 { display: grid; gap: 14px; align-items: start; }
+@media (min-width: 1000px) { .g2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); } }
+label.f { display: grid; gap: 3px; margin: 8px 0; font-size: 13.5px; color: var(--muted); }
+label.f select, label.f input[type=number] { font: 14px var(--f-body); color: var(--ink); padding: 6px 8px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--panel); min-height: 36px; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--line-strong); border-radius: 7px; overflow: hidden; }
+.seg button { border: 0; background: var(--panel); padding: 6px 4px; min-height: 36px; cursor: pointer; font-weight: 500; font-size: 13.5px; }
+.seg button + button { border-left: 1px solid var(--line-strong); }
+.seg button[aria-pressed="true"] { background: var(--btn); color: var(--btn-ink); }
+.chk { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; cursor: pointer; font-size: 14px; }
+.chk input { width: 17px; height: 17px; margin: 2px 0 0; flex: none; accent-color: var(--hi); }
+.chk span { font-size: 12.5px; color: var(--muted); display: block; }
+.cks { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.cks .chk { margin: 3px 0; font-size: 13.5px; }
+.nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.nums label.f { margin: 4px 0; }
+.chip { display: inline-block; font: 600 11.5px var(--f-mono); padding: 1px 7px; border-radius: 99px; background: var(--panel-2); border: 1px solid var(--line); white-space: nowrap; }
+.chip.ok { color: var(--ok); background: var(--ok-bg); border-color: transparent; } .chip.bad { color: var(--err); background: var(--err-bg); border-color: transparent; } .chip.warn { color: var(--warn); background: var(--warn-bg); border-color: transparent; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 4px 5px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 12px; white-space: nowrap; }
+td.m { font-family: var(--f-mono); font-size: 12px; }
+.did { font: 12px var(--f-mono); color: var(--muted); overflow-wrap: anywhere; }
+ul.vl { list-style: none; margin: 4px 0; padding: 0; }
+ul.vl li { padding: 4px 0; border-top: 1px solid var(--line); font-size: 13.5px; display: flex; gap: 8px; align-items: baseline; justify-content: space-between; }
+ul.vl li span { color: var(--muted); font-size: 12.5px; }
+details summary { cursor: pointer; font-size: 13.5px; color: var(--hi); margin-top: 8px; }
+pre { margin: 6px 0 0; font: 12px/1.45 var(--f-mono); background: var(--panel-2); border: 1px solid var(--line); border-radius: 7px; padding: 9px 10px; overflow: auto; max-height: 340px; white-space: pre; }
+pre .k { color: var(--kc); } pre .s { color: var(--kd); } pre .n { color: var(--kv); } pre .b { color: var(--err); }
+.note { font-size: 12.5px; color: var(--muted); border-left: 3px solid var(--line-strong); padding: 2px 0 2px 8px; margin: 8px 0; }
+.conn { display: block; width: 100%; height: auto; }
+.conn text { fill: var(--ink); font-size: 12.5px; }
+.conn .gbox { fill: var(--panel-2); stroke: var(--line); }
+.conn .gt { font: 700 13px var(--f-display); }
+.conn .gs { font-size: 11.5px; fill: var(--muted); }
+.conn .cp rect { fill: var(--panel); stroke: var(--line-strong); stroke-width: 1.1; transition: fill .25s, stroke .25s; }
+.conn .cp .ct { font: 600 12.5px var(--f-display); }
+.conn .cp .cs { font-size: 11px; fill: var(--muted); }
+.conn .cp.on rect { stroke: var(--hi); stroke-width: 2.4; fill: color-mix(in srgb, var(--hi) 12%, var(--panel)); }
+.conn .ln { stroke: var(--line-strong); stroke-width: 1.2; fill: none; stroke-dasharray: 3 3; }
+.mgrid { display: grid; gap: 10px; }
+@media (min-width: 760px) { .mgrid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); } }
+.mlist { list-style: none; margin: 0; padding: 0; max-height: 360px; overflow-y: auto; border: 1px solid var(--line); border-radius: 7px; }
+.mlist button { width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: transparent; padding: 6px 8px; cursor: pointer; display: grid; grid-template-columns: 12px 58px minmax(0, 1fr); gap: 6px; align-items: baseline; font-size: 13px; }
+.mlist button[aria-current="true"] { background: var(--panel-2); box-shadow: inset 3px 0 0 var(--hi); }
+.mlist time { font: 11.5px var(--f-mono); color: var(--muted); }
+.mlist .fr { display: block; font-size: 11.5px; color: var(--muted); }
+#mview { max-height: 360px; min-height: 200px; }
+.empty { color: var(--muted); font-size: 13.5px; padding: 12px; text-align: center; }
+.concepts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px 18px; }
+.concepts div { font-size: 14px; }
+.concepts b { font-family: var(--f-display); }
+@media (max-width: 600px) { .brand h1 { font-size: 19px; } .narr { top: 0; position: relative; grid-template-columns: 1fr; } .legend .note { margin-left: 0; } .nums { grid-template-columns: 1fr 1fr; } }
+</style>
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="icon" href="../../assets/bblab-icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/bblab-icone-180-apple-touch.png">
+<style id="bb-css">
+.bb-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px max(16px,env(safe-area-inset-left,0px));background:#0F1B2D;color:#e6ebf1;
+  font:500 13px/1.3 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;position:relative;z-index:1000}
+.bb-bar a{color:inherit;text-decoration:none}.bb-home{font-weight:700;letter-spacing:.01em;display:inline-flex;align-items:center;gap:7px}.bb-home svg{flex:none;display:block}.bb-home i{font-style:normal;color:#FBBF24}.bb-home b{color:#2DD4BF}
+.bb-sep,.bb-cat,.bb-ver{color:#9aa6b4}.bb-grow{flex:1}.bb-ver{font:12px ui-monospace,Menlo,Consolas,monospace}
+.bb-btn{border:1px solid #f0b03a;color:#f0b03a!important;padding:4px 11px;border-radius:6px;font-weight:600}
+.bb-btn:hover{background:#f0b03a;color:#0f141b!important}
+.bb-foot{text-align:center;font:12px/1.6 "IBM Plex Sans",system-ui,sans-serif;color:#7d8896;padding:18px 16px 30px}
+.bb-foot a{color:inherit}
+</style>
+</head>
+<body>
+<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="22" height="22" aria-hidden="true"><defs><clipPath id="bb-f"><path d="M52 14 V46 L24 96 Q20 106 30 106 H90 Q100 106 96 96 L68 46 V14 Z"/></clipPath></defs><path clip-path="url(#bb-f)" d="M0 84 H42 V70 H56 V84 H70 V70 H120 V120 H0 Z" fill="#2DD4BF"/><rect x="57" y="54" width="7" height="7" fill="#FBBF24"/><rect x="59" y="40" width="5" height="5" fill="#FBBF24"/><rect x="56" y="28" width="4" height="4" fill="#FBBF24"/><path d="M52 14 V46 L24 96 Q20 106 30 106 H90 Q100 106 96 96 L68 46 V14" fill="none" stroke="#F1F5F9" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><path d="M44 14 H76" stroke="#F1F5F9" stroke-width="6" stroke-linecap="round"/></svg><span>Bits&amp;Bytes · B<i>&amp;</i>B<b>Lab</b></span></a><span class="bb-sep">/</span><span class="bb-cat">Data Spaces</span><span class="bb-grow"></span><span class="bb-ver">v1.0.0</span><a class="bb-btn" href="documentacao.html" target="_blank" rel="noopener">Documentação</a></nav>
+<header class="top">
+  <div class="brand"><h1>Confluência</h1><span>Data space de cidades inteligentes · Gaia-X + FIWARE</span></div>
+  <div class="ctrls">
+    <span class="clock" id="clock" title="Relógio da simulação">—</span>
+    <button class="btn" id="bDays" title="Avança 30 dias: contratos vencem, cópias são apagadas, cotas zeram">+30 dias</button>
+    <select class="btn" id="speed" aria-label="Velocidade da animação"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+    <button class="btn" id="bReset">Reiniciar</button>
+    <button class="btn" id="bTheme" aria-label="Alternar tema claro/escuro">◐</button>
+  </div>
+</header>
+
+<div class="narr" id="narr" hidden aria-live="polite">
+  <div><span class="n" id="nN"></span><h2 id="nH"></h2><p id="nP"></p></div>
+  <div class="acts">
+    <button class="btn" id="nAuto" aria-pressed="false" title="Avança sozinho, com pausa para leitura">Auto</button>
+    <button class="btn primary" id="nNext">Próximo ▸</button>
+    <button class="btn" id="nExit">Encerrar</button>
+  </div>
+</div>
+
+<main>
+  <section class="card" aria-labelledby="misT">
+    <div class="mihead"><h3 id="misT">Missões</h3><span class="small">Cada missão conta uma história da região, passo a passo. Elas mudam o estado do data space; o laboratório, mais abaixo, usa esse mesmo estado.</span></div>
+    <div class="mis" id="mis"></div>
+  </section>
+
+  <section class="diagwrap" aria-label="Mapa do data space">
+    <svg id="diag" viewBox="0 0 1240 676" role="img" aria-label="Mapa da região com as três cidades, a governança do data space no centro e os participantes">
+      <defs>
+        <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="var(--line)" stroke-width="3"/></pattern>
+      </defs>
+      <rect x="0" y="588" width="1240" height="88" fill="url(#hatch)" opacity=".55"/>
+      <path class="sea" d="M1165 300 C1150 380 1185 460 1160 560 C1150 610 1170 640 1165 660 L1240 676 L1240 300 Z"/>
+      <rect class="zone zV" x="30" y="30" width="395" height="238" rx="14"/>
+      <rect class="zone zN" x="815" y="30" width="395" height="238" rx="14"/>
+      <rect class="zone zP" x="560" y="402" width="595" height="170" rx="14"/>
+      <rect class="zone zX" x="30" y="402" width="505" height="170" rx="14"/>
+      <rect class="zone zG" x="462" y="118" width="322" height="176" rx="14"/>
+      <path class="river" d="M-10 62 C120 80 170 300 420 322 S650 360 770 398 S1020 452 1180 440"/>
+      <path class="river t" d="M1020 268 C990 330 900 368 790 400"/>
+      <text class="rl" x="300" y="345">Rio Confluência</text>
+      <text class="rl" x="900" y="352">Ribeirão da Forja</text>
+      <text class="zt tV" x="48" y="58">Vale Verde</text><text class="zs" x="48" y="76">cidade agrícola · 80 mil hab.</text>
+      <text class="zt tN" x="833" y="58">Nova Forja</text><text class="zs" x="833" y="76">polo industrial · 240 mil hab.</text>
+      <text class="zt tP" x="578" y="428">Porto Aurora</text><text class="zs" x="578" y="446">cidade portuária · 900 mil hab.</text>
+      <text class="zt tX" x="48" y="428" style="font-size:15px">Instituições e empresas</text>
+      <text class="zt tG" x="478" y="143" style="font-size:15px">Governança do data space</text><text class="zs" x="478" y="160">confiança e metadados · nenhum dado passa aqui</text>
+      <rect class="bound" x="14" y="14" width="1212" height="568" rx="18"/>
+      <text class="bl" x="1214" y="606" text-anchor="end">fronteira de confiança do data space Tríade</text>
+      <text class="outl" x="1214" y="634" text-anchor="end">Fora do data space: sem credencial verificável, nenhum conector aceita conversa</text>
+      <g id="nodes"></g>
+      <g id="fx"></g>
+    </svg>
+    <div class="legend">
+      <span><i class="dot k-ctl"></i>plano de controle (catálogo, contrato)</span>
+      <span><i class="dot k-vc"></i>credenciais e tokens</span>
+      <span><i class="dot k-data"></i>plano de dados</span>
+      <span><i class="dot k-aud"></i>auditoria</span>
+      <span><i class="dot k-deny"></i>recusa</span>
+      <span><i class="dot k-leg"></i>jeito antigo (e-mail, planilha)</span>
+      <span class="note">⛨ = conector do participante · clique num participante para ver carteira, contratos e log</span>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="kpiT">
+    <div class="mihead"><h3 id="kpiT">Painel da região</h3><span class="small">Segurança e soberania (contadores ao vivo) e valor gerado pelas missões. Números do cenário são ilustrativos.</span></div>
+    <div class="kpis" id="kpis"></div>
+  </section>
+
+  <section class="card" aria-labelledby="gT">
+    <div class="mihead"><h3 id="gT">Esteira de verificações</h3><span class="small" id="gPair">Cada pedido de dados passa por estas portas, nesta ordem. A primeira que falha encerra a conversa.</span></div>
+    <ol class="gates" id="gates"></ol>
+    <p class="gwhy" id="gWhy"></p>
+  </section>
+
+  <div class="g3">
+    <section class="card" id="lab" aria-labelledby="labT">
+      <h3 id="labT">Laboratório · monte um pedido</h3>
+      <p class="small">Escolha quem pede, o quê, para quê e com qual credencial. Depois edite a política do provedor ao lado e repita.</p>
+      <label class="f">Consumidor<select id="lC"></select></label>
+      <label class="f">Conjunto de dados<select id="lD"></select></label>
+      <label class="f">Finalidade declarada<select id="lP"></select></label>
+      <div class="f" style="margin:8px 0;font-size:13.5px;color:var(--muted)">Granularidade pedida<div class="seg" id="lG" style="margin-top:3px"><button data-v="bruto">bruto</button><button data-v="agregado">agregado</button><button data-v="anonimizado">anonimizado</button></div></div>
+      <label class="f">Credencial apresentada<select id="lCred">
+        <option value="ok">a da carteira (como está)</option>
+        <option value="expired">expirada</option>
+        <option value="revoked">revogada pelo emissor</option>
+        <option value="forged">adulterada (assinatura não confere)</option>
+        <option value="untrusted">autoemitida (emissor fora da lista)</option>
+        <option value="none">nenhuma</option>
+      </select></label>
+      <label class="chk"><input type="checkbox" id="lReplay"><div>Usar um token antigo/capturado<span>replay: pula credenciais e contrato e vai direto ao PEP</span></div></label>
+      <label class="chk"><input type="checkbox" id="lRedist"><div>Depois de receber, tentar repassar à DataMax<span>testa a proibição de redistribuição</span></div></label>
+      <div class="row" style="display:flex;gap:8px;align-items:center;margin-top:10px"><button class="btn primary" id="lSend">Enviar pedido</button><span class="small" id="lHint"></span></div>
+    </section>
+
+    <section class="card" aria-labelledby="polT">
+      <h3 id="polT">Política do provedor (ODRL)</h3>
+      <label class="f">Conjunto de dados<select id="polD"></select></label>
+      <p class="small" id="polOwner"></p>
+      <div id="polF"></div>
+      <p class="note">Mudanças valem para <b>novos</b> contratos. Quem já tem contrato segue os termos assinados, até o contrato vencer ou ser revogado no cartão do participante.</p>
+      <details><summary>Ver a oferta em ODRL (JSON-LD)</summary><pre id="polJ"></pre></details>
+    </section>
+
+    <section class="card" aria-labelledby="pT">
+      <h3 id="pT">Participante</h3>
+      <label class="f">Organização<select id="pSel"></select></label>
+      <div id="pBody"></div>
+    </section>
+  </div>
+
+  <div class="g2">
+    <section class="card" aria-labelledby="cT">
+      <h3 id="cT">Por dentro dos conectores</h3>
+      <p class="small" id="cPair">Os componentes acendem conforme o passo. Do lado do provedor, os blocos do FIWARE Data Space Connector.</p>
+      <svg class="conn" id="conn" viewBox="0 0 600 300" role="img" aria-label="Componentes dos conectores do consumidor e do provedor">
+        <rect class="gbox" x="6" y="6" width="190" height="288" rx="10"/>
+        <text class="gt" x="18" y="28" id="cCT">Conector do consumidor</text>
+        <rect class="gbox" x="214" y="6" width="380" height="288" rx="10"/>
+        <text class="gt" x="226" y="28" id="cPT">Conector do provedor</text>
+        <path class="ln" d="M500 72 V102 M500 136 V162 M500 196 V222 M310 72 V102 M410 64 H418 M410 182 H418 M196 64 H226"/>
+        <g class="cp" data-c="cw" transform="translate(18,42)"><rect width="166" height="46" rx="7"/><text class="ct" x="10" y="19">Carteira</text><text class="cs" x="10" y="36">credenciais (VCs) + chave</text></g>
+        <g class="cp" data-c="cd" transform="translate(18,116)"><rect width="166" height="46" rx="7"/><text class="ct" x="10" y="19">Cliente DSP</text><text class="cs" x="10" y="36">catálogo e negociação</text></g>
+        <g class="cp" data-c="cu" transform="translate(18,190)"><rect width="166" height="46" rx="7"/><text class="ct" x="10" y="19">Controle de uso</text><text class="cs" x="10" y="36">deveres: apagar, não repassar</text></g>
+        <text class="gs" x="18" y="262">o consumidor também</text><text class="gs" x="18" y="278">roda um conector</text>
+        <g class="cp" data-c="pv" transform="translate(226,42)"><rect width="184" height="46" rx="7"/><text class="ct" x="10" y="19">VCVerifier</text><text class="cs" x="10" y="36">OID4VP · emite token</text></g>
+        <g class="cp" data-c="pt" transform="translate(226,102)"><rect width="184" height="46" rx="7"/><text class="ct" x="10" y="19">Trusted Issuers List</text><text class="cs" x="10" y="36">emissores aceitos por tipo</text></g>
+        <g class="cp" data-c="pc" transform="translate(226,162)"><rect width="184" height="46" rx="7"/><text class="ct" x="10" y="19">Contratos</text><text class="cs" x="10" y="36">Dataspace Protocol · TM Forum</text></g>
+        <g class="cp" data-c="pl" transform="translate(226,222)"><rect width="184" height="46" rx="7"/><text class="ct" x="10" y="19">Log de uso</text><text class="cs" x="10" y="36">quem usou o quê, quando</text></g>
+        <g class="cp" data-c="pe" transform="translate(418,42)"><rect width="166" height="46" rx="7"/><text class="ct" x="10" y="19">PEP · APISIX</text><text class="cs" x="10" y="36">portão: exige token</text></g>
+        <g class="cp" data-c="pp" transform="translate(418,102)"><rect width="166" height="46" rx="7"/><text class="ct" x="10" y="19">PDP · OPA</text><text class="cs" x="10" y="36">decide · Rego do ODRL-PAP</text></g>
+        <g class="cp" data-c="pb" transform="translate(418,162)"><rect width="166" height="46" rx="7"/><text class="ct" x="10" y="19">Context Broker</text><text class="cs" x="10" y="36">Orion-LD · NGSI-LD</text></g>
+        <g class="cp" data-c="pm" transform="translate(418,222)"><rect width="166" height="46" rx="7"/><text class="ct" x="10" y="19">Smart Data Models</text><text class="cs" x="10" y="36">vocabulário comum</text></g>
+      </svg>
+    </section>
+
+    <section class="card" aria-labelledby="mT">
+      <h3 id="mT">Mensagens</h3>
+      <p class="small">Cada pacote que chega aparece aqui com o conteúdo: catálogo DCAT, apresentação verificável, mensagens do Dataspace Protocol, decisão do PDP, entidades NGSI-LD, recibos.</p>
+      <div class="mgrid">
+        <ul class="mlist" id="mlist"><li class="empty">Nenhuma mensagem ainda. Comece por uma missão.</li></ul>
+        <pre id="mview" aria-live="off">—</pre>
+      </div>
+    </section>
+  </div>
+
+  <section class="card" aria-labelledby="kT">
+    <h3 id="kT">Conceitos em um minuto</h3>
+    <div class="concepts">
+      <div><b>Data space.</b> Infraestrutura federada para trocar dados entre organizações com regras comuns. Ninguém junta os dados num lago central: cada um fica no seu conector.</div>
+      <div><b>Soberania de dados.</b> O dono decide quem usa, para quê, de que forma e por quanto tempo, e pode revogar. A regra viaja com o dado.</div>
+      <div><b>Conector.</b> O porteiro de cada participante (aqui, o FIWARE Data Space Connector; outro exemplo é o Eclipse EDC). Fala o Dataspace Protocol com os outros conectores.</div>
+      <div><b>DID e credencial verificável.</b> Identidade que a organização controla e afirmações assinadas por um emissor (W3C VC). Qualquer um confere a assinatura sem ligar para o emissor.</div>
+      <div><b>Âncora de confiança Gaia-X.</b> O GXDCH confere que a empresa existe (notário) e aceitou as regras (compliance). A lista de emissores confiáveis diz quem pode assinar o quê.</div>
+      <div><b>Catálogo federado.</b> Vitrine de metadados em DCAT: o que existe, de quem é e sob quais regras. O dado não está lá.</div>
+      <div><b>Contrato (DSP + ODRL).</b> Negociação máquina a máquina. A política ODRL traz permissões, proibições e deveres (finalidade, granularidade, prazo, apagar).</div>
+      <div><b>PEP e PDP.</b> O PEP (APISIX) intercepta cada pedido; o PDP (OPA) decide com base na política, traduzida do ODRL para Rego pelo ODRL-PAP.</div>
+      <div><b>NGSI-LD e Smart Data Models.</b> A língua comum: quem recebe um TrafficFlowObserved entende o dado sem integração sob medida.</div>
+      <div><b>Plano de controle × plano de dados.</b> Confiança, catálogo e contratos passam pela governança e entre conectores; o dado vai direto do provedor ao consumidor.</div>
+    </div>
+  </section>
+</main>
+
+<script>
+{
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const NS = 'http://www.w3.org/2000/svg';
+const DAY = 864e5, T0 = new Date('2026-12-11T07:12:00-03:00').getTime();
+const DSP = 'https://w3id.org/dspace/2025/1/context.jsonld';
+const SDM = 'https://smartdatamodels.org/context.jsonld';
+
+/* ---------- vocabulário do cenário ---------- */
+const PUR = { logistica: 'Planejamento logístico', mobilidade: 'Gestão da mobilidade urbana', 'crise-hidrica': 'Gestão de crise hídrica', 'seguranca-alimentar': 'Segurança alimentar (merenda)', pesquisa: 'Pesquisa científica', comercial: 'Revenda / uso comercial' };
+const ROLE = {
+  'orgao-publico': { n: 'Órgão público', vc: 'OrgaoPublicoCredential' },
+  industria: { n: 'Indústria', vc: 'IndustriaCredential' },
+  'produtor-rural': { n: 'Produtor rural', vc: 'ProdutorRuralCredential' },
+  'operador-logistico': { n: 'Operador logístico', vc: 'OperadorLogisticoCredential' },
+  pesquisa: { n: 'Instituição de pesquisa', vc: 'PesquisaCredential' },
+  etica: { n: 'Aprovação ética (CEP)', vc: 'AprovacaoEticaCredential', req: 1 }
+};
+const ISS = {
+  gx: { n: 'Gaia-X GXDCH (compliance)', did: 'did:web:compliance.gxdch.example' },
+  tri: { n: 'Consórcio Tríade', did: 'did:web:emissor.triade.example' },
+  cep: { n: 'CEP · UFVale', did: 'did:web:cep.ufvale.example' },
+  bio: { n: 'Certificadora Biovale', did: 'did:web:biovale-cert.example' }
+};
+const WT = { gx: 'Participante Gaia-X (compliance)', organico: 'Certificação orgânica' };
+const wName = t => WT[t] || (ROLE[t] ? ROLE[t].n : t);
+const GR = { bruto: 'bruto', agregado: 'agregado', anonimizado: 'anonimizado (k ≥ 10)' };
+const LV = { bruto: 0, agregado: 1, anonimizado: 2 };
+const GATES = [
+  ['cat', 'Descoberta', 'catálogo federado (DCAT)'],
+  ['id', 'Assinatura', 'VC íntegra e do portador'],
+  ['emissor', 'Emissor confiável', 'Gaia-X + lista do consórcio'],
+  ['validade', 'Validade', 'dentro do prazo'],
+  ['revog', 'Revogação', 'status list do emissor'],
+  ['contrato', 'Contrato', 'Dataspace Protocol + ODRL'],
+  ['pdp', 'Acesso', 'PEP (APISIX) + PDP (OPA)'],
+  ['entrega', 'Entrega direta', 'conector a conector'],
+  ['audit', 'Auditoria e deveres', 'recibo + apagar em N dias']
+];
+
+/* ---------- participantes ---------- */
+const P = {
+  vv:    { s: 'Pref. Vale Verde', n: 'Prefeitura de Vale Verde', r: 'rio e clima', z: 'vv', x: 140, y: 128, roles: ['orgao-publico'] },
+  agro:  { s: 'AgroVale', n: 'Cooperativa AgroVale', r: 'cooperativa · agri-food', z: 'vv', x: 312, y: 212, roles: ['produtor-rural'] },
+  nf:    { s: 'Pref. Nova Forja', n: 'Prefeitura de Nova Forja', r: 'qualidade do ar', z: 'nf', x: 930, y: 128, roles: ['orgao-publico'] },
+  forja: { s: 'Metalúrgica Forja', n: 'Metalúrgica Forja S.A.', r: 'indústria 4.0', z: 'nf', x: 1100, y: 212, roles: ['industria'] },
+  pa:    { s: 'Pref. Porto Aurora', n: 'Prefeitura de Porto Aurora', r: 'mobilidade · saúde · escolas', z: 'pa', x: 700, y: 505, roles: ['orgao-publico'] },
+  porto: { s: 'Porto de Aurora', n: 'Autoridade Portuária de Aurora', r: 'terminais e caminhões', z: 'pa', x: 985, y: 512, roles: ['orgao-publico'] },
+  uf:    { s: 'UFVale', n: 'Universidade Federal do Vale (UFVale)', r: 'universidade · pesquisa', z: 'ex', x: 150, y: 478, roles: ['pesquisa'] },
+  rota:  { s: 'RotaLimpa', n: 'RotaLimpa Logística Ltda.', r: 'startup de entregas', z: 'ex', x: 440, y: 624, xin: 385, yin: 508, roles: [], join: ['operador-logistico'] },
+  dmx:   { s: 'DataMax Brokers', n: 'DataMax Brokers Ltda.', r: 'corretora de dados', z: 'out', x: 160, y: 624, roles: [] },
+  gx:    { s: 'Gaia-X GXDCH', n: 'Gaia-X Digital Clearing House', r: 'notário · compliance', z: 'gov', x: 549, y: 198, w: 150, h: 52, gov: 1 },
+  tri:   { s: 'Consórcio Tríade', n: 'Consórcio Intermunicipal Tríade', r: 'emissor · lista confiável', z: 'gov', x: 701, y: 198, w: 150, h: 52, gov: 1 },
+  cat:   { s: 'Catálogo federado', n: 'Catálogo federado', r: 'só metadados (DCAT)', z: 'gov', x: 549, y: 260, w: 150, h: 52, gov: 1 },
+  aud:   { s: 'Auditoria', n: 'Auditoria (clearing house)', r: 'recibos de uso (hash)', z: 'gov', x: 701, y: 260, w: 150, h: 52, gov: 1 }
+};
+const PART = ['pa', 'porto', 'nf', 'forja', 'vv', 'agro', 'uf', 'rota', 'dmx'];
+for (const id of PART) { P[id].did = id === 'dmx' ? 'did:web:datamax-brokers.example' : `did:web:${id}.triade.example`; P[id].w = 176; P[id].h = 56; }
+const ep = id => `https://dsc.${id}.triade.example`;
+
+/* ---------- conjuntos de dados ---------- */
+const DS = {
+  'pa-trafego': { p: 'pa', t: 'Fluxo de tráfego · Av. Portuária', ty: 'TrafficFlowObserved', m: 'Smart Data Models · TrafficFlowObserved', kw: ['tráfego', 'mobilidade'], sens: 'baixa',
+    rows: g => g === 'bruto'
+      ? [{ laneId: 1, intensity: 142, averageVehicleSpeed: 23.5, occupancy: 0.61, heavyVehicles: 38, dateObservedFrom: '2026-12-11T07:10', dateObservedTo: '2026-12-11T07:15' },
+         { laneId: 2, intensity: 151, averageVehicleSpeed: 21.9, occupancy: 0.66, heavyVehicles: 44, dateObservedFrom: '2026-12-11T07:10', dateObservedTo: '2026-12-11T07:15' }]
+      : [{ laneId: 'todas', intensity: 861, averageVehicleSpeed: 21.8, occupancy: 0.63, heavyVehicles: 204, dateObservedFrom: '2026-12-11T07:00', dateObservedTo: '2026-12-11T07:15' }] },
+  'pa-saude': { p: 'pa', t: 'Internações respiratórias', ty: 'InternacaoRespiratoria', m: 'modelo do consórcio · dado de saúde (LGPD art. 11)', kw: ['saúde', 'internações'], sens: 'alta',
+    rows: g => g === 'bruto'
+      ? [{ paciente: 'pseud-8f3a2c', idade: 67, bairro: 'Vila Operária', cid10: 'J44.1', internacao: '2026-12-08' },
+         { paciente: 'pseud-21c9e0', idade: 7, bairro: 'Jardim Bela Vista', cid10: 'J45.9', internacao: '2026-12-09' }]
+      : g === 'agregado'
+        ? [{ bairro: 'Vila Operária', semana: '2026-W49', internacoes: 23 }, { bairro: 'Jardim Bela Vista', semana: '2026-W49', internacoes: 4 }]
+        : [{ bairro: 'Vila Operária', semana: '2026-W49', internacoes: 23 }, { bairro: 'Jardim Bela Vista', semana: '2026-W49', internacoes: '<10 (suprimido)' }] },
+  'porto-janelas': { p: 'porto', t: 'Janelas de chegada de caminhões', ty: 'TruckAppointment', m: 'modelo do consórcio · TruckAppointment', kw: ['porto', 'logística'], sens: 'média',
+    rows: g => g === 'bruto'
+      ? [{ janela: '10:00–10:30', terminal: 'T2', vagas: 6, ocupadas: 2 }, { janela: '10:30–11:00', terminal: 'T2', vagas: 6, ocupadas: 5 }]
+      : [{ janela: '10:00–11:00', terminal: 'T2', vagas: 12, ocupadas: 7 }] },
+  'nf-ar': { p: 'nf', t: 'Qualidade do ar · Nova Forja', ty: 'AirQualityObserved', m: 'Smart Data Models · AirQualityObserved', kw: ['ar', 'ambiente'], sens: 'baixa',
+    rows: g => g === 'bruto'
+      ? [{ estacao: 'Distrito Industrial', pm10: 58, pm25: 31, no2: 42, so2: 19, airQualityLevel: 'moderada' }, { estacao: 'Centro', pm10: 33, pm25: 17, no2: 28, so2: 6, airQualityLevel: 'boa' }]
+      : [{ estacao: 'média das estações', pm10: 45.5, pm25: 24, no2: 35, so2: 12.5, airQualityLevel: 'moderada' }] },
+  'forja-expedicao': { p: 'forja', t: 'Expedição de caminhões', ty: 'DeliverySchedule', m: 'modelo do consórcio · DeliverySchedule', kw: ['indústria', 'logística'], sens: 'alta (comercial)',
+    rows: g => g === 'bruto'
+      ? [{ janela: '07:00–08:00', caminhoes: 9, destino: 'Porto de Aurora · T2', cliente: 'Construtora Litoral S.A.', carga_t: 212 },
+         { janela: '08:00–09:00', caminhoes: 7, destino: 'Porto de Aurora · T2', cliente: 'Estaleiro Atlântico', carga_t: 168 }]
+      : [{ janela: '07:00–08:00', caminhoes: 9, destino: 'Porto de Aurora', cliente: '(vários)', carga_t: 212 }, { janela: '08:00–09:00', caminhoes: 7, destino: 'Porto de Aurora', cliente: '(vários)', carga_t: 168 }] },
+  'forja-agua': { p: 'forja', t: 'Captação de água e efluentes', ty: 'WaterConsumptionObserved', m: 'Smart Data Models · WaterConsumptionObserved', kw: ['água', 'indústria'], sens: 'média',
+    rows: g => g === 'bruto'
+      ? [{ ponto: 'captação no ribeirão', vazao_m3h: 410, hora: '07:00' }, { ponto: 'reúso interno', vazao_m3h: 92, hora: '07:00' }]
+      : [{ periodo: 'últimas 24 h', captacao_m3h: 405, reuso_pct: 22, efluente_dbo_mgL: 18 }] },
+  'vv-rio': { p: 'vv', t: 'Nível e qualidade do Rio Confluência', ty: 'WaterQualityObserved', m: 'Smart Data Models · WaterQualityObserved', kw: ['rio', 'água'], sens: 'baixa',
+    rows: g => g === 'bruto'
+      ? [{ estacao: 'Ponte Velha', nivel_m: 1.42, cotaMinima_m: 1.6, turbidity: 38, O2: 5.1 }, { estacao: 'Barra do Ribeirão', nivel_m: 1.55, cotaMinima_m: 1.7, turbidity: 44, O2: 4.6 }]
+      : [{ estacao: 'média do trecho', nivel_m: 1.49, cotaMinima_m: 1.65, turbidity: 41, O2: 4.85 }] },
+  'agro-irrigacao': { p: 'agro', t: 'Irrigação por parcela', ty: 'AgriParcelOperation', m: 'Smart Data Models · AgriParcelOperation', kw: ['agro', 'água'], sens: 'média',
+    rows: g => g === 'bruto'
+      ? [{ parcela: 'P-112 · Sítio Bom Retiro', operationType: 'irrigation', volume_m3: 180, horario: '06:00–09:00' }, { parcela: 'P-087 · Fazenda Esperança', operationType: 'irrigation', volume_m3: 240, horario: '07:00–11:00' }]
+      : [{ microbacia: 'Córrego Fundo', parcelas: 46, volume_m3_dia: 6900, pico: '06:00–11:00' }, { microbacia: 'Água Limpa', parcelas: 31, volume_m3_dia: 4100, pico: '07:00–10:00' }] },
+  'agro-lotes': { p: 'agro', t: 'Lotes de colheita e cadeia fria', ty: 'AgriFoodLot', m: 'modelo do consórcio sobre AgriCrop', kw: ['agri-food', 'rastreabilidade'], sens: 'média',
+    rows: g => g === 'bruto'
+      ? [{ lote: 'L-0451', produto: 'alface crespa', parcela: 'P-087', colheita: '2026-12-10', temp_max_C: 6.8, certificacao: 'VC CertificacaoOrganica · Biovale', preco_kg: 4.9 },
+         { lote: 'L-0457', produto: 'tomate italiano', parcela: 'P-112', colheita: '2026-12-10', temp_max_C: 11.2, certificacao: 'VC CertificacaoOrganica · Biovale', preco_kg: 6.3 }]
+      : [{ produto: 'hortaliças', lotes: 14, temp_max_C: 11.2, certificados: 14, preco_kg: 5.4 }] }
+};
+for (const k in DS) { const r = [...DS[k].rows('bruto'), ...DS[k].rows('agregado'), ...DS[k].rows('anonimizado')]; DS[k].f = [...new Set(r.flatMap(o => Object.keys(o)))]; }
+const ALLR = ['orgao-publico', 'industria', 'produtor-rural', 'operador-logistico', 'pesquisa'];
+const POL0 = {
+  'pa-trafego':      { roles: ['industria', 'operador-logistico', 'orgao-publico', 'pesquisa'], req: [], purposes: ['logistica', 'mobilidade', 'pesquisa'], gran: 'agregado', quota: 96, validity: 90, retention: 30, hide: [], noDist: true, noSell: true },
+  'pa-saude':        { roles: ['pesquisa'], req: ['etica'], purposes: ['pesquisa'], gran: 'anonimizado', quota: 10, validity: 180, retention: 90, hide: [], noDist: true, noSell: true },
+  'porto-janelas':   { roles: ['industria', 'operador-logistico'], req: [], purposes: ['logistica'], gran: 'bruto', quota: 200, validity: 365, retention: 7, hide: [], noDist: true, noSell: true },
+  'nf-ar':           { roles: ALLR.slice(), req: [], purposes: ['mobilidade', 'pesquisa', 'crise-hidrica', 'logistica', 'seguranca-alimentar'], gran: 'bruto', quota: 500, validity: 365, retention: 365, hide: [], noDist: false, noSell: true },
+  'forja-expedicao': { roles: ['orgao-publico'], req: [], purposes: ['mobilidade', 'logistica'], gran: 'agregado', quota: 48, validity: 90, retention: 7, hide: ['cliente', 'carga_t'], noDist: true, noSell: true },
+  'forja-agua':      { roles: ['orgao-publico'], req: [], purposes: ['crise-hidrica'], gran: 'agregado', quota: 48, validity: 30, retention: 30, hide: [], noDist: true, noSell: true },
+  'vv-rio':          { roles: ALLR.slice(), req: [], purposes: ['mobilidade', 'pesquisa', 'crise-hidrica', 'logistica', 'seguranca-alimentar'], gran: 'bruto', quota: 1000, validity: 365, retention: 365, hide: [], noDist: false, noSell: false },
+  'agro-irrigacao':  { roles: ['pesquisa'], req: [], purposes: ['pesquisa'], gran: 'agregado', quota: 24, validity: 90, retention: 30, hide: [], noDist: true, noSell: true },
+  'agro-lotes':      { roles: ['orgao-publico', 'operador-logistico'], req: [], purposes: ['seguranca-alimentar', 'logistica'], gran: 'bruto', quota: 100, validity: 365, retention: 365, hide: ['preco_kg'], noDist: true, noSell: true }
+};
+const clone = o => JSON.parse(JSON.stringify(o));
+
+/* ---------- estado ---------- */
+let S;
+function init() {
+  S = { now: T0, member: { vv: 1, agro: 1, nf: 1, forja: 1, pa: 1, porto: 1, uf: 1, rota: 0, dmx: 0 },
+    wallet: {}, pol: clone(POL0), agr: [], hold: [], log: [], msgs: [], deny: {}, copies: {}, flag: {}, pos: {},
+    kpi: { copias: 0, acessos: 0, bloqueios: 0, pico: null, co2: null, rodizio: null, rastreio: null, estudos: 0 },
+    gates: {}, why: null, pair: null, comp: [], sel: 'pa', done: {}, agn: 0, mid: 0, msel: -1 };
+  for (const id of ['vv', 'agro', 'nf', 'forja', 'pa', 'porto', 'uf']) S.wallet[id] = [{ ty: 'gx', iss: 'gx', st: 'ok' }, ...P[id].roles.map(r => ({ ty: r, iss: 'tri', st: 'ok' }))];
+  S.wallet.agro.push({ ty: 'organico', iss: 'bio', st: 'ok' });
+  S.wallet.rota = []; S.wallet.dmx = [];
+}
+const pos = id => S.pos[id] || P[id];
+const rolesOf = c => (S.wallet[c] || []).filter(v => v.st === 'ok' && ROLE[v.ty]).map(v => v.ty);
+const mainRole = c => { const r = (S.wallet[c] || []).find(v => ROLE[v.ty] && !ROLE[v.ty].req); return r ? r.ty : null; };
+const list = a => a.length ? a.map(x => ROLE[x] ? ROLE[x].n : (PUR[x] || x)).join(', ') : 'nenhum';
+const fmtD = t => new Date(t).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+const fmtT = t => new Date(t).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const iso = t => new Date(t - 3 * 3600e3).toISOString().slice(0, 19) + '-03:00';
+function hash(s, n = 64) { let h1 = 0x811c9dc5, out = ''; for (let k = 0; out.length < n; k++) { for (let i = 0; i < s.length; i++) { h1 ^= s.charCodeAt(i) + k; h1 = Math.imul(h1, 16777619) >>> 0; } out += h1.toString(16).padStart(8, '0'); } return out.slice(0, n); }
+
+/* ---------- ODRL ---------- */
+function odrl(id, type = 'Offer', x = {}) {
+  const d = DS[id], q = x.terms || S.pol[id];
+  const cons = [
+    { leftOperand: 'dsc:credentialType', operator: 'isAnyOf', rightOperand: q.roles.map(r => ROLE[r].vc) },
+    ...(q.req.length ? [{ leftOperand: 'dsc:credentialType', operator: 'isAllOf', rightOperand: q.req.map(r => ROLE[r].vc) }] : []),
+    { leftOperand: 'purpose', operator: 'isAnyOf', rightOperand: q.purposes.map(p => 'dsc:' + p) },
+    { leftOperand: 'dsc:granularity', operator: 'gteq', rightOperand: 'dsc:' + q.gran },
+    { leftOperand: 'count', operator: 'lteq', rightOperand: q.quota, 'dsc:per': 'P1D' },
+    { leftOperand: 'elapsedTime', operator: 'lteq', rightOperand: `P${q.validity}D` }
+  ];
+  const duty = [{ action: 'delete', constraint: [{ leftOperand: 'elapsedTime', operator: 'eq', rightOperand: `P${q.retention}D` }] }];
+  if (q.hide.length) duty.push({ action: 'dsc:removeFields', 'dsc:fields': q.hide });
+  const pro = [];
+  if (q.noDist) pro.push({ action: 'distribute' });
+  if (q.noSell) pro.push({ action: 'sell' });
+  const o = { '@context': ['http://www.w3.org/ns/odrl.jsonld', { dsc: 'https://triade.example/ns/' }], '@type': type, uid: x.uid || `urn:uuid:offer-${id}`, assigner: P[d.p].did };
+  if (x.assignee) o.assignee = x.assignee;
+  o.target = `urn:ngsi-ld:Dataset:${id}`;
+  o.permission = [{ action: 'use', constraint: cons, duty }];
+  if (pro.length) o.prohibition = pro;
+  return o;
+}
+
+/* ---------- mensagens ---------- */
+const jwtLook = s => 'eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.' + hash(s, 24) + '…';
+function vc(c, ty, st, cs) {
+  const iss = ty === 'gx' ? ISS.gx : ty === 'etica' ? ISS.cep : ty === 'organico' ? ISS.bio : ISS.tri;
+  const o = { '@context': ['https://www.w3.org/ns/credentials/v2'], type: ['VerifiableCredential', ty === 'gx' ? 'gx:LegalParticipant' : ty === 'organico' ? 'CertificacaoOrganicaCredential' : ROLE[ty].vc],
+    issuer: cs === 'untrusted' ? P[c].did : iss.did, validFrom: '2026-03-01T00:00:00Z', validUntil: cs === 'expired' && ty !== 'gx' ? '2026-11-30T23:59:59Z' : '2027-06-30T23:59:59Z',
+    credentialStatus: { type: 'BitstringStatusListEntry', statusPurpose: 'revocation', statusListIndex: String(4100 + PART.indexOf(c) * 7 + (ty === 'gx' ? 0 : 1)), statusListCredential: (ty === 'gx' ? 'https://compliance.gxdch.example' : 'https://emissor.triade.example') + '/status/1' },
+    credentialSubject: ty === 'gx' ? { id: P[c].did, 'gx:legalName': cs === 'forged' ? 'Prefeitura de Porto Aurora' : P[c].n, 'gx:registrationNumber': 'CNPJ ' + (10 + PART.indexOf(c)) + '.345.678/0001-' + (20 + PART.indexOf(c)) } : { id: P[c].did, papel: ROLE[ty] ? ROLE[ty].n : wName(ty) },
+    proof: { type: 'DataIntegrityProof', cryptosuite: 'ecdsa-rdfc-2019', verificationMethod: (cs === 'untrusted' ? P[c].did : iss.did) + '#key-1', proofValue: 'z' + hash(c + ty, 40) } };
+  if (cs === 'forged') o._simulador = 'legalName trocado depois da assinatura: o proofValue foi calculado sobre o texto original';
+  return o;
+}
+function mVP(o, r) {
+  const c = o.c, mr = mainRole(c) || (o.c === 'dmx' ? 'orgao-publico' : null);
+  const creds = [];
+  if (r.cs === 'untrusted') { creds.push(vc(c, 'gx', 'ok', 'untrusted'), vc(c, mr || 'orgao-publico', 'ok', 'untrusted')); }
+  else {
+    creds.push(vc(c, 'gx', 'ok', r.cs));
+    for (const v of S.wallet[c]) if (ROLE[v.ty]) creds.push(vc(c, v.ty, v.st, r.cs));
+  }
+  return { header: { alg: 'ES256', typ: 'JWT', kid: P[c].did + '#key-1' }, payload: { iss: P[c].did, aud: ep(DS[o.ds].p) + '/verifier', nonce: hash(o.c + S.now, 12), iat: iso(S.now), vp: { '@context': ['https://www.w3.org/ns/credentials/v2'], type: ['VerifiablePresentation'], holder: P[c].did, verifiableCredential: creds } } };
+}
+function mVerify(o, r) {
+  const p = P[DS[o.ds].p], f = r.fail ? r.fail.g : null, L = [`VCVerifier · ${p.n}`, ''];
+  const ok = (g, t) => L.push((f === g ? '✕ ' : '✓ ') + t);
+  const order = ['id', 'emissor', 'validade', 'revog'];
+  const stop = f ? order.indexOf(f) : 99;
+  const mr = mainRole(o.c);
+  const lines = {
+    id: f === 'id' ? 'assinatura NÃO confere com a chave pública de ' + ISS.gx.did + '#key-1 (conteúdo alterado)' : 'assinaturas conferem com as chaves públicas dos emissores (did:web resolvido) · posse: nonce assinado por ' + P[o.c].did,
+    emissor: f === 'emissor' ? `emissor ${P[o.c].did} NÃO está na Trusted Issuers List para ${ROLE[mr || 'orgao-publico'].vc} · sem conformidade do GXDCH` : 'conformidade Gaia-X emitida pelo GXDCH · ' + ISS.tri.did + ' está na lista para ' + (mr ? ROLE[mr].vc : '—'),
+    validade: f === 'validade' ? 'validUntil 2026-11-30T23:59:59Z: VENCIDA' : 'dentro da validade (validUntil 2027-06-30)',
+    revog: f === 'revog' ? 'status list: bit = 1 no índice ' + (4100 + PART.indexOf(o.c) * 7 + 1) + ' → REVOGADA' : 'status list: bit = 0 (não revogada)'
+  };
+  order.forEach((g, i) => { if (i <= stop) ok(g, lines[g]); else L.push('· ' + g + ': não verificado (parou antes)'); });
+  L.push('', f ? 'Resultado: apresentação REJEITADA, nenhum token emitido.' : 'Resultado: apresentação aceita → emitir access token.');
+  return L.join('\n');
+}
+const mToken = o => ({ header: { alg: 'ES256', typ: 'JWT' }, payload: { iss: ep(DS[o.ds].p) + '/verifier', sub: P[o.c].did, aud: 'dsc.' + DS[o.ds].p, iat: iso(S.now), exp: iso(S.now + 300e3), jti: 'tok-' + hash(o.c + o.ds + S.now, 10), cnf: { jkt: hash(o.c, 43) }, roles: rolesOf(o.c).map(r => ROLE[r].vc) } });
+const mCReq = (o, r) => ({ '@context': DSP, '@type': 'ContractRequestMessage', consumerPid: 'urn:uuid:c-' + hash(o.c + o.ds, 8), offer: { '@id': `urn:uuid:offer-${o.ds}`, target: `urn:ngsi-ld:Dataset:${o.ds}`, assigner: P[DS[o.ds].p].did }, callbackAddress: ep(o.c) + '/dsp', 'dsc:purpose': 'dsc:' + o.purpose, 'dsc:granularity': 'dsc:' + o.gran });
+const mAgr = (o, r) => ({ '@context': DSP, '@type': 'ContractAgreementMessage', providerPid: 'urn:uuid:p-' + hash(o.ds + o.c, 8), consumerPid: 'urn:uuid:c-' + hash(o.c + o.ds, 8), agreement: { ...odrl(o.ds, 'Agreement', { uid: r.agId, assignee: P[o.c].did, terms: r.terms }), 'dsc:purpose': 'dsc:' + o.purpose, timestamp: iso(S.now) } });
+const mTerm = r => ({ '@context': DSP, '@type': 'ContractNegotiationTerminationMessage', code: 'policy.denied', reason: [r.fail.why] });
+function mGet(o, r) {
+  const d = DS[o.ds];
+  return `GET /ngsi-ld/v1/entities?type=${d.ty}&dsc:granularity=${o.gran} HTTP/1.1\nHost: ${ep(d.p).slice(8)}\nAuthorization: Bearer ${jwtLook(o.c + o.ds + (o.replay ? 'old' : S.now))}\nDPoP: eyJ0eXAiOiJkcG9wK2p3dCJ9.${hash(o.c, 16)}…${o.replay ? '   ← assinado com outra chave' : ''}\nLink: <${SDM}>; rel="http://www.w3.org/ns/json-ld#context"${r.agId ? '\nX-Agreement-Id: ' + r.agId : ''}`;
+}
+function mOPA(o, r) {
+  const allow = !r.fail;
+  const res = { allow };
+  if (allow) res.obligations = { remove_fields: r.terms.hide.filter(f => DS[o.ds].f.includes(f)), delete_after: `P${r.terms.retention}D` };
+  else res.reason = r.fail.why;
+  return { decision_id: hash(o.c + o.ds + S.now, 8), path: 'policy/main/allow', input: { sub: P[o.c].did, agreement: r.agId || null, purpose: o.purpose, granularity: o.gran, count_today: r.ag ? r.ag.used : 0 }, result: res };
+}
+function rowsFor(o, r) {
+  const d = DS[o.ds], hide = r.terms.hide;
+  const rows = d.rows(o.gran);
+  const removed = hide.filter(f => rows.some(x => f in x));
+  const ents = rows.map((x, i) => { const e = { id: `urn:ngsi-ld:${d.ty}:${d.p}:${o.gran[0]}${i + 1}`, type: d.ty }; for (const k in x) if (!hide.includes(k)) e[k] = { type: 'Property', value: x[k] }; e.observedAt = iso(S.now); return e; });
+  return { ents, removed };
+}
+const mAudit = (o, r, side, n) => ({ type: 'UsageReceipt', reportedBy: P[side].did, agreement: r.agId, provider: P[DS[o.ds].p].did, consumer: P[o.c].did, dataset: `urn:ngsi-ld:Dataset:${o.ds}`, purpose: 'dsc:' + o.purpose, at: iso(S.now), entities: n, sha256: hash(o.c + o.ds + S.now), _nota: 'a auditoria não recebe o conteúdo, só metadados e o hash' });
+
+/* ---------- avaliação de um pedido ---------- */
+function evaluate(o) {
+  const w = S.wallet[o.c] || [], d = DS[o.ds], q = S.pol[o.ds], c = P[o.c], r = { o };
+  r.cs = (!w.length && !['forged', 'untrusted'].includes(o.cred)) ? 'none' : o.cred;
+  const fail = (g, why, code) => { r.fail = { g, why, code }; return r; };
+  if (o.replay) return fail('pdp', 'o token capturado já expirou (vale 5 minutos) e está vinculado à chave do conector que o recebeu (DPoP). Sem a chave privada, ele não serve para nada.', 401);
+  if (r.cs === 'none') return fail('id', w.length ? `${c.s} não apresentou credencial: sem token, o PEP responde 401.` : `${c.s} não tem nenhuma credencial verificável: não é participante do data space. Sem token, o PEP responde 401.`, 401);
+  if (r.cs === 'forged') return fail('id', 'a assinatura não confere: o conteúdo da credencial foi alterado depois de assinado. O verificador recalcula a prova com a chave pública publicada no did:web do emissor.', 401);
+  if (r.cs === 'untrusted') return fail('emissor', `a credencial foi assinada por ${c.did}, que não está na lista de emissores confiáveis do consórcio, e não existe conformidade emitida pelo GXDCH. Qualquer um assina qualquer coisa; o que vale é quem assinou.`, 401);
+  if (r.cs === 'expired') return fail('validade', 'a credencial de perfil venceu em 30/11/2026 (validUntil). Precisa ser reemitida pelo consórcio.', 401);
+  if (r.cs === 'revoked' || w.some(v => ROLE[v.ty] && v.st === 'revogada')) return fail('revog', `o Consórcio Tríade marcou a credencial de ${c.s} como revogada na status list. O verificador consulta essa lista a cada apresentação; nenhum outro sistema precisou ser alterado.`, 401);
+  const roles = rolesOf(o.c);
+  const ag = S.agr.find(a => a.c === o.c && a.ds === o.ds && a.pu === o.purpose && a.st === 'ativo');
+  r.ag = ag;
+  if (!ag) {
+    if (S.deny[o.ds + '|' + o.c]) return fail('contrato', `${P[d.p].s} revogou o acesso de ${c.s} a este conjunto de dados: novas negociações são recusadas.`);
+    if (!q.roles.some(x => roles.includes(x))) return fail('contrato', `a oferta exige o perfil ${list(q.roles)}; ${c.s} comprovou ${list(roles)}.`);
+    const miss = q.req.filter(x => !roles.includes(x));
+    if (miss.length) return fail('contrato', `a oferta também exige ${list(miss)}, que ${c.s} não apresentou.`);
+    if (!q.purposes.includes(o.purpose)) return fail('contrato', `a finalidade "${PUR[o.purpose]}" não está entre as permitidas pela política (${list(q.purposes)}).`);
+    r.agId = 'urn:uuid:agr-' + String(++S.agn).padStart(4, '0');
+    r.terms = clone(q);
+  } else { r.agId = ag.id; r.terms = ag.terms; }
+  if ((ag ? ag.used : 0) >= r.terms.quota) return fail('pdp', `a cota do contrato acabou: ${r.terms.quota} pedido(s) por dia. Use "+30 dias" ou renegocie.`, 429);
+  if (LV[o.gran] < LV[r.terms.gran]) return fail('pdp', `pedido "${GR[o.gran]}", mas o contrato só permite a partir de "${GR[r.terms.gran]}". O PDP nega; peça ${GR[r.terms.gran]}.`, 403);
+  r.ok = true;
+  return r;
+}
+
+/* ---------- passos ---------- */
+const F = (f, to, k, l, m, x = {}) => ({ f, to, k, l, m, ...x });
+const M = (t, b) => ({ t, b });
+const I = (t, d, x = {}) => ({ t, d, ...x });
+const GORD = GATES.map(g => g[0]);
+const gatesFail = g => { const o = { [g]: 'bad' }; for (const k of GORD.slice(GORD.indexOf(g) + 1)) o[k] = 'skip'; return o; };
+function logUse(o, res, why) { S.log.unshift({ t: S.now, p: DS[o.ds].p, c: o.c, ds: o.ds, res, why }); }
+function blocked(o, r) { S.kpi.bloqueios++; logUse(o, 'negado', r.fail.why); S.why = { bad: 1, t: r.fail.why }; }
+function createAgreement(o, r) {
+  if (S.agr.some(a => a.id === r.agId)) return;
+  S.agr.push({ id: r.agId, c: o.c, ds: o.ds, pu: o.purpose, st: 'ativo', since: S.now, until: S.now + r.terms.validity * DAY, used: 0, terms: r.terms });
+}
+function deliver(o, r, n) {
+  const ag = S.agr.find(a => a.id === r.agId); if (ag) ag.used++;
+  S.kpi.acessos++;
+  S.hold.push({ c: o.c, ds: o.ds, ag: r.agId, at: S.now, del: S.now + r.terms.retention * DAY });
+  logUse(o, 'permitido', `${n} entidade(s), ${GR[o.gran]}`);
+  S.why = { bad: 0, t: `Entregue: ${n} entidade(s) de "${DS[o.ds].t}" para ${P[o.c].s}, direto do conector de ${P[DS[o.ds].p].s}.` };
+}
+const access = o => () => buildAccess(o);
+function buildAccess(o) {
+  const r = evaluate(o), c = P[o.c], d = DS[o.ds], pid = d.p, p = P[pid], st = [], g = r.fail ? r.fail.g : null;
+  const start = () => { S.gates = {}; S.why = null; S.pair = { c: o.c, p: pid }; };
+  const roleN = mainRole(o.c) ? ROLE[mainRole(o.c)].n : '—';
+  const D = r.ok ? rowsFor(o, r) : null;
+  const catStep = { t: 'Descoberta no catálogo federado', a0: start, c: ['cd'], g: { cat: 'ok' },
+    d: `${c.s} procura “${d.t}”. O catálogo federado devolve só a <b>oferta</b>: quem é o dono (${p.s}), o modelo (${d.m}) e a política de uso em ODRL. O dado em si não está no catálogo: continua no conector de ${p.s}.`,
+    fl: [F(o.c, 'cat', 'ctl', 'consulta DCAT', M('DSP · CatalogRequestMessage', { '@context': DSP, '@type': 'CatalogRequestMessage', filter: { 'dcat:keyword': d.kw } })),
+         F('cat', o.c, 'ctl', 'oferta + ODRL', M('DCAT · oferta de ' + p.s, { '@context': [DSP, 'https://www.w3.org/ns/dcat3.jsonld'], '@type': 'dcat:Catalog', 'dcat:dataset': [{ '@id': `urn:ngsi-ld:Dataset:${o.ds}`, 'dct:title': d.t, 'dct:publisher': p.did, 'dcat:keyword': d.kw, 'dsc:dataModel': d.m, 'odrl:hasPolicy': odrl(o.ds), 'dcat:distribution': { 'dct:format': 'NGSI-LD', 'dcat:accessService': ep(pid) + '/ngsi-ld/v1' } }] }))] };
+
+  // caminho rápido: tudo passa e a missão já mostrou os detalhes antes
+  if (o.compact && r.ok) {
+    const fl = [];
+    if (!o.skipCat) fl.push(...catStep.fl);
+    fl.push(F(o.c, pid, 'vc', 'VP', M('OID4VP · apresentação de ' + c.s, mVP(o, r))), F(pid, 'tri', 'ctl', 'emissor? status?', null), F('tri', pid, 'ctl', 'ok', M('Verificação · ' + p.s, mVerify(o, r))), F(pid, o.c, 'vc', 'token 5 min', M('Access token (JWT decodificado)', mToken(o))));
+    if (!r.ag) fl.push(F(o.c, pid, 'ctl', 'ContractRequest', M('DSP · ContractRequestMessage', mCReq(o, r))), F(pid, o.c, 'ctl', 'Agreement', M('DSP · ContractAgreementMessage', mAgr(o, r))), F(pid, 'aud', 'aud', 'acordo (hash)', null, { p: 1 }));
+    st.push({ t: `${c.s} → ${p.s}: credenciais e contrato`, a0: start, c: ['cd', 'cw', 'pv', 'pt', 'pc'], g: { cat: 'ok', id: 'ok', emissor: 'ok', validade: 'ok', revog: 'ok', contrato: 'ok' }, a: () => createAgreement(o, r),
+      d: `Mesmo roteiro de antes, agora em sequência: oferta no catálogo, apresentação de credenciais (perfil <b>${roleN}</b>), verificação, token e ${r.ag ? 'o <b>contrato que já existe</b>' : `contrato para <b>${PUR[o.purpose]}</b>`}. Granularidade mínima: ${GR[r.terms.gran]}; apagar em ${r.terms.retention} dias${r.terms.noDist ? '; repasse proibido' : ''}.`, fl });
+    st.push({ t: `Entrega direta para ${c.s}`, c: ['pe', 'pp', 'pb', 'pm', 'pl', 'cu'], g: { pdp: 'ok', entrega: 'ok', audit: 'ok' }, a: () => deliver(o, r, D.ents.length),
+      d: `O PDP permite e os dados vão do Context Broker de ${p.s} <b>direto</b> ao conector de ${c.s}.${D.removed.length ? ` O PEP removeu os campos <b>${D.removed.join(', ')}</b>: chega só o necessário.` : ''} Os dois lados registram o recibo na auditoria (só o hash).`,
+      fl: [F(o.c, pid, 'data', 'GET NGSI-LD', M('HTTP · pedido ao PEP', mGet(o, r))), F(pid, o.c, 'data', D.ents.length + ' entidade(s)', M(`NGSI-LD · ${d.ty}${D.removed.length ? ' (removidos: ' + D.removed.join(', ') + ')' : ''}`, D.ents)), F(o.c, 'aud', 'aud', 'recibo', M('Recibo de uso · consumidor', mAudit(o, r, o.c, D.ents.length))), F(pid, 'aud', 'aud', 'recibo', null, { p: 1 })] });
+    if (o.redist) st.push(redistStep(o, r));
+    return st;
+  }
+
+  if (!o.skipCat && !o.replay) st.push(catStep);
+  if (o.replay) {
+    st.push({ t: 'Pedido com token reaproveitado', a0: start, c: ['pe'], g: { cat: 'skip', id: 'skip', emissor: 'skip', validade: 'skip', revog: 'skip', contrato: 'skip', ...gatesFail('pdp') }, a: () => blocked(o, r),
+      d: `${c.s} usa um token antigo, guardado ou capturado, direto no PEP de ${p.s}. ✕ Recusado: ${r.fail.why}`,
+      fl: [F(o.c, pid, 'data', 'GET + token antigo', M('HTTP 401 · PEP (APISIX)', mGet(o, r) + '\n\n← HTTP/1.1 401 Unauthorized\nWWW-Authenticate: DPoP error="invalid_token", error_description="token expirado; prova DPoP não corresponde a cnf.jkt"'), { stop: 1 })] });
+    return st;
+  }
+  if (r.cs === 'none') {
+    st.push({ t: 'Pedido direto, sem credencial', a0: st.length ? null : start, c: ['pe'], g: gatesFail('id'), a: () => blocked(o, r),
+      d: `${c.s} tenta chamar a API de ${p.s} direto. O PEP (APISIX) na entrada do conector só aceita tokens emitidos pelo verificador do próprio provedor. ✕ ${r.fail.why} O pedido nem chega ao Context Broker.`,
+      fl: [F(o.c, pid, 'data', 'GET sem token', M('HTTP 401 · PEP (APISIX)', `GET /ngsi-ld/v1/entities?type=${d.ty} HTTP/1.1\nHost: ${ep(pid).slice(8)}\n\n← HTTP/1.1 401 Unauthorized\nWWW-Authenticate: Bearer realm="${ep(pid).slice(8)}", error="invalid_request"\n{"title":"Unauthorized","detail":"apresente uma credencial verificável em ${ep(pid)}/verifier (OID4VP)"}`), { stop: 1 })] });
+    return st;
+  }
+  const vpNote = r.cs === 'forged' ? ' Atenção: esta apresentação carrega uma credencial <b>copiada e alterada</b>.' : r.cs === 'untrusted' ? ' Atenção: as credenciais desta apresentação foram <b>assinadas pela própria DataMax</b>.' : '';
+  st.push({ t: 'Apresentação de credenciais (OID4VP)', a0: st.length ? null : start, c: ['cw', 'pv'], g: {},
+    d: `A carteira de ${c.s} apresenta ao verificador de ${p.s} uma <b>apresentação verificável</b>: a credencial de participante (conformidade Gaia-X) e a de perfil (${roleN}). Assina o desafio do verificador com a própria chave, provando que é a dona das credenciais. Nenhuma senha é trocada entre as organizações.${vpNote}`,
+    fl: [F(o.c, pid, 'vc', 'VP', M('OID4VP · apresentação de ' + c.s, mVP(o, r)))] });
+  const vg = {}; for (const k of ['id', 'emissor', 'validade', 'revog']) vg[k] = 'ok';
+  Object.assign(vg, g && ['id', 'emissor', 'validade', 'revog'].includes(g) ? gatesFail(g) : {});
+  st.push({ t: 'Verificação das credenciais', c: ['pv', 'pt'], g: vg, a: () => { if (vg[g] === 'bad') S.why = { bad: 1, t: r.fail.why }; },
+    d: vg[g] === 'bad' ? `O verificador confere assinatura, emissor, validade e revogação, nessa ordem. ✕ Parou em <b>${GATES.find(x => x[0] === g)[1]}</b>: ${r.fail.why}`
+      : `O verificador confere quatro coisas sem perguntar nada a ${c.s}: (1) <b>assinatura e posse</b>; (2) <b>emissor confiável</b>: conformidade emitida pelo GXDCH e o Consórcio na lista de emissores (TIR); (3) <b>validade</b>; (4) <b>revogação</b>, na status list publicada pelo emissor.`,
+    fl: [F(pid, 'tri', 'ctl', 'chave + lista + status', null), F(pid, 'gx', 'ctl', 'compliance?', null, { p: 1 }), F('tri', pid, 'ctl', 'DID · TIR · status', M('Verificação · ' + p.s, mVerify(o, r))), F('gx', pid, 'ctl', 'ok', null, { p: 1 })] });
+  if (vg[g] === 'bad') {
+    st.push({ t: 'Credencial rejeitada', c: ['pv'], g: {}, a: () => blocked(o, r), d: `O verificador responde com erro e não emite token. Sem token, ${c.s} não passa do PEP. ✕ ${r.fail.why}`,
+      fl: [F(pid, o.c, 'deny', '401 invalid_vp', M('OID4VP · erro', { error: 'invalid_presentation', error_description: r.fail.why }))] });
+    return st;
+  }
+  st.push({ t: 'Token de acesso', c: ['pv'], g: {}, d: `O verificador emite um <b>token curto (5 min)</b>, vinculado à chave do conector de ${c.s} e com os perfis comprovados. É ele que o PEP vai exigir em cada pedido.`,
+    fl: [F(pid, o.c, 'vc', 'token 5 min', M('Access token (JWT decodificado)', mToken(o)))] });
+  if (r.ag) st.push({ t: 'Contrato já existe', c: ['pc'], g: { contrato: 'ok' }, d: `Já há um acordo <code>${r.agId}</code> entre ${c.s} e ${p.s} para ${PUR[o.purpose]}, válido até ${fmtD(r.ag.until)}. Não é preciso negociar de novo; valem os termos assinados.`, fl: [] });
+  else {
+    st.push({ t: 'Negociação de contrato (Dataspace Protocol)', c: ['cd', 'pc'], g: {},
+      d: `O conector de ${c.s} pede um contrato pelo <b>Dataspace Protocol</b>: a oferta do catálogo + a finalidade declarada (<b>${PUR[o.purpose]}</b>). O conector de ${p.s} compara com a política ODRL da oferta: perfil, finalidade, exigências extras.`,
+      fl: [F(o.c, pid, 'ctl', 'ContractRequest', M('DSP · ContractRequestMessage', mCReq(o, r)))] });
+    if (g === 'contrato') {
+      st.push({ t: 'Negociação encerrada', c: ['pc'], g: gatesFail('contrato'), a: () => blocked(o, r), d: `${p.s} recusa o contrato. ✕ ${r.fail.why}`,
+        fl: [F(pid, o.c, 'deny', 'Termination', M('DSP · ContractNegotiationTerminationMessage', mTerm(r)))] });
+      return st;
+    }
+    const t = r.terms;
+    st.push({ t: 'Acordo firmado', c: ['pc', 'pl'], g: { contrato: 'ok' }, a: () => createAgreement(o, r),
+      d: `Acordo <code>${r.agId}</code>: ${c.s} pode usar “${d.t}” para ${PUR[o.purpose]}, a partir de <b>${GR[t.gran]}</b>, até ${t.quota} pedidos/dia, por ${t.validity} dias, apagando em ${t.retention} dias${t.noDist ? ', <b>sem repasse</b>' : ''}. Os dois conectores guardam o acordo; a auditoria recebe só o hash.`,
+      fl: [F(pid, o.c, 'ctl', 'Agreement', M('DSP · ContractAgreementMessage', mAgr(o, r))), F(pid, 'aud', 'aud', 'acordo (hash)', M('Auditoria · registro do acordo', { type: 'AgreementRecord', agreement: r.agId, provider: p.did, consumer: c.did, sha256: hash(r.agId), _nota: 'só o hash dos termos' }), { p: 1 })] });
+  }
+  if (g === 'pdp') {
+    st.push({ t: 'Pedido barrado pelo PDP', c: ['pe', 'pp'], g: gatesFail('pdp'), a: () => blocked(o, r),
+      d: `O PEP (APISIX) aceita o token e pergunta ao PDP (OPA) se este pedido cabe no acordo. ✕ ${r.fail.why}`,
+      fl: [F(o.c, pid, 'data', 'GET NGSI-LD', M('PDP (OPA) · decisão', mOPA(o, r)), { stop: 1 })] });
+    return st;
+  }
+  st.push({ t: 'Pedido de dados ao PEP', c: ['pe', 'pp'], g: { pdp: 'ok' },
+    d: `${c.s} pede os dados com o token. O PEP (APISIX) confere o token e pergunta ao PDP (OPA) se o pedido cabe no acordo: finalidade, granularidade (${GR[o.gran]}), cota do dia. A política ODRL foi traduzida para Rego pelo ODRL-PAP. Decisão: <b>permitir</b>${D.removed.length ? ', com a obrigação de remover campos' : ''}.`,
+    fl: [F(o.c, pid, 'data', 'GET NGSI-LD', M('HTTP · pedido ao PEP', mGet(o, r))), F(pid, pid, 'ctl', '', M('PDP (OPA) · decisão', mOPA(o, r)), { self: 1 })] });
+  st.push({ t: 'Entrega direta (plano de dados)', c: ['pb', 'pm', 'pe'], g: { entrega: 'ok' },
+    d: `Os dados saem do Context Broker (Orion-LD) de ${p.s} e vão <b>direto</b> para ${c.s}: plano de dados ponto a ponto, sem passar pela governança nem por uma plataforma central. Chegam em NGSI-LD com o modelo ${d.ty}, que o consumidor já entende.${D.removed.length ? ` O PEP removeu os campos <b>${D.removed.join(', ')}</b>: o consumidor recebe só o necessário.` : ''}`,
+    fl: [F(pid, o.c, 'data', D.ents.length + ' entidade(s)', M(`NGSI-LD · ${d.ty}${D.removed.length ? ' (removidos: ' + D.removed.join(', ') + ')' : ''}`, D.ents))] });
+  st.push({ t: 'Recibo de uso e deveres', c: ['pl', 'cu'], g: { audit: 'ok' }, a: () => deliver(o, r, D.ents.length),
+    d: `Cada conector registra o uso. A auditoria (clearing house) guarda <b>só metadados e o hash</b> do que foi entregue: o suficiente para resolver disputas sem ver o dado. O conector de ${c.s} agenda o dever do contrato: apagar a cópia em ${r.terms.retention} dias.`,
+    fl: [F(o.c, 'aud', 'aud', 'recibo', M('Recibo de uso · consumidor', mAudit(o, r, o.c, D.ents.length))), F(pid, 'aud', 'aud', 'recibo', M('Recibo de uso · provedor', mAudit(o, r, pid, D.ents.length)), { p: 1 })] });
+  if (o.redist) st.push(redistStep(o, r));
+  return st;
+}
+function redistStep(o, r) {
+  const c = P[o.c], d = DS[o.ds];
+  if (r.terms.noDist) return { t: 'Tentativa de repasse', c: ['cu'], g: {},
+    a: () => { S.kpi.bloqueios++; S.flag[o.c] = 1; S.log.unshift({ t: S.now, p: d.p, c: o.c, ds: o.ds, res: 'alerta', why: 'tentativa de repasse à DataMax' }); S.why = { bad: 1, t: 'Repasse bloqueado pelo conector do próprio consumidor e registrado como alerta.' }; },
+    d: `${c.s} tenta enviar os dados recebidos à DataMax. O <b>próprio conector</b> de ${c.s} guarda o contrato (proibição <b>distribute</b>), bloqueia a saída e manda um alerta à auditoria. Se alguém copiar o dado por fora do conector, a proteção vira contrato + auditoria + revogação: a violação fica detectável e cara, não impossível.`,
+    fl: [F(o.c, 'dmx', 'data', 'repasse', M('Controle de uso · conector de ' + c.s, `política ${r.agId}\nprohibition: { action: "distribute" }\n\n✕ envio para ${P.dmx.did} bloqueado\n→ alerta enviado à auditoria`), { stop: 1 }), F(o.c, 'aud', 'aud', 'alerta', M('Auditoria · alerta', { type: 'PolicyViolationAttempt', agreement: r.agId, consumer: c.did, action: 'distribute', target: P.dmx.did, at: iso(S.now) }))] };
+  return { t: 'Repasse permitido', c: ['cu'], g: {}, a: () => { S.copies.dmx = (S.copies.dmx || 0); S.log.unshift({ t: S.now, p: d.p, c: o.c, ds: o.ds, res: 'repasse', why: 'repasse permitido (dado aberto)' }); },
+    d: `A política de “${d.t}” não proíbe repasse: é dado aberto, com atribuição. ${c.s} pode enviar à DataMax, e o recibo de uso registra o repasse. Soberania não é fechar tudo: é o dono escolher.`,
+    fl: [F(o.c, 'dmx', 'data', 'repasse com atribuição', null), F(o.c, 'aud', 'aud', 'recibo de repasse', null)] };
+}
+
+/* ---------- tempo, revogação, adesão ---------- */
+function tick(days, filt) {
+  S.now += days * DAY;
+  const exp = [], del = [];
+  for (const a of S.agr) if (a.st === 'ativo' && a.until <= S.now && (!filt || filt(a))) { a.st = 'expirado'; exp.push(a); }
+  S.hold = S.hold.filter(h => { if (h.del <= S.now && (!filt || filt(h))) { del.push(h); return false; } return true; });
+  for (const a of S.agr) a.used = 0;
+  return { exp, del };
+}
+function timeSteps(days) {
+  return () => {
+    const before = S.now;
+    const pv = { exp: S.agr.filter(a => a.st === 'ativo' && a.until <= before + days * DAY), del: S.hold.filter(h => h.del <= before + days * DAY) };
+    const fl = pv.del.slice(0, 5).map((h, i) => F(h.c, 'aud', 'aud', 'cópia apagada', M('Dever cumprido · ' + P[h.c].s, { type: 'DutyFulfilled', action: 'delete', agreement: h.ag, dataset: `urn:ngsi-ld:Dataset:${h.ds}`, consumer: P[h.c].did, at: iso(before + days * DAY) }), { p: i > 0 }));
+    return [{ t: `Passaram ${days} dias`, a0: () => { S.gates = {}; S.why = null; }, a: () => { const r = tick(days); S.why = { bad: 0, t: `${r.exp.length} contrato(s) expiraram e ${r.del.length} cópia(s) foram apagadas pelos conectores dos consumidores.` }; },
+      d: `${pv.exp.length} contrato(s) vencem e ${pv.del.length} cópia(s) chegam ao prazo do dever “apagar”: os <b>conectores dos consumidores apagam sozinhos</b> e avisam a auditoria. As cotas diárias zeram. Ninguém precisou lembrar ninguém.`, fl }];
+  };
+}
+function revokeSteps(id) {
+  const a = S.agr.find(x => x.id === id), pid = DS[a.ds].p;
+  return [{ t: 'Revogação do contrato', a0: () => { S.gates = {}; S.why = null; S.pair = { c: a.c, p: pid }; }, c: ['pc', 'pl'],
+    a: () => { a.st = 'revogado'; S.deny[a.ds + '|' + a.c] = 1; S.why = { bad: 0, t: `${P[pid].s} revogou ${a.id}. Novos pedidos de ${P[a.c].s} a este conjunto serão recusados.` }; },
+    d: `${P[pid].s} decide que ${P[a.c].s} não usa mais “${DS[a.ds].t}”. O conector encerra o acordo <code>${a.id}</code>, avisa o consumidor pelo Dataspace Protocol e passa a recusar novas negociações dele para este conjunto. <b>Soberania</b>: o dono não pede licença a ninguém para retirar o que concedeu.`,
+    fl: [F(pid, a.c, 'ctl', 'revogação', M('DSP · ContractNegotiationTerminationMessage', { '@context': DSP, '@type': 'ContractNegotiationTerminationMessage', code: 'agreement.revoked', agreement: a.id, reason: ['acesso revogado pelo provedor'] })), F(pid, 'aud', 'aud', 'revogação (hash)', null, { p: 1 })] }];
+}
+function join(id) {
+  S.member[id] = 1;
+  S.wallet[id] = [{ ty: 'gx', iss: 'gx', st: 'ok' }, ...(P[id].join || []).map(r => ({ ty: r, iss: 'tri', st: 'ok' }))];
+  S.pos[id] = { x: P[id].xin, y: P[id].yin };
+}
+function leave(id) { S.member[id] = 0; S.wallet[id] = []; delete S.pos[id]; }
+function moveNode(id, to) {
+  const from = { ...pos(id) };
+  return new Promise(res => {
+    const dur = 1100 / speed(); let t0 = null;
+    const fr = ts => { if (t0 === null) t0 = ts; const k = Math.min(1, (ts - t0) / dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      S.pos[id] = { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e }; renderNodes(); if (k < 1) requestAnimationFrame(fr); else res(); };
+    requestAnimationFrame(fr);
+  });
+}
+const copy = id => { S.copies[id] = (S.copies[id] || 0) + 1; S.kpi.copias++; };
+
+/* ---------- missões ---------- */
+const MIS = [
+  { id: 0, t: 'Antes do data space', s: 'Planilha por e-mail, cópias sem controle e revogação impossível', tg: ['o problema'], items: () => [
+    I('O jeito antigo: cada troca é um improviso', 'Antes do data space, as cidades e as empresas da região trocam dados como quase todo mundo: <b>planilha por e-mail</b>, pendrive, API com senha compartilhada. Vamos acompanhar quatro trocas comuns e, no fim, contar o que cada dono ainda controla.', { a0: () => { S.copies = {}; S.kpi.copias = 0; S.gates = {}; S.why = null; S.pair = null; } }),
+    I('Tráfego por e-mail', 'A Prefeitura de Porto Aurora manda o CSV de tráfego para a RotaLimpa. A partir daqui existe uma <b>cópia fora da prefeitura</b>, e nenhuma regra viaja junto: nem finalidade, nem prazo, nem proibição de repasse.',
+      { fl: [F('pa', 'rota', 'leg', 'CSV por e-mail', M('E-mail · trafego_dez.csv', 'De: mobilidade@portoaurora.gov.example\nPara: contato@rotalimpa.example\nAssunto: dados de tráfego (como combinado)\nAnexo: trafego_dez.csv (38 MB)\n\nSegue a base completa, todas as faixas, de 5 em 5 minutos, com as placas dos pesados.\nQualquer coisa é só falar.\n\n(sem contrato, sem finalidade, sem prazo, sem registro de uso)')) ], a: () => copy('rota') }),
+    I('Expedição da fábrica, inteira', 'Para ajudar no trânsito, a Metalúrgica Forja manda a planilha de expedição para a prefeitura, <b>com clientes e toneladas</b>. A prefeitura só precisava saber quantos caminhões saem e quando; o segredo comercial foi junto porque não havia como mandar só o necessário.',
+      { fl: [F('forja', 'pa', 'leg', 'expedicao.xlsx', M('E-mail · expedicao_semana50.xlsx', 'janela;caminhoes;cliente;carga_t;destino\n07:00-08:00;9;Construtora Litoral S.A.;212;Porto T2\n08:00-09:00;7;Estaleiro Atlântico;168;Porto T2\n...\n\n(clientes e volumes: segredo comercial que a prefeitura não precisava receber)'))], a: () => copy('pa') }),
+    I('Internações para uma pesquisa', 'A Secretaria de Saúde atende a um pedido da UFVale e envia a planilha de internações respiratórias. Ela tem <b>nome, CPF e endereço</b>: dado pessoal sensível (LGPD, art. 11) fora do controle de quem responde por ele.',
+      { fl: [F('pa', 'uf', 'leg', 'internacoes.xlsx', M('E-mail · internacoes_2026.xlsx', 'nome;cpf;endereco;idade;cid10;internacao\nM. S. O.;***.482.***-07;R. das Caldeiras, 120;67;J44.1;2026-12-08\nA. L. P.;***.119.***-55;Av. Bela Vista, 88;7;J45.9;2026-12-09\n...\n\n(dado de saúde identificável; a pesquisa só precisava de contagens por bairro)'))], a: () => copy('uf') }),
+    I('Revenda silenciosa', 'A RotaLimpa revende o CSV de tráfego para a DataMax Brokers. A prefeitura <b>não fica sabendo</b>: não há registro de uso, não há contrato que uma máquina entenda, não há como provar quem repassou.',
+      { fl: [F('rota', 'dmx', 'leg', 'CSV revendido', M('Transferência · trafego_dez.csv', 'RotaLimpa → DataMax Brokers\nvalor: R$ 4.000\n\n(a Prefeitura de Porto Aurora não participa nem fica sabendo)'))], a: () => copy('dmx') }),
+    I('“Por favor, apaguem”', 'A prefeitura pede à RotaLimpa que apague o arquivo. A resposta é um “ok”, sem prova nenhuma. E a cópia da DataMax continua circulando: <b>revogar é impossível</b> quando o dado já foi copiado sem regras.',
+      { fl: [F('pa', 'rota', 'leg', 'apaguem, por favor', M('E-mail · pedido de exclusão', 'Prezados, solicitamos a exclusão do arquivo trafego_dez.csv.\n\n— Resposta: "Ok, apagado!"\n\n(nenhuma prova; nenhuma notícia da cópia que está com a DataMax)')), F('rota', 'pa', 'leg', '“ok, apagado”', null)] }),
+    I('Balanço do jeito antigo', '<b>Quatro cópias fora de controle</b>, nenhum registro de quem usou o quê, um segredo comercial e um dado de saúde expostos. E cada parceria nova pede uma integração própria: com 9 organizações, são até <b>36 integrações bilaterais</b> (n·(n−1)/2). Num data space, cada organização integra <b>uma vez</b> (o conector) e as regras viajam com a oferta. As próximas missões mostram como.')
+  ] },
+  { id: 1, t: 'Entrar no data space', s: 'Onboarding da RotaLimpa: DID, Gaia-X e credencial do consórcio', tg: ['confiança', 'Gaia-X'], items: () => [
+    I('A RotaLimpa quer entrar', 'A RotaLimpa, startup de entregas urbanas, quer usar dados de tráfego e de lotes agrícolas. Ela está <b>fora da fronteira</b> do data space: sem credencial verificável, nenhum conector aceita conversa. Entrar não depende de convencer cada participante, e sim de cumprir <b>uma vez</b> as regras comuns.', { a0: () => { if (S.member.rota) { leave('rota'); S.agr.forEach(a => { if (a.c === 'rota' && a.st === 'ativo') a.st = 'encerrado'; }); } S.flag.rota = 0; S.gates = {}; S.why = null; S.pair = null; } }),
+    I('Identidade própria: DID', 'A RotaLimpa cria um <b>DID</b> (identificador descentralizado) do tipo did:web: publica num endereço dela o documento com a chave pública do seu conector. Ninguém “concede” esse identificador; ela o controla.',
+      { m: M('DID document · did:web:rota.triade.example', { '@context': ['https://www.w3.org/ns/did/v1'], id: 'did:web:rota.triade.example', verificationMethod: [{ id: 'did:web:rota.triade.example#key-1', type: 'JsonWebKey2020', controller: 'did:web:rota.triade.example', publicKeyJwk: { kty: 'EC', crv: 'P-256', x: hash('rx', 43), y: hash('ry', 43) } }], service: [{ id: '#dsc', type: 'DataSpaceConnector', serviceEndpoint: ep('rota') }] }) }),
+    I('Notário Gaia-X: a empresa existe?', 'O serviço de <b>notário</b> do Gaia-X Digital Clearing House (GXDCH) confere o CNPJ numa fonte oficial e emite uma credencial de número de registro. Agora há prova verificável de que a RotaLimpa é uma pessoa jurídica real.',
+      { fl: [F('rota', 'gx', 'ctl', 'CNPJ', null), F('gx', 'rota', 'vc', 'VC: registro', M('Gaia-X · credencial de número de registro', { type: ['VerifiableCredential', 'gx:LegalRegistrationNumber'], issuer: 'did:web:notary.gxdch.example', credentialSubject: { id: 'did:web:rota.triade.example#cnpj', 'gx:taxID': '17.345.678/0001-27', 'gx:evidence': { 'gx:evidenceOf': 'Receita Federal (consulta CNPJ)' } } }))] }),
+    I('Conformidade Gaia-X', 'A RotaLimpa assina a autodescrição (<b>LegalParticipant</b>) e os termos e condições do Gaia-X. O serviço de <b>compliance</b> confere tudo e emite a credencial de conformidade: é a primeira coisa que qualquer conector verifica.',
+      { fl: [F('rota', 'gx', 'ctl', 'LegalParticipant + termos', M('Gaia-X · autodescrição enviada', { type: ['VerifiablePresentation'], verifiableCredential: [{ type: 'gx:LegalParticipant', credentialSubject: { 'gx:legalName': 'RotaLimpa Logística Ltda.', 'gx:headquarterAddress': { 'gx:countrySubdivisionCode': 'BR-SP' }, 'gx:legalRegistrationNumber': { id: 'did:web:rota.triade.example#cnpj' } } }, { type: 'gx:GaiaXTermsAndConditions', credentialSubject: { 'gx:termsAndConditions': 'sha256:' + hash('tc') } }] })), F('gx', 'rota', 'vc', 'VC: compliance', M('Gaia-X · credencial de conformidade', vc('rota', 'gx', 'ok', 'ok')))] }),
+    I('Perfil no consórcio (OID4VCI)', 'As regras do data space Tríade são do consórcio das três cidades. Ele confere a conformidade Gaia-X e emite, pelo protocolo <b>OID4VCI</b>, a credencial de perfil <b>Operador logístico</b>. O consórcio está na lista de emissores confiáveis: qualquer conector aceita o que ele assina.',
+      { fl: [F('rota', 'tri', 'ctl', 'pedido de credencial', null), F('tri', 'rota', 'vc', 'VC: Operador logístico', M('OID4VCI · credencial emitida', vc('rota', 'operador-logistico', 'ok', 'ok')))], a: async () => { join('rota'); const to = { ...S.pos.rota }; S.pos.rota = { x: P.rota.x, y: P.rota.y }; await moveNode('rota', to); } }),
+    I('Conector no ar', 'A RotaLimpa instala o <b>FIWARE Data Space Connector</b> (um chart Helm) e registra o endpoint no catálogo federado. Com essa integração única ela pode negociar com qualquer participante, sem um projeto de TI bilateral com cada um.',
+      { fl: [F('rota', 'cat', 'ctl', 'registro do conector', M('Catálogo federado · registro', { '@type': 'dcat:DataService', 'dct:publisher': 'did:web:rota.triade.example', 'dcat:endpointURL': ep('rota') + '/dsp', 'dct:conformsTo': DSP }))] }),
+    I('O que mudou', 'Ninguém deu à RotaLimpa acesso a dado nenhum ainda. Ela ganhou <b>identidade verificável</b> e <b>reputação portátil</b>: cada provedor decide sozinho, oferta por oferta, se aceita o perfil “Operador logístico”. A confiança é conferida por criptografia, não por cadastro e senha em cada sistema. Teste no laboratório: RotaLimpa → janelas do porto.')
+  ] },
+  { id: 2, t: 'Corredor logístico verde', s: 'Indústria, porto e prefeitura cooperam sem entregar segredos', tg: ['smart industry', 'mobilidade'], items: () => [
+    I('O problema do corredor portuário', 'Os caminhões da Metalúrgica Forja (Nova Forja) chegam ao Porto de Aurora no horário de pico e travam a Av. Portuária. Cada um tem um pedaço da solução: a <b>prefeitura</b> tem o fluxo de tráfego, o <b>porto</b> tem as janelas livres, a <b>fábrica</b> tem a expedição. Ninguém quer entregar tudo: a fábrica teme expor clientes e volumes; a prefeitura não libera dado bruto de câmera.', { a0: () => { S.gates = {}; S.why = null; } }),
+    access({ c: 'forja', ds: 'pa-trafego', purpose: 'logistica', gran: 'agregado', cred: 'ok' }),
+    I('Agora no sentido contrário', 'A prefeitura também precisa da fábrica: quantos caminhões saem e quando. A política da Metalúrgica só aceita órgão público, finalidade de mobilidade ou logística, dado agregado por hora e <b>esconde clientes e toneladas</b>. Repare nos campos que não chegam.'),
+    access({ c: 'pa', ds: 'forja-expedicao', purpose: 'mobilidade', gran: 'agregado', cred: 'ok', compact: 1 }),
+    access({ c: 'forja', ds: 'porto-janelas', purpose: 'logistica', gran: 'bruto', cred: 'ok', compact: 1 }),
+    I('Resultado: o corredor verde', 'Com o tráfego agregado e as janelas do porto, o planejador da Metalúrgica tira <b>31% das saídas</b> do horário de pico; a prefeitura ajusta os semáforos com a previsão de caminhões. <b>Três organizações, duas cidades, nenhum dado centralizado</b>, e cada uma pode revogar o que concedeu.', { a: () => { S.kpi.pico = '69%'; S.kpi.co2 = '9 t'; } })
+  ] },
+  { id: 3, t: 'Crise hídrica no Rio Confluência', s: 'Acesso de emergência que expira sozinho', tg: ['agro', 'água', 'indústria'], items: () => [
+    I('Seca no Rio Confluência', 'O nível na Ponte Velha está abaixo da cota mínima. A montante, Vale Verde irriga; no meio, a Metalúrgica capta água; a jusante, Porto Aurora abastece 900 mil pessoas e já prevê rodízio. A prefeitura de Porto Aurora coordena o comitê de crise.', { a0: () => { S.pol['agro-irrigacao'] = clone(POL0['agro-irrigacao']); S.gates = {}; S.why = null; } }),
+    access({ c: 'pa', ds: 'vv-rio', purpose: 'crise-hidrica', gran: 'bruto', cred: 'ok' }),
+    I('AgroVale abre uma exceção com prazo', 'A irrigação por parcela é dado sensível da cooperativa: a política normal só atende pesquisa. Para a crise, a AgroVale <b>edita a própria política</b>: aceita órgão público com finalidade “crise hídrica”, só agregado por microbacia, contrato de <b>7 dias</b> e cópia apagada em 7 dias. Quem mudou a regra foi o dono.',
+      { a0: () => { const q = S.pol['agro-irrigacao']; q.roles = ['pesquisa', 'orgao-publico']; q.purposes = ['pesquisa', 'crise-hidrica']; q.validity = 7; q.retention = 7; S.polSel = 'agro-irrigacao'; S.polDirty = 1; }, m: null, mf: () => M('ODRL-PAP · AgroVale atualiza a oferta', odrl('agro-irrigacao')) }),
+    access({ c: 'pa', ds: 'agro-irrigacao', purpose: 'crise-hidrica', gran: 'agregado', cred: 'ok', compact: 1 }),
+    access({ c: 'pa', ds: 'forja-agua', purpose: 'crise-hidrica', gran: 'agregado', cred: 'ok', compact: 1 }),
+    I('Plano coordenado', 'Com os três dados lado a lado, o comitê combina: a AgroVale irriga à noite e escalona as microbacias, a Metalúrgica sobe o reúso de 22% para 35%, Porto Aurora reduz a pressão da rede de madrugada. O rio volta acima da cota e o <b>rodízio é evitado</b>.', { a: () => { S.kpi.rodizio = 'evitado'; } }),
+    I('Sete dias depois', 'A crise passou e os contratos de emergência <b>expiram sozinhos</b>: o conector da prefeitura apaga as cópias (dever do contrato) e a AgroVale volta a política ao normal. Acesso de exceção não vira acesso permanente: isso é soberania.',
+      { fl: [F('pa', 'aud', 'aud', 'cópias apagadas', M('Dever cumprido · Prefeitura de Porto Aurora', { type: 'DutyFulfilled', action: 'delete', datasets: ['urn:ngsi-ld:Dataset:agro-irrigacao'], reason: 'elapsedTime P7D' }))],
+        a: () => { tick(7, x => x.ds === 'agro-irrigacao'); S.pol['agro-irrigacao'] = clone(POL0['agro-irrigacao']); S.polDirty = 1; S.why = { bad: 0, t: 'Contrato de emergência expirado e cópia apagada.' }; } })
+  ] },
+  { id: 4, t: 'Do campo à merenda', s: 'Rastreabilidade, cadeia fria e selo verificável', tg: ['agri-food', 'escolas'], items: () => [
+    I('Merenda de 120 escolas', 'Porto Aurora compra hortaliças da AgroVale para a merenda. Quer saber a origem de cada lote, se a cadeia fria foi respeitada e se o selo orgânico é verdadeiro. A AgroVale topa, mas <b>não expõe o preço por quilo</b>, que negocia com vários compradores.', { a0: () => { S.gates = {}; S.why = null; } }),
+    access({ c: 'pa', ds: 'agro-lotes', purpose: 'seguranca-alimentar', gran: 'bruto', cred: 'ok' }),
+    I('O selo orgânico é verdadeiro?', 'Cada lote traz uma <b>credencial verificável</b> de certificação emitida pela Certificadora Biovale. A prefeitura confere a assinatura e pergunta à lista de emissores confiáveis se a Biovale pode emitir esse tipo de credencial. Selo em PDF se falsifica; credencial assinada, não.',
+      { a0: () => { S.pair = { c: 'pa', p: 'agro' }; }, c: ['pt'], fl: [F('pa', 'tri', 'ctl', 'Biovale é confiável?', null), F('tri', 'pa', 'ctl', 'sim: CertificacaoOrganica', M('Trusted Issuers Registry · consulta', { did: ISS.bio.did, attributes: [{ credentialsType: 'CertificacaoOrganicaCredential', validFrom: '2025-01-01', claims: [{ name: 'produto', allowedValues: ['hortaliças', 'frutas', 'grãos'] }] }], _resultado: 'assinatura do lote L-0451 confere; emissor autorizado para este tipo' }))] }),
+    I('Lote L-0457 barrado', 'O lote de tomates L-0457 registrou <b>11,2 °C</b> no transporte (limite: 8 °C). A prefeitura recusa o lote antes de chegar às escolas e avisa a AgroVale pelo mesmo canal. Rastreabilidade sai do papel: <b>100% dos lotes</b> com origem e temperatura verificáveis.',
+      { mf: () => M('Alerta · cadeia fria', { lote: 'L-0457', produto: 'tomate italiano', temp_max_C: 11.2, limite_C: 8, decisao: 'recusado no recebimento', escolas_afetadas: 0, aviso: 'enviado à AgroVale pelo conector' }), a: () => { S.kpi.rastreio = '100%'; } })
+  ] },
+  { id: 5, t: 'Saúde e qualidade do ar', s: 'Pesquisa com dado sensível: ética, anonimização e LGPD', tg: ['privacidade', 'LGPD'], items: () => [
+    I('Ar industrial e internações', 'A UFVale quer estudar se as emissões do distrito industrial de Nova Forja aumentam as internações respiratórias em Porto Aurora. É dado de saúde: a política da prefeitura exige perfil de pesquisa, <b>aprovação ética</b> e só entrega dado <b>anonimizado</b> (células com menos de 10 casos suprimidas).',
+      { a0: () => { S.wallet.uf = S.wallet.uf.filter(v => v.ty !== 'etica'); S.agr = S.agr.filter(a => !(a.c === 'uf' && (a.ds === 'pa-saude' || a.ds === 'nf-ar'))); S.gates = {}; S.why = null; } }),
+    access({ c: 'uf', ds: 'pa-saude', purpose: 'pesquisa', gran: 'bruto', cred: 'ok' }),
+    I('Aprovação do Comitê de Ética', 'O CEP da UFVale aprova o projeto e emite para a universidade uma credencial <b>AprovacaoEticaCredential</b>. O CEP está na lista de emissores confiáveis do consórcio <b>só para esse tipo</b> de credencial.',
+      { mf: () => M('VC · aprovação ética', vc('uf', 'etica', 'ok', 'ok')), a: () => { S.wallet.uf.push({ ty: 'etica', iss: 'cep', st: 'ok' }); } }),
+    access({ c: 'uf', ds: 'pa-saude', purpose: 'pesquisa', gran: 'bruto', cred: 'ok' }),
+    I('Pedindo do jeito certo', 'O contrato saiu, mas o PDP barrou o pedido de dado bruto. A UFVale refaz o pedido como <b>anonimizado</b>: contagens por bairro e semana, com supressão de células pequenas.'),
+    access({ c: 'uf', ds: 'pa-saude', purpose: 'pesquisa', gran: 'anonimizado', cred: 'ok', compact: 1 }),
+    access({ c: 'uf', ds: 'nf-ar', purpose: 'pesquisa', gran: 'bruto', cred: 'ok', compact: 1 }),
+    I('Pesquisa com dever de apagar', 'A universidade tem o que precisa, e nada além: nenhum identificador de paciente saiu da prefeitura. O contrato obriga a apagar a cópia em 90 dias, e cada consulta ficou na auditoria. É o princípio da <b>necessidade</b> da LGPD (art. 6º, III) aplicado por máquina.', { a: () => { S.kpi.estudos = 1; } })
+  ] },
+  { id: 6, t: 'Ataques e soberania', s: 'Sem credencial, credencial falsa, repasse, revogação e replay', tg: ['segurança'], items: () => [
+    I('A DataMax quer os dados de tráfego', 'A DataMax Brokers vende perfis de deslocamento para anunciantes. Ela <b>não é participante</b>, mas o catálogo é público: ela sabe que o dado existe. Vamos ver três tentativas de entrar pela porta.',
+      { a0: () => { if (!S.member.rota) join('rota'); S.wallet.rota.forEach(v => v.st = 'ok'); delete S.deny['pa-trafego|rota']; S.flag.rota = 0; S.gates = {}; S.why = null; } }),
+    access({ c: 'dmx', ds: 'pa-trafego', purpose: 'comercial', gran: 'bruto', cred: 'none' }),
+    access({ c: 'dmx', ds: 'pa-trafego', purpose: 'comercial', gran: 'bruto', cred: 'untrusted', skipCat: 1 }),
+    access({ c: 'dmx', ds: 'pa-trafego', purpose: 'comercial', gran: 'bruto', cred: 'forged', skipCat: 1 }),
+    I('Um participante legítimo… até certo ponto', 'A RotaLimpa tem credencial válida e consegue um contrato de tráfego para logística. Ela recebe os dados e, em seguida, tenta <b>repassá-los à DataMax</b>, coisa que a política proíbe.'),
+    access({ c: 'rota', ds: 'pa-trafego', purpose: 'logistica', gran: 'agregado', cred: 'ok', compact: 1, redist: 1 }),
+    I('O consórcio e a prefeitura agem', 'O alerta chega à auditoria. O consórcio confirma a violação e <b>revoga a credencial</b> de perfil da RotaLimpa: basta virar um bit na status list. A prefeitura, por sua vez, revoga o contrato. Nenhum sistema de outro participante precisa mudar.',
+      { a0: () => { S.pair = { c: 'rota', p: 'pa' }; }, c: ['pc'],
+        fl: [F('aud', 'tri', 'aud', 'alerta de repasse', null), F('tri', 'tri', 'ctl', '', M('Status list · Consórcio Tríade', { type: 'BitstringStatusListCredential', issuer: ISS.tri.did, credentialSubject: { statusPurpose: 'revocation', change: { statusListIndex: String(4100 + PART.indexOf('rota') * 7 + 1), de: 0, para: 1 }, encodedList: 'H4sIAAAAAAAAA-3BMQ…' }, _efeito: 'a credencial OperadorLogistico da RotaLimpa passa a falhar em qualquer verificador' }), { self: 1 }), F('pa', 'rota', 'ctl', 'revogação do acordo', M('DSP · ContractNegotiationTerminationMessage', { '@context': DSP, '@type': 'ContractNegotiationTerminationMessage', code: 'agreement.revoked', reason: ['violação da proibição distribute'] }), { p: 1 })],
+        a: () => { S.wallet.rota.forEach(v => { if (ROLE[v.ty]) v.st = 'revogada'; }); S.agr.forEach(a => { if (a.c === 'rota' && a.ds === 'pa-trafego' && a.st === 'ativo') a.st = 'revogado'; }); S.deny['pa-trafego|rota'] = 1; } }),
+    access({ c: 'rota', ds: 'pa-trafego', purpose: 'logistica', gran: 'agregado', cred: 'ok', skipCat: 1 }),
+    I('Último truque: token capturado', 'A DataMax conseguiu um token de acesso antigo da RotaLimpa, esquecido num log de depuração. Ela tenta usá-lo direto no PEP da prefeitura.'),
+    access({ c: 'dmx', ds: 'pa-trafego', purpose: 'comercial', gran: 'bruto', cred: 'ok', replay: 1 }),
+    I('Balanço da segurança', 'Cinco tentativas barradas, cada uma numa porta diferente: <b>sem credencial</b> (PEP), <b>emissor não confiável</b>, <b>assinatura adulterada</b>, <b>credencial revogada</b> e <b>token reaproveitado</b>. O repasse foi barrado pelo próprio conector da RotaLimpa e virou alerta. Honestidade técnica: quem copia o dado por fora do conector fica sujeito ao contrato, à auditoria e à revogação; o data space torna a violação <b>detectável e cara</b>, não impossível.')
+  ] }
+];
+
+/* ---------- motor de passos ---------- */
+let Q = [], RUN = null, gen = 0, auto = false, autoPref = false, waiting = false, stepN = 0, timer = null;
+const speed = () => +$('#speed').value;
+function runSeq(title, items, kind, mis) {
+  gen++; clearTimeout(timer);
+  Q = items.slice(); RUN = { title, kind, mis }; stepN = 0;
+  auto = kind === 'mis' ? autoPref : true;
+  $('#narr').hidden = false; syncAuto(); syncButtons();
+  next();
+}
+async function next() {
+  if (!RUN) return;
+  clearTimeout(timer);
+  let it = Q.shift();
+  while (typeof it === 'function') { Q.unshift(...it()); it = Q.shift(); }
+  if (!it) return finish();
+  const g = gen; stepN++; waiting = false; syncButtons();
+  $('#nN').textContent = `${RUN.title} · passo ${stepN}`;
+  $('#nH').textContent = it.t; $('#nP').innerHTML = it.d || '';
+  if (it.a0) it.a0();
+  if (it.m) pushMsg({ f: null, to: null, k: 'ctl', m: it.m });
+  if (it.mf) pushMsg({ f: null, to: null, k: 'ctl', m: it.mf() });
+  S.comp = it.c || [];
+  for (const k in (it.g || {})) if (it.g[k] !== 'skip' && (!S.gates[k] || S.gates[k] === 'idle')) S.gates[k] = 'run';
+  renderAll();
+  await runFlows(it.fl || [], g);
+  if (g !== gen) return;
+  Object.assign(S.gates, it.g || {});
+  if (it.a) await it.a();
+  if (g !== gen) return;
+  renderAll();
+  if (!Q.length) { waiting = true; syncButtons(); return; }
+  waiting = true; syncButtons();
+  if (auto) timer = setTimeout(() => { if (g === gen) next(); }, Math.min(7000, 1500 + (it.d || '').length * 14) / speed());
+}
+function finish() {
+  if (RUN && RUN.kind === 'mis') { S.done[RUN.mis] = 1; }
+  if (RUN && RUN.kind === 'lab') { /* mantém a narração do último passo */ }
+  RUN = null; gen++; clearTimeout(timer); waiting = false;
+  $('#narr').hidden = true; S.comp = []; renderAll(); syncButtons();
+}
+function syncButtons() {
+  const busy = !!RUN;
+  const last = busy && waiting && !Q.length;
+  $('#nNext').disabled = !waiting;
+  $('#nNext').textContent = last ? 'Concluir ✓' : 'Próximo ▸';
+  $('#lSend').disabled = busy && !last; $('#bDays').disabled = busy;
+  $$('.mi').forEach(b => { b.disabled = busy; b.setAttribute('aria-current', RUN && RUN.mis === +b.dataset.m ? 'true' : 'false'); });
+  $$('[data-rev]').forEach(b => b.disabled = busy);
+}
+function syncAuto() { $('#nAuto').setAttribute('aria-pressed', auto); $('#nAuto').classList.toggle('on', auto); }
+async function runFlows(fl, g) {
+  let group = [];
+  for (const f of fl) {
+    if (g !== gen) return;
+    if (f.p && group.length) group.push(fly(f));
+    else { if (group.length) await Promise.all(group); if (g !== gen) return; group = [fly(f)]; }
+  }
+  await Promise.all(group);
+}
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function exitT(id, ux, uy) { const n = P[id]; const w = n.w / 2 + 3, h = n.h / 2 + 3; return Math.min(Math.abs(ux) > 1e-6 ? w / Math.abs(ux) : 1e9, Math.abs(uy) > 1e-6 ? h / Math.abs(uy) : 1e9); }
+function fly(f) {
+  return new Promise(res => {
+    const fx = $('#fx');
+    const arrive = () => { if (f.m) pushMsg(f); hitNode(f.to); res(); };
+    if (f.self || f.f === f.to) {
+      const A = pos(f.f), ring = el('circle', { cx: A.x, cy: A.y, r: 34, fill: 'none', class: 'trail k-' + f.k, 'stroke-dasharray': '4 4' }, fx);
+      setTimeout(() => { ring.remove(); arrive(); }, 700 / speed());
+      return;
+    }
+    const A = pos(f.f), B = pos(f.to), dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+    const off = (f.f < f.to ? 1 : -1) * 6, ox = -uy * off, oy = ux * off;
+    const ta = exitT(f.f, ux, uy), tb = exitT(f.to, ux, uy);
+    const x0 = A.x + ux * ta + ox, y0 = A.y + uy * ta + oy, x1 = B.x - ux * tb + ox, y1 = B.y - uy * tb + oy;
+    const tr = el('line', { x1: x0, y1: y0, x2: x0, y2: y0, class: 'trail k-' + f.k }, fx);
+    const pk = el('g', { class: 'pkt k-' + f.k }, fx);
+    el('circle', { r: 7 }, pk);
+    const tx = el('text', { x: 11, y: -9 }, pk); tx.textContent = f.l || '';
+    const dur = Math.max(500, Math.min(1500, 600 + Math.hypot(x1 - x0, y1 - y0) * 1.1)) / speed();
+    let t0 = null;
+    const fr = ts => {
+      if (t0 === null) t0 = ts;
+      const k = Math.min(1, (ts - t0) / dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      const x = x0 + (x1 - x0) * e, y = y0 + (y1 - y0) * e;
+      pk.setAttribute('transform', `translate(${x},${y})`); tr.setAttribute('x2', x); tr.setAttribute('y2', y);
+      if (k < 1) return requestAnimationFrame(fr);
+      setTimeout(() => pk.remove(), 120);
+      tr.classList.add('fade'); setTimeout(() => tr.remove(), 1300);
+      if (f.stop) {
+        const xm = el('g', { class: 'xm', transform: `translate(${x1},${y1})` }, fx);
+        el('path', { d: 'M-9 -9 L9 9 M9 -9 L-9 9' }, xm);
+        const t = el('text', { x: 13, y: 22 }, xm); t.textContent = 'bloqueado';
+        setTimeout(() => xm.remove(), 2600 / speed());
+        if (f.m) pushMsg(f);
+        res();
+      } else arrive();
+    };
+    requestAnimationFrame(fr);
+  });
+}
+function hitNode(id) { const n = document.getElementById('n-' + id); if (!n) return; n.classList.remove('hit'); void n.getBBox(); n.classList.add('hit'); setTimeout(() => n.classList.remove('hit'), 700); }
+function pushMsg(f) {
+  S.now += 1000 + Math.floor(Math.random() * 1500);
+  S.msgs.unshift({ t: S.now, k: f.k, f: f.f, to: f.to, title: f.m.t, body: f.m.b });
+  if (S.msgs.length > 120) S.msgs.pop();
+  S.msel = 0; renderMsgs(); renderClock();
+}
+
+/* ---------- renderização ---------- */
+function renderNodes() {
+  const g = $('#nodes'); let h = '';
+  for (const id in P) {
+    const n = P[id], p = pos(id), x = p.x - n.w / 2, y = p.y - n.h / 2;
+    const nm = !n.gov && !S.member[id];
+    const badges = [];
+    if (S.copies[id]) badges.push(`${S.copies[id]} cópia${S.copies[id] > 1 ? 's' : ''} sem controle`);
+    if (S.wallet[id] && S.wallet[id].some(v => v.st === 'revogada')) badges.push('credencial revogada');
+    if (S.flag[id]) badges.push('alerta: repasse');
+    if (nm && id === 'rota') badges.push('fora do data space');
+    h += `<g class="node${nm ? ' nm' : ''}${S.sel === id ? ' sel' : ''}" id="n-${id}" data-id="${id}" transform="translate(${x},${y})" tabindex="${n.gov ? -1 : 0}" role="button" aria-label="${esc(n.n)}">
+      <rect class="box" width="${n.w}" height="${n.h}" rx="9"/><rect class="stripe ${n.z}" x="0" y="8" width="4" height="${n.h - 16}" rx="2"/>
+      <text class="bt" x="13" y="${n.gov ? 22 : 23}">${esc(n.s)}</text><text class="bs" x="13" y="${n.gov ? 39 : 41}">${esc(n.r)}</text>
+      ${n.gov ? '' : `<path class="shield${S.member[id] ? ' mem' : ''}" transform="translate(${n.w - 22},7)" d="M7 0 L14 3 V8 C14 13 11 15.5 7 17 C3 15.5 0 13 0 8 V3 Z"><title>conector ${S.member[id] ? '(membro)' : '(sem credencial)'}</title></path>`}
+      ${badges.map((b, i) => `<text class="nb" x="${n.w / 2}" y="${n.h + 14 + i * 13}" text-anchor="middle">${esc(b)}</text>`).join('')}
+    </g>`;
+  }
+  g.innerHTML = h;
+}
+function renderGates() {
+  $('#gates').innerHTML = GATES.map(([k, n, s], i) => `<li class="${S.gates[k] || 'idle'}"><span class="gi">${S.gates[k] === 'ok' ? '✓' : S.gates[k] === 'bad' ? '✕' : i + 1}</span><b>${n}</b><small>${s}</small></li>`).join('');
+  const w = $('#gWhy');
+  w.className = 'gwhy' + (S.why ? (S.why.bad ? ' bad' : ' ok') : '');
+  w.textContent = S.why ? (S.why.bad ? '✕ ' : '✓ ') + S.why.t : '';
+  $('#gPair').textContent = S.pair ? `Pedido atual: ${P[S.pair.c].s} → ${P[S.pair.p].s}. A primeira porta que falha encerra a conversa.` : 'Cada pedido de dados passa por estas portas, nesta ordem. A primeira que falha encerra a conversa.';
+}
+function renderConn() {
+  $$('#conn .cp').forEach(g => g.classList.toggle('on', S.comp.includes(g.dataset.c)));
+  $('#cCT').textContent = S.pair ? 'Consumidor · ' + P[S.pair.c].s : 'Conector do consumidor';
+  $('#cPT').textContent = S.pair ? 'Provedor · ' + P[S.pair.p].s + ' (FIWARE DSC)' : 'Conector do provedor (FIWARE DSC)';
+}
+function renderKPI() {
+  const k = S.kpi, act = S.agr.filter(a => a.st === 'ativo').length;
+  const T = [
+    ['Cópias fora de controle', k.copias, k.copias ? 'bad' : '', 'jeito antigo (missão 0)'],
+    ['Contratos ativos', act, '', 'acordos DSP em vigor'],
+    ['Acessos autorizados', k.acessos, k.acessos ? 'good' : '', 'entregas conector a conector'],
+    ['Tentativas bloqueadas', k.bloqueios, k.bloqueios ? 'bad' : '', 'credencial, contrato ou PDP'],
+    ['Cópias controladas', S.hold.length, '', 'com dever de apagar'],
+    ['Caminhões no pico · Av. Portuária', k.pico || '100%', k.pico ? 'good' : '', k.pico ? '−31% (missão 2)' : 'base'],
+    ['CO₂ evitado por mês', k.co2 || '—', k.co2 ? 'good' : '', 'corredor verde'],
+    ['Rodízio de água em Porto Aurora', k.rodizio || 'previsto', k.rodizio ? 'good' : 'bad', k.rodizio ? 'missão 3' : '2 dias por semana'],
+    ['Lotes da merenda rastreáveis', k.rastreio || '41%', k.rastreio ? 'good' : '', k.rastreio ? '1 lote barrado (missão 4)' : 'base'],
+    ['Estudos com dado anonimizado', k.estudos, k.estudos ? 'good' : '', 'saúde × ar (missão 5)']
+  ];
+  $('#kpis').innerHTML = T.map(([a, b, c, d]) => `<div class="kpi ${c}"><small>${a}</small><b>${b}</b><em>${d}</em></div>`).join('');
+}
+function renderMis() {
+  $('#mis').innerHTML = MIS.map(m => `<button class="mi${S.done[m.id] ? ' done' : ''}" data-m="${m.id}"><span class="k">Missão ${m.id}</span><b>${m.t}</b><span>${m.s}</span><span class="tg">${m.tg.map(t => `<i>${t}</i>`).join('')}</span></button>`).join('');
+}
+function renderClock() { const d = new Date(S.now); $('#clock').textContent = d.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', weekday: 'short', day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }); }
+function hl(v) {
+  const s = typeof v === 'string' ? v : JSON.stringify(v, null, 2);
+  const e = esc(s);
+  if (typeof v === 'string') return e.replace(/(✕[^\n]*|REJEITADA|VENCIDA|REVOGADA|NÃO[^\n]*|401 Unauthorized|bloqueado)/g, '<span class="b">$1</span>');
+  return e.replace(/(&quot;(?:[^&]|&(?!quot;))*?&quot;)(\s*:)?|\b(-?\d+(?:\.\d+)?)\b|\b(true|false|null)\b/g, (m, str, col, num, lit) => str ? (col ? `<span class="k">${str}</span>${col}` : `<span class="s">${str}</span>`) : num ? `<span class="n">${num}</span>` : `<span class="n">${lit}</span>`);
+}
+function renderMsgs() {
+  const L = $('#mlist');
+  if (!S.msgs.length) { L.innerHTML = '<li class="empty">Nenhuma mensagem ainda. Comece por uma missão.</li>'; $('#mview').textContent = '—'; return; }
+  L.innerHTML = S.msgs.map((m, i) => `<li><button data-i="${i}" aria-current="${i === S.msel}"><i class="dot k-${m.k}"></i><time>${fmtT(m.t)}</time><span>${esc(m.title)}<span class="fr">${m.f ? esc(P[m.f].s) + ' → ' + esc(P[m.to].s) : 'evento local'}</span></span></button></li>`).join('');
+  const m = S.msgs[S.msel] || S.msgs[0];
+  $('#mview').innerHTML = hl(m.body);
+}
+
+/* laboratório */
+const lab = { c: 'forja', ds: 'pa-trafego', pu: 'logistica', gran: 'agregado' };
+function renderLab() {
+  $('#lC').innerHTML = PART.map(id => `<option value="${id}"${id === lab.c ? ' selected' : ''}>${esc(P[id].s)}${S.member[id] ? '' : ' (fora)'}</option>`).join('');
+  const dsl = Object.keys(DS).filter(k => DS[k].p !== lab.c);
+  if (!dsl.includes(lab.ds)) lab.ds = dsl[0];
+  $('#lD').innerHTML = dsl.map(k => `<option value="${k}"${k === lab.ds ? ' selected' : ''}>${esc(P[DS[k].p].s)} · ${esc(DS[k].t)}</option>`).join('');
+  $('#lP').innerHTML = Object.keys(PUR).map(k => `<option value="${k}"${k === lab.pu ? ' selected' : ''}>${PUR[k]}</option>`).join('');
+  $$('#lG button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === lab.gran));
+  const w = S.wallet[lab.c] || [];
+  $('#lHint').textContent = !w.length ? 'sem credenciais na carteira' : w.some(v => v.st === 'revogada') ? 'carteira com credencial revogada' : `perfil: ${list(rolesOf(lab.c).filter(r => !ROLE[r].req)) }`;
+}
+function labDefaults() {
+  const q = S.pol[lab.ds];
+  if (!q.purposes.includes(lab.pu)) lab.pu = q.purposes[0] || 'pesquisa';
+  lab.gran = q.gran;
+  $('#lCred').value = S.member[lab.c] ? 'ok' : 'none';
+  S.polSel = lab.ds;
+}
+/* política */
+function renderPol() {
+  const id = S.polSel || 'pa-trafego', q = S.pol[id], d = DS[id];
+  $('#polD').innerHTML = Object.keys(DS).map(k => `<option value="${k}"${k === id ? ' selected' : ''}>${esc(P[DS[k].p].s)} · ${esc(DS[k].t)}</option>`).join('');
+  $('#polOwner').innerHTML = `Dono: <b>${esc(P[d.p].n)}</b> · ${esc(d.m)} · sensibilidade ${d.sens}`;
+  const ck = (grp, val, on, lbl) => `<label class="chk"><input type="checkbox" data-pg="${grp}" value="${val}"${on ? ' checked' : ''}>${lbl}</label>`;
+  $('#polF').innerHTML = `
+    <h4>Quem pode (perfil comprovado)</h4><div class="cks">${ALLR.map(r => ck('roles', r, q.roles.includes(r), ROLE[r].n)).join('')}</div>
+    <div class="cks">${ck('req', 'etica', q.req.includes('etica'), 'exige também aprovação ética (CEP)')}</div>
+    <h4>Para quê (finalidades)</h4><div class="cks">${Object.keys(PUR).map(p => ck('purposes', p, q.purposes.includes(p), PUR[p])).join('')}</div>
+    <h4>Como (granularidade mínima)</h4><div class="seg" id="polG">${Object.keys(GR).map(g => `<button data-v="${g}" aria-pressed="${q.gran === g}">${g}</button>`).join('')}</div>
+    <div class="nums"><label class="f">Pedidos/dia<input type="number" min="1" max="9999" data-pn="quota" value="${q.quota}"></label><label class="f">Contrato (dias)<input type="number" min="1" max="3650" data-pn="validity" value="${q.validity}"></label><label class="f">Apagar em (dias)<input type="number" min="1" max="3650" data-pn="retention" value="${q.retention}"></label></div>
+    <h4>Proibições e minimização</h4><div class="cks">${ck('noDist', 1, q.noDist, 'proibir repasse (distribute)')}${ck('noSell', 1, q.noSell, 'proibir revenda (sell)')}</div>
+    <div class="cks"><span class="small" style="width:100%">Campos ocultos na entrega:</span>${d.f.map(f => ck('hide', f, q.hide.includes(f), `<code>${f}</code>`)).join('')}</div>`;
+  $('#polJ').innerHTML = hl(odrl(id));
+}
+/* participante */
+function renderPart() {
+  const id = S.sel;
+  $('#pSel').innerHTML = PART.map(k => `<option value="${k}"${k === id ? ' selected' : ''}>${esc(P[k].s)}</option>`).join('');
+  const n = P[id], w = S.wallet[id] || [];
+  const offers = Object.keys(DS).filter(k => DS[k].p === id);
+  const asP = S.agr.filter(a => DS[a.ds].p === id), asC = S.agr.filter(a => a.c === id);
+  const hold = S.hold.filter(h => h.c === id), log = S.log.filter(l => l.p === id).slice(0, 8);
+  const stc = s => s === 'ativo' ? 'ok' : s === 'revogado' ? 'bad' : 'warn';
+  let h = `<p><b>${esc(n.n)}</b> ${S.member[id] ? '<span class="chip ok">membro</span>' : '<span class="chip bad">fora do data space</span>'}</p><p class="did">${n.did}</p>`;
+  h += `<h4>Carteira</h4>` + (w.length ? `<ul class="vl">${w.map(v => `<li><b>${esc(wName(v.ty))}</b><span>${esc(ISS[v.iss].n)} <span class="chip ${v.st === 'ok' ? 'ok' : 'bad'}">${v.st === 'ok' ? 'válida' : v.st}</span></span></li>`).join('')}</ul>` : '<p class="small">Vazia: nenhuma credencial verificável.</p>');
+  if (offers.length) h += `<h4>Ofertas no catálogo</h4><ul class="vl">${offers.map(k => `<li>${esc(DS[k].t)}<span>${esc(DS[k].ty)}</span></li>`).join('')}</ul>`;
+  if (asP.length) h += `<h4>Contratos como provedor <span class="small">(soberania: revogue quando quiser)</span></h4><div class="scroll"><table><tr><th>consumidor</th><th>dados · finalidade</th><th>uso hoje</th><th>situação</th><th></th></tr>${asP.map(a => `<tr><td>${esc(P[a.c].s)}</td><td>${esc(DS[a.ds].t)}<br><span class="small">${PUR[a.pu]} · até ${fmtD(a.until)}</span></td><td class="m">${a.used}/${a.terms.quota}</td><td><span class="chip ${stc(a.st)}">${a.st}</span></td><td>${a.st === 'ativo' ? `<button class="btn sm danger" data-rev="${a.id}">Revogar</button>` : S.deny[a.ds + '|' + a.c] ? `<button class="btn sm" data-unblock="${a.ds}|${a.c}">Liberar</button>` : ''}</td></tr>`).join('')}</table></div>`;
+  if (asC.length) h += `<h4>Contratos como consumidor</h4><div class="scroll"><table><tr><th>provedor</th><th>dados · finalidade</th><th>situação</th></tr>${asC.map(a => `<tr><td>${esc(P[DS[a.ds].p].s)}</td><td>${esc(DS[a.ds].t)}<br><span class="small">${PUR[a.pu]}</span></td><td><span class="chip ${stc(a.st)}">${a.st}</span></td></tr>`).join('')}</table></div>`;
+  if (hold.length) h += `<h4>Cópias recebidas (controladas)</h4><ul class="vl">${hold.map(x => `<li>${esc(DS[x.ds].t)}<span>apagar em ${Math.max(0, Math.ceil((x.del - S.now) / DAY))} dia(s)</span></li>`).join('')}</ul>`;
+  if (S.copies[id]) h += `<p class="chip bad" style="margin-top:8px">${S.copies[id]} cópia(s) recebida(s) por e-mail, sem regra nenhuma</p>`;
+  if (offers.length) h += `<h4>Log de uso dos meus dados</h4>` + (log.length ? `<div class="scroll"><table><tr><th>hora</th><th>quem</th><th>dados</th><th>resultado</th></tr>${log.map(l => `<tr><td class="m">${fmtT(l.t)}</td><td>${esc(P[l.c].s)}</td><td>${esc(DS[l.ds].t)}</td><td><span class="chip ${l.res === 'permitido' ? 'ok' : l.res === 'repasse' ? 'warn' : 'bad'}" title="${esc(l.why)}">${l.res}</span></td></tr>`).join('')}</table></div>` : '<p class="small">Nenhum uso registrado ainda.</p>');
+  $('#pBody').innerHTML = h;
+  syncButtons();
+}
+function renderAll() { renderNodes(); renderGates(); renderConn(); renderKPI(); renderPart(); renderClock(); renderMis(); syncButtons(); if (S.polDirty || (S.polSel && $('#polD').value !== S.polSel)) { S.polDirty = 0; renderPol(); } }
+
+/* ---------- eventos ---------- */
+$('#mis').addEventListener('click', e => { const b = e.target.closest('.mi'); if (!b || RUN) return; const m = MIS[+b.dataset.m]; runSeq(`Missão ${m.id} · ${m.t}`, m.items(), 'mis', m.id); $('#narr').scrollIntoView({ block: 'nearest' }); });
+$('#nNext').addEventListener('click', () => { if (!waiting) return; if (!Q.length) finish(); else next(); });
+$('#nExit').addEventListener('click', () => finish());
+$('#nAuto').addEventListener('click', () => { auto = !auto; if (RUN && RUN.kind === 'mis') autoPref = auto; syncAuto(); if (auto && waiting && Q.length) next(); });
+$('#diag').addEventListener('click', e => { const n = e.target.closest('.node'); if (!n || P[n.dataset.id].gov) return; S.sel = n.dataset.id; renderNodes(); renderPart(); });
+$('#diag').addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const n = e.target.closest('.node'); if (!n || P[n.dataset.id].gov) return; e.preventDefault(); S.sel = n.dataset.id; renderNodes(); renderPart(); $('#pSel').focus(); });
+$('#pSel').addEventListener('change', e => { S.sel = e.target.value; renderNodes(); renderPart(); });
+$('#pBody').addEventListener('click', e => {
+  const r = e.target.closest('[data-rev]'); if (r && !RUN) { runSeq('Soberania', revokeSteps(r.dataset.rev), 'sys'); return; }
+  const u = e.target.closest('[data-unblock]'); if (u) { delete S.deny[u.dataset.unblock]; renderPart(); }
+});
+$('#mlist').addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (!b) return; S.msel = +b.dataset.i; renderMsgs(); });
+$('#lC').addEventListener('change', e => { lab.c = e.target.value; renderLab(); labDefaults(); renderLab(); renderPol(); });
+$('#lD').addEventListener('change', e => { lab.ds = e.target.value; labDefaults(); renderLab(); renderPol(); });
+$('#lP').addEventListener('change', e => { lab.pu = e.target.value; });
+$('#lG').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; lab.gran = b.dataset.v; renderLab(); });
+$('#lSend').addEventListener('click', () => {
+  if (RUN && !(waiting && !Q.length)) return;
+  if (RUN) finish();
+  const o = { c: lab.c, ds: lab.ds, purpose: lab.pu, gran: lab.gran, cred: $('#lCred').value, replay: $('#lReplay').checked, redist: $('#lRedist').checked };
+  runSeq(`Laboratório · ${P[o.c].s} → ${P[DS[o.ds].p].s}`, [access(o)], 'lab');
+});
+$('#polD').addEventListener('change', e => { S.polSel = e.target.value; renderPol(); });
+$('#polF').addEventListener('change', e => {
+  const t = e.target, q = S.pol[S.polSel];
+  if (t.dataset.pg) {
+    const g = t.dataset.pg;
+    if (g === 'noDist' || g === 'noSell') q[g] = t.checked;
+    else { const a = new Set(q[g]); t.checked ? a.add(t.value) : a.delete(t.value); q[g] = [...a]; }
+  } else if (t.dataset.pn) { const v = Math.max(1, Math.round(+t.value || 1)); q[t.dataset.pn] = v; t.value = v; }
+  $('#polJ').innerHTML = hl(odrl(S.polSel));
+});
+$('#polF').addEventListener('click', e => { const b = e.target.closest('#polG button'); if (!b) return; S.pol[S.polSel].gran = b.dataset.v; renderPol(); });
+$('#bDays').addEventListener('click', () => { if (!RUN) runSeq('Tempo', [timeSteps(30)], 'sys'); });
+$('#bReset').addEventListener('click', () => { gen++; clearTimeout(timer); RUN = null; Q = []; $('#narr').hidden = true; $('#fx').innerHTML = ''; init(); S.polSel = lab.ds; labDefaults(); renderLab(); renderPol(); renderAll(); renderMsgs(); });
+$('#bTheme').addEventListener('click', () => { const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; r.dataset.theme = dark ? 'light' : 'dark'; });
+
+/* ---------- partida ---------- */
+init(); S.polSel = lab.ds;
+renderMis(); renderLab(); renderPol(); renderAll(); renderMsgs();
+const hm = location.hash.match(/perfil=(?:M|missao-?)?(\d|lab)/i);
+if (hm) { if (hm[1] === 'lab') setTimeout(() => $('#lab').scrollIntoView(), 300); else { const m = MIS[+hm[1]]; if (m) setTimeout(() => runSeq(`Missão ${m.id} · ${m.t}`, m.items(), 'mis', m.id), 400); } }
+}
+</script>
+<footer class="bb-foot">Simulador · versão 1.0.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> (uso livre com crédito ao autor, sem fins comerciais e sem modificações) · <a href="../../">Bits&amp;Bytes · B&amp;BLab</a></footer>
+</body>
+</html>
