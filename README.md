@@ -12,6 +12,7 @@ Cada simulador é um arquivo HTML único, sem instalação, e vem com documenta�
 
 | Simulador | Versão | Abrir | Documentação |
 |---|---|---|---|
+| Modelo OSI × pilha TCP/IP · Encapsulamento | 1.0.0 | [abrir](https://fabiocabrini.github.io/bblab/redes/osi/osi-tcpip-simulator.html) | [documentação](https://fabiocabrini.github.io/bblab/redes/osi/documentacao.html) |
 | Switch Ethernet · Tabela CAM | 1.1.0 | [abrir](https://fabiocabrini.github.io/bblab/redes/switch-cam/switch-cam-simulator.html) | [documentação](https://fabiocabrini.github.io/bblab/redes/switch-cam/documentacao.html) |
 | IP · Fragmentação e PMTUD | 1.7.0 | [abrir](https://fabiocabrini.github.io/bblab/redes/fragmentacao/fragmentacao-pmtud-simulator.html) | [documentação](https://fabiocabrini.github.io/bblab/redes/fragmentacao/documentacao.html) |
 | OSPF · Estado de enlace e Dijkstra | 1.1.0 | [abrir](https://fabiocabrini.github.io/bblab/redes/ospf/ospf_simulator.html) | [documentação](https://fabiocabrini.github.io/bblab/redes/ospf/documentacao.html) |

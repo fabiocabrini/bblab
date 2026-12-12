@@ -3,6 +3,17 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 O portal tem a sua própria versão e cada simulador também (mostrada na barra do topo e no rodapé dele).
 
+## [1.11.0] — 2026-12-11
+
+### Redes de Computadores
+- **Modelo OSI × pilha TCP/IP · Encapsulamento** — 1.0.0 (6 experimentos), primeiro da categoria. As sete camadas do OSI lado a lado com o TCP/IP de 4 camadas (RFC 1122) e de 5 camadas; uma requisição HTTP, HTTPS (TLS 1.3), uma consulta DNS (UDP) ou um ping (ICMP) desce a pilha do emissor, passa por switch e roteador (ou só switch, ou cabo direto) e sobe a do receptor.
+  - A cada passo: a PDU com os cabeçalhos na cor da camada, os campos de cada cabeçalho, o preâmbulo e os bits na camada Física, tamanho, bytes de cabeçalho e eficiência.
+  - O roteador troca o quadro e os MACs, decrementa o TTL e recalcula o checksum do IP; os IPs seguem iguais de ponta a ponta.
+  - Mapa OSI × TCP/IP com ficha de cada camada, tabela de diferenças entre os modelos, teste rápido com 20 perguntas e glossário. Links diretos para os experimentos (`#perfil=…&caminho=…&passo=N`).
+
+### Portal
+- O resumo de Redes passa a citar o modelo OSI.
+
 ## [1.10.0] — 2026-12-11
 
 ### Portal

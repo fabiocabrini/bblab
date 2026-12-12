@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
+<meta name="version" content="1.0.0">
+<meta name="license" content="CC BY-NC-ND 4.0">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador OSI × TCP/IP</title>
+<meta name="description" content="Simulador interativo: função das camadas OSI, PDUs, protocolos, mapeamento para TCP/IP, encapsulamento e desencapsulamento.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;800&family=Red+Hat+Mono:wght@400;600&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#070f26);--panel:light-dark(#f2f4fa,#0e1a3b);--panel2:light-dark(#e7ebf5,#14234b);
+--ink:light-dark(#0b1f4b,#e8edfa);--mute:light-dark(#4a5677,#a6b1cd);--line:light-dark(#d3d9e8,#263660);
+--band:#0b1f4b;--acc:#e0115f;--ok:light-dark(#2b8a3e,#69db7c);--bad:light-dark(#c92a2a,#ff8787);
+--l7:#862e9c;--l6:#c2255c;--l5:#e8590c;--l4:#f08c00;--l3:#2b8a3e;--l2:#1971c2;--l1:#495057;
+--sw:0px;--rt:0px;--dmin:58px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.1;margin:0}
+h2{font-size:clamp(22px,2.6vw,30px);font-weight:800}
+h3{font-size:18px;font-weight:700}
+a{color:inherit}
+code,.mono{font-family:"Red Hat Mono",ui-monospace,monospace;font-size:.92em}
+code{overflow-wrap:anywhere;background:var(--panel2);padding:0 4px;border-radius:4px}
+.band{padding-block:clamp(26px,4vw,56px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.alt{background:var(--panel)}
+.sec-t{font-weight:500;color:var(--mute);margin:0 0 6px;font-size:15px}
+.lead{max-width:70ch;color:var(--mute);margin:8px 0 22px}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+
+/* topo */
+header.top{background:var(--band);color:#fff;padding-block:22px 28px}
+header h1{font-size:clamp(32px,5vw,52px);font-weight:800;margin:4px 0 10px;line-height:1.05}
+header .sub{margin:0;max-width:78ch;color:#d9e0f5}
+
+/* controles */
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin-bottom:14px}
+.controls label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;font-size:16px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.btn:disabled{opacity:.45;cursor:default}
+.spd{display:flex;align-items:center;gap:8px;margin-left:auto;font-size:14px;color:var(--mute)}
+.spd select{min-height:44px;padding:6px 10px}
+
+/* palco */
+.stage{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.3fr) var(--sw) var(--rt) minmax(0,1.3fr) minmax(0,.85fr);grid-template-rows:auto repeat(7,minmax(50px,auto)) 34px;column-gap:10px;row-gap:5px;background:var(--panel);border-radius:16px;padding:16px;transition:grid-template-columns .3s}
+.hd{font:700 14px "Red Hat Display",sans-serif;color:var(--mute);align-self:end;padding-bottom:4px}
+.hd.c{text-align:center}
+.cell{border-radius:9px;padding:6px 10px;display:flex;flex-direction:column;justify-content:center;color:#fff;position:relative;transition:transform .25s,box-shadow .25s,opacity .25s,filter .25s}
+.cell b{font:700 15px "Red Hat Display",sans-serif;display:flex;gap:6px;align-items:baseline}
+.cell b i{font-style:normal;opacity:.8;font-size:13px}
+.cell small{font-size:13px;opacity:.9}
+.osi{filter:saturate(.35) brightness(1.08);opacity:.55}
+:root[data-theme=dark] .osi{filter:saturate(.45) brightness(.8)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .osi{filter:saturate(.45) brightness(.8)}}
+.osi.done{filter:none;opacity:.8}
+.osi.on{filter:none;opacity:1;transform:scale(1.04);box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--ink);z-index:2}
+.osi.off{opacity:.18;background-image:repeating-linear-gradient(45deg,transparent 0 6px,#ffffff33 6px 8px)}
+.osi.on::after{content:attr(data-dir);position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:20px;font-weight:800}
+.tcp{border-radius:9px;border:2px dashed var(--line);display:flex;align-items:center;justify-content:center;text-align:center;padding:6px;font:700 14px "Red Hat Display",sans-serif;color:var(--mute);background:var(--bg);transition:border-color .25s,color .25s}
+.tcp.on{border-style:solid;border-color:var(--ink);color:var(--ink)}
+.dev{border-radius:8px;background:var(--panel2);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;text-align:center;color:var(--mute);overflow:hidden;transition:background .25s,color .25s}
+.dev b{font:700 14px "Red Hat Display",sans-serif}
+.dev.done{color:var(--ink)}
+.dev.on{background:var(--ink);color:var(--bg)}
+.devname{align-self:end;text-align:center;font:700 13px "Red Hat Display",sans-serif;color:var(--mute);overflow:hidden}
+.hide{display:none!important}
+.devname .sm{display:none}
+.wire{grid-row:9;grid-column:2/6;align-self:center;height:8px;border-radius:4px;background:var(--line);position:relative;overflow:hidden}
+.wire::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,var(--ink) 0 6px,transparent 6px 12px,var(--acc) 12px 16px,transparent 16px 26px);opacity:0}
+.wire.go::before{opacity:1;animation:bits .6s linear infinite}
+@keyframes bits{from{transform:translateX(-26px)}to{transform:translateX(0)}}
+.wlab{grid-row:9;grid-column:1;align-self:center;font-size:13px;color:var(--mute)}
+
+/* painel do passo */
+.now{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;margin-top:18px}
+.card{background:var(--panel);border-radius:16px;padding:18px}
+.stepno{font-size:14px;color:var(--mute);margin:0 0 4px}
+#stTitle{font-size:clamp(20px,2.2vw,26px);margin-bottom:8px}
+.badge{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;background:var(--panel2);margin-left:6px;vertical-align:middle}
+#stText{margin:0;max-width:70ch}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-top:14px}
+.stat{background:var(--bg);border-radius:10px;padding:8px 12px}
+.stat span{display:block;font-size:13px;color:var(--mute)}
+.stat strong{font:800 22px "Red Hat Display",sans-serif}
+.stat.k strong{color:var(--acc)}
+#log{list-style:none;margin:0;padding:0;max-height:430px;overflow:auto;counter-reset:s}
+#log li{counter-increment:s}
+#log button{width:100%;text-align:left;background:none;border:0;border-left:4px solid var(--line);padding:7px 10px;cursor:pointer;display:flex;gap:8px;min-height:40px;align-items:center;color:var(--mute);font-size:15px}
+#log button::before{content:counter(s);font:600 13px "Red Hat Mono",monospace;min-width:22px}
+#log .past button{color:var(--ink)}
+#log .cur button{border-left-color:var(--acc);background:var(--bg);color:var(--ink);font-weight:700}
+#log .dot{width:10px;height:10px;border-radius:50%;flex:none}
+
+/* PDU */
+.pduwrap{margin-top:18px}
+.pduhd{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin-bottom:8px}
+.pduhd h3{font-size:20px}
+.pduhd span{color:var(--mute);font-size:14px}
+.pdu{display:flex;gap:4px;align-items:stretch;overflow-x:auto;padding:6px 2px 10px}
+.pp{flex:0 0 auto;min-width:78px;border:0;border-radius:8px;padding:8px 10px;color:#fff;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:2px;transition:opacity .4s,transform .4s,filter .4s}
+.pp b{font:700 14px "Red Hat Display",sans-serif}
+.pp small{font:600 13px "Red Hat Mono",monospace;opacity:.9}
+.pp span{font:13px "Red Hat Mono",monospace;opacity:.95;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46ch}
+.pp.d{flex:1 1 auto;min-width:150px}
+.pp.sel{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ink)}
+.pp.new{animation:pin .55s ease-out}
+@keyframes pin{from{transform:translateY(-22px) scale(.9);opacity:0}to{transform:none;opacity:1}}
+.pp.gone{opacity:.28;filter:grayscale(1);text-decoration:line-through}
+.pp.gone.anim{animation:pout .55s ease-out}
+@keyframes pout{from{opacity:1;filter:none;transform:none}to{opacity:.28;filter:grayscale(1);transform:translateY(14px)}}
+.bits{font:14px/1.7 "Red Hat Mono",monospace;background:var(--bg);border-radius:10px;padding:10px 12px;overflow-wrap:anywhere;margin-top:6px}
+.bits .p{color:var(--mute)}.bits .s{color:var(--acc);font-weight:600}.bits .m{color:var(--l2);font-weight:600}
+.bits small{display:block;font-family:"Red Hat Text",sans-serif;color:var(--mute);font-size:13px;margin-top:4px}
+.fields{margin-top:12px}
+.fields h4{margin:0 0 6px;font:700 15px "Red Hat Display",sans-serif}
+.fields table{border-collapse:collapse;width:100%;font-size:15px}
+.fields td{padding:5px 8px;border-top:1px solid var(--line);vertical-align:top}
+.fields td:first-child{color:var(--mute);width:42%}
+.fields td:last-child{font-family:"Red Hat Mono",monospace;font-size:14px;overflow-wrap:anywhere}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+
+.L7{background:var(--l7)}.L6{background:var(--l6)}.L5{background:var(--l5)}.L4{background:var(--l4);color:#1d1300}.L3{background:var(--l3)}.L2{background:var(--l2)}.L1{background:var(--l1)}
+
+/* comparação */
+.cmp{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px}
+.map{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto repeat(7,minmax(46px,auto));gap:5px 8px}
+.map .osi{filter:none;opacity:1;cursor:pointer;border:0;text-align:left}
+.map .osi.sel{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--ink);z-index:1}
+.map .tb{border-radius:9px;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px;font:700 15px "Red Hat Display",sans-serif;background:var(--bg);border:1px solid var(--line)}
+.alt .map .tb{background:var(--bg)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 0;padding:0;list-style:none}
+.chips li{background:var(--panel2);border-radius:999px;padding:2px 10px;font-size:14px}
+.det h3{font-size:24px;display:flex;align-items:center;gap:10px}
+.det .sw{width:18px;height:18px;border-radius:5px;flex:none}
+.det dl{margin:12px 0 0;display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:8px 14px}
+.det dt{color:var(--mute);font-size:14px}
+.det dd{margin:0}
+.diff{margin-top:28px}
+.tblw{overflow-x:auto}
+table.dt{border-collapse:collapse;width:100%;font-size:15px}
+table.dt th,table.dt td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+table.dt th{font:700 14px "Red Hat Display",sans-serif;color:var(--mute)}
+table.dt td:first-child{font-weight:700}
+
+/* teste */
+.quiz{max-width:860px}
+#qq{font:700 clamp(19px,2.2vw,24px)/1.25 "Red Hat Display",sans-serif;margin:6px 0 16px}
+.qopts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.qopts button{min-height:48px;border-radius:10px;border:0;cursor:pointer;color:#fff;font:700 15px "Red Hat Display",sans-serif;text-align:left;padding:8px 12px;transition:opacity .2s}
+.qopts button.dim{opacity:.3}
+.qopts button.right{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--ok)}
+.qopts button.wrong{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--bad)}
+#qfb{min-height:52px;margin:14px 0 10px}
+#qfb .r{color:var(--ok);font-weight:700}#qfb .w{color:var(--bad);font-weight:700}
+.qbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#qscore{color:var(--mute)}
+
+
+@media(max-width:900px){.now,.cmp{grid-template-columns:minmax(0,1fr)}#log{max-height:260px}}
+@media(max-width:640px){
+ .stage{grid-template-columns:minmax(0,.72fr) minmax(0,1.25fr) var(--sw) var(--rt) minmax(0,1.25fr) 0px;column-gap:5px;padding:10px}
+ .tB{display:none!important}
+ :root{--dmin:44px}
+ .cell{padding:5px 6px}.cell b{font-size:13px;gap:2px 4px;flex-wrap:wrap;hyphens:auto;overflow-wrap:anywhere}.cell small{display:none}
+ .osi.on::after{display:none}
+ .tcp{font-size:12px;padding:3px;hyphens:auto;overflow-wrap:anywhere}
+ .dev b{font-size:12px}.dev span{display:none}
+ .devname{font-size:12px}.devname .lg{display:none}.devname .sm{display:inline}
+ .hd{font-size:12px}
+ .spd{margin-left:0}
+ .det dl{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:400;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="icon" href="../../assets/bblab-icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/bblab-icone-180-apple-touch.png">
+<style id="bb-css">
+.bb-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px max(16px,env(safe-area-inset-left,0px));background:#0F1B2D;color:#e6ebf1;
+  font:500 13px/1.3 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;position:relative;z-index:1000}
+.bb-bar a{color:inherit;text-decoration:none}.bb-home{font-weight:700;letter-spacing:.01em;display:inline-flex;align-items:center;gap:7px}.bb-home svg{flex:none;display:block}.bb-home i{font-style:normal;color:#FBBF24}.bb-home b{color:#2DD4BF}
+.bb-sep,.bb-cat,.bb-ver{color:#9aa6b4}.bb-grow{flex:1}.bb-ver{font:12px ui-monospace,Menlo,Consolas,monospace}
+.bb-btn{border:1px solid #f0b03a;color:#f0b03a!important;padding:4px 11px;border-radius:6px;font-weight:600}
+.bb-btn:hover{background:#f0b03a;color:#0f141b!important}
+button.bb-tema{background:none;font:600 15px/1 system-ui,-apple-system,"Segoe UI",sans-serif;padding:4px 9px;cursor:pointer;min-height:26px}
+.bb-foot{text-align:center;font:12px/1.6 "IBM Plex Sans",system-ui,sans-serif;color:#7d8896;padding:18px 16px 30px}
+.bb-foot a{color:inherit}
+</style>
+<script id="bb-tema-ini">try{var t=localStorage.getItem('bblab-tema');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="22" height="22" aria-hidden="true"><defs><clipPath id="bb-f"><path d="M52 14 V46 L24 96 Q20 106 30 106 H90 Q100 106 96 96 L68 46 V14 Z"/></clipPath></defs><path clip-path="url(#bb-f)" d="M0 84 H42 V70 H56 V84 H70 V70 H120 V120 H0 Z" fill="#2DD4BF"/><rect x="57" y="54" width="7" height="7" fill="#FBBF24"/><rect x="59" y="40" width="5" height="5" fill="#FBBF24"/><rect x="56" y="28" width="4" height="4" fill="#FBBF24"/><path d="M52 14 V46 L24 96 Q20 106 30 106 H90 Q100 106 96 96 L68 46 V14" fill="none" stroke="#F1F5F9" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><path d="M44 14 H76" stroke="#F1F5F9" stroke-width="6" stroke-linecap="round"/></svg><span>Bits&amp;Bytes · B<i>&amp;</i>B<b>Lab</b></span></a><span class="bb-sep">/</span><span class="bb-cat">Redes de Computadores</span><span class="bb-grow"></span><span class="bb-ver">v1.0.0</span><a class="bb-btn" href="documentacao.html" target="_blank" rel="noopener">Documentação</a><button type="button" class="bb-btn bb-tema" title="Tema claro/escuro" aria-label="Alternar tema claro/escuro">◐</button></nav><script id="bb-tema-js">document.querySelector('.bb-tema').addEventListener('click',function(){var r=document.documentElement,d=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=d?'light':'dark';try{localStorage.setItem('bblab-tema',r.dataset.theme)}catch(e){}});</script>
+<header class="top band">
+ <div class="wrap">
+   <h1>Modelo OSI × pilha TCP/IP</h1>
+  <p class="sub">Simulador interativo — a função de cada camada, as PDUs e os protocolos, o mapeamento para o TCP/IP e o encapsulamento de uma mensagem do emissor ao receptor, passando por switch e roteador.</p>
+ </div>
+</header>
+
+<main>
+<section class="band" id="sim">
+ <div class="wrap">
+  <div class="controls">
+   <label for="scn">cenário — o que será enviado
+    <select id="scn">
+     <option value="http">Página web (HTTP sobre TCP)</option>
+     <option value="https">Página web segura (HTTPS: TLS + TCP)</option>
+     <option value="dns">Consulta DNS (UDP)</option>
+     <option value="ping">Ping (ICMP direto no IP)</option>
+    </select>
+   </label>
+   <label for="path">caminho — por onde passa
+    <select id="path">
+     <option value="router">Redes diferentes: switch e roteador</option>
+     <option value="switch">Mesma rede local: via switch</option>
+     <option value="direct">Cabo direto entre os hosts</option>
+    </select>
+   </label>
+   <label for="model">pilha TCP/IP — modelo de comparação
+    <select id="model">
+     <option value="4">4 camadas (RFC 1122)</option>
+     <option value="5">5 camadas (modelo didático híbrido)</option>
+    </select>
+   </label>
+  </div>
+  <div class="btns">
+   <button class="btn pri" id="bPlay" type="button">Iniciar ▶</button>
+   <button class="btn" id="bPrev" type="button">⏮ Passo anterior</button>
+   <button class="btn" id="bNext" type="button">Próximo passo ⏭</button>
+   <button class="btn" id="bEnd" type="button">Executar roteiro até o fim ⏩</button>
+   <button class="btn" id="bReset" type="button">↺ Reiniciar</button>
+   <label class="spd" for="spd">velocidade
+    <select id="spd"><option value="3200">lenta</option><option value="2000" selected>normal</option><option value="1000">rápida</option></select>
+   </label>
+  </div>
+
+  <div class="stage" id="stage" aria-label="Pilhas do emissor e do receptor"></div>
+
+  <div class="now">
+   <div class="card" aria-live="polite">
+    <p class="stepno" id="stNo"></p>
+    <h2 id="stTitle"></h2>
+    <p id="stText"></p>
+    <div class="stats" id="stats"></div>
+   </div>
+   <div class="card">
+    <h3>roteiro do cenário</h3>
+    <p class="note" style="margin:2px 0 8px">Toque em um passo para ir direto a ele. Atalhos: ← e →.</p>
+    <ol id="log"></ol>
+   </div>
+  </div>
+
+  <div class="card pduwrap">
+   <div class="pduhd"><h3 id="pduName">PDU</h3><span id="pduHint"></span></div>
+   <div class="pdu" id="pdu"></div>
+   <div id="bits"></div>
+   <div class="fields" id="fields"></div>
+   <p class="note">Endereços, portas, números de sequência e checksums são valores de exemplo. Toque em um bloco da PDU para ver os campos do cabeçalho.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="comparacao">
+ <div class="wrap">
+  <p class="sec-t">comparação — camada por camada</p>
+  <h2>As 7 camadas do OSI e onde cada uma cai no TCP/IP</h2>
+  <p class="lead">O OSI separa em sete camadas o que o TCP/IP resolve em quatro. Sessão e Apresentação não somem: suas funções passam a ser feitas pela própria aplicação. Toque em uma camada para ver a ficha completa.</p>
+  <div class="cmp">
+   <div class="map" id="map"></div>
+   <div class="card det" id="det" style="background:var(--bg)"></div>
+  </div>
+  <div class="diff">
+   <h3 style="margin-bottom:10px">diferenças entre os dois modelos</h3>
+   <div class="tblw"><table class="dt stack" id="diff"></table></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="teste">
+ <div class="wrap quiz">
+  <p class="sec-t">teste rápido — em qual camada OSI?</p>
+  <p id="qq"></p>
+  <div class="qopts" id="qopts"></div>
+  <div id="qfb" aria-live="polite"></div>
+  <div class="qbar"><button class="btn pri" id="qnext" type="button">Próxima pergunta ▶</button><span id="qscore"></span></div>
+ </div>
+</section>
+
+<section class="band alt" id="referencia">
+ <div class="wrap">
+  <p class="sec-t">referência — conceitos</p>
+  <h2 style="margin-bottom:16px">Glossário do simulador</h2>
+  <div class="tblw"><table class="dt stack" id="ref"></table></div>
+ </div>
+</section>
+</main>
+
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- camadas ---------- */
+const LY={
+7:{n:'Aplicação',pdu:'Dados (mensagem)',
+ fun:'Interface entre os programas do usuário e a rede. Define os serviços e o formato das mensagens de pedido e resposta de cada aplicação.',
+ addr:'Nomes e URLs (ex.: www.exemplo.com.br)',
+ prot:['HTTP','HTTPS','DNS','SMTP','IMAP','FTP','SSH','DHCP','SNMP','MQTT','CoAP'],
+ dev:['Navegador e servidor web','Proxy e gateway de aplicação','Firewall de camada 7 (WAF)'],
+ ana:'O conteúdo da carta que você escreve.',short:'Serviços para os programas do usuário'},
+6:{n:'Apresentação',pdu:'Dados',
+ fun:'Garante que os dois lados entendam a representação dos dados: codificação de caracteres, serialização, compressão e criptografia.',
+ addr:'—',
+ prot:['TLS (criptografia)','ASCII / UTF-8','JSON, XML, ASN.1','gzip','JPEG, MPEG'],
+ dev:['Bibliotecas de criptografia e codecs nos hosts'],
+ ana:'Traduzir a carta para um idioma que o destinatário entende e lacrá-la num envelope com cadeado.',short:'Formato, compressão e criptografia'},
+5:{n:'Sessão',pdu:'Dados',
+ fun:'Estabelece, mantém, sincroniza e encerra o diálogo entre aplicações: quem fala e quando, pontos de verificação para retomar uma transferência interrompida.',
+ addr:'Identificadores de sessão',
+ prot:['RPC','NetBIOS','SOCKS','Sessão TLS','PPTP'],
+ dev:['Funções no sistema operacional e nas aplicações'],
+ ana:'Combinar com o destinatário quando a troca de cartas começa e termina, numerando capítulos para retomar se um se perder.',short:'Controle do diálogo entre aplicações'},
+4:{n:'Transporte',pdu:'Segmento (TCP) / Datagrama (UDP)',
+ fun:'Comunicação fim a fim entre processos, identificados por portas. Segmenta e remonta os dados; no TCP, garante entrega confiável e em ordem, com controle de fluxo e de congestionamento.',
+ addr:'Porta (ex.: 80, 443, 53)',
+ prot:['TCP','UDP','QUIC (sobre UDP)','SCTP'],
+ dev:['Firewall stateful','Balanceador de carga L4','NAT com tradução de portas'],
+ ana:'O setor de expedição: divide uma encomenda grande em caixas numeradas e confirma a entrega de cada uma.',short:'Entrega fim a fim entre processos (portas)'},
+3:{n:'Rede',pdu:'Pacote',
+ fun:'Endereçamento lógico e roteamento entre redes diferentes: escolhe o caminho salto a salto até o destino. No IPv4, também fragmenta pacotes maiores que o MTU.',
+ addr:'Endereço IP (ex.: 192.168.1.10)',
+ prot:['IPv4','IPv6','ICMP','IPsec','OSPF','BGP'],
+ dev:['Roteador','Switch de camada 3'],
+ ana:'O CEP e o endereço completo, e os centros de distribuição que escolhem a rota da carta.',short:'Endereço IP e roteamento entre redes'},
+2:{n:'Enlace',pdu:'Quadro',
+ fun:'Entrega nó a nó dentro do mesmo enlace: monta o quadro, usa o endereço físico (MAC), detecta erros com o FCS (CRC) e controla o acesso ao meio. Subcamadas LLC e MAC.',
+ addr:'Endereço MAC (ex.: 00:1A:2B:3C:4D:5E)',
+ prot:['Ethernet (IEEE 802.3)','Wi-Fi (IEEE 802.11)','PPP','VLAN 802.1Q','STP','ARP (ponte entre IP e MAC)'],
+ dev:['Switch','Ponte (bridge)','Placa de rede (NIC)','Ponto de acesso Wi-Fi'],
+ ana:'O carteiro que leva a carta de uma agência até a próxima e confere se ela chegou inteira.',short:'Quadro, MAC e detecção de erros no enlace'},
+1:{n:'Física',pdu:'Bit',
+ fun:'Transmite bits como sinais elétricos, ópticos ou de rádio. Define cabos, conectores, níveis de sinal, taxa de transmissão, codificação de linha e sincronismo.',
+ addr:'—',
+ prot:['1000BASE-T','Fibra 1000BASE-SX','Rádio 802.11 (2,4/5/6 GHz)','RJ-45','DSL'],
+ dev:['Hub e repetidor','Cabos e conectores','Transceptores e modem'],
+ ana:'O caminhão, a estrada e o avião que transportam fisicamente as cartas.',short:'Bits viram sinais no meio físico'}
+};
+const M4=[{n:'Aplicação',a:7,b:5},{n:'Transporte',a:4,b:4},{n:'Internet',a:3,b:3},{n:'Acesso à rede',a:2,b:1}];
+const M5=[{n:'Aplicação',a:7,b:5},{n:'Transporte',a:4,b:4},{n:'Rede',a:3,b:3},{n:'Enlace',a:2,b:2},{n:'Física',a:1,b:1}];
+const row=L=>2+(7-L);
+
+/* ---------- endereços de exemplo ---------- */
+const MAC={A:'00:1A:2B:3C:4D:5E',B:'00:1A:2B:9F:8E:7D',R1:'00:50:56:AA:01:01',R2:'00:50:56:BB:02:02'};
+const IPA='192.168.1.10';
+
+/* ---------- cenários ---------- */
+const GET='GET /index.html HTTP/1.1\r\nHost: www.exemplo.com.br\r\n\r\n';
+const SC={
+http:{app:'HTTP',top:7,tr:'tcp',dport:80,sport:49152,proto:'6 (TCP)',len:GET.length,show:'GET /index.html HTTP/1.1 ↵ Host: www.exemplo.com.br',
+ fields:[['Método','GET'],['Recurso','/index.html'],['Versão','HTTP/1.1'],['Cabeçalho Host','www.exemplo.com.br']]},
+https:{app:'HTTP',top:7,tr:'tcp',dport:443,sport:49153,proto:'6 (TCP)',len:GET.length,tls:true,show:'GET /index.html HTTP/1.1 ↵ Host: www.exemplo.com.br',
+ fields:[['Método','GET'],['Recurso','/index.html'],['Versão','HTTP/1.1'],['Cabeçalho Host','www.exemplo.com.br']]},
+dns:{app:'DNS',top:7,tr:'udp',dport:53,sport:50000,proto:'17 (UDP)',len:36,show:'ID 0x1A2B · consulta A · www.exemplo.com.br',
+ fields:[['ID de transação','0x1A2B'],['Flags','0x0100 (consulta, recursão desejada)'],['Perguntas','1'],['Nome','www.exemplo.com.br'],['Tipo / classe','A (1) / IN (1)']]},
+ping:{app:'ICMP',top:3,tr:null,proto:'1 (ICMP)',len:32}
+};
+
+/* ---------- fábrica de cabeçalhos ---------- */
+const P={
+data:c=>({k:'data',layer:7,label:'Dados ('+c.app+')',bytes:c.len,show:c.show,fields:c.fields}),
+dataEnc:c=>({k:'data',layer:7,label:'Dados cifrados',bytes:c.len+17,show:'8f 3a c1 9e 07 d2 4b e8 51 aa 0c …',fields:[['Conteúdo','GET … + 1 B com o tipo real do conteúdo (ilegível sem a chave da sessão)'],['Cifra','AES-128-GCM no TLS 1.3 (exemplo)'],['Tag de autenticação','16 B no final']]}),
+dataDns:c=>({k:'data',layer:7,label:'Dados (DNS)',bytes:c.len,show:'1A2B 0100 0001 … 3www7exemplo3com2br0 …',fields:c.fields.concat([['Nome codificado','3www7exemplo3com2br0']])}),
+tls:c=>({k:'tls',layer:6,label:'TLS',bytes:5,fields:[['Tipo de registro','23 (dados de aplicação)'],['Versão no registro','0x0303 (fixa por compatibilidade; o TLS 1.3 é negociado no handshake)'],['Comprimento',(c.len+17)+' B']]}),
+tcp:c=>({k:'tcp',layer:4,label:'TCP',bytes:20,fields:[['Porta de origem',c.sport+' (efêmera do cliente)'],['Porta de destino',c.dport+(c.dport==443?' (HTTPS)':' (HTTP)')],['Número de sequência','1001'],['Número de reconhecimento','5001'],['Flags','PSH, ACK'],['Janela','64240'],['Checksum','0x3c1f']]}),
+udp:c=>({k:'udp',layer:4,label:'UDP',bytes:8,fields:[['Porta de origem',c.sport+' (efêmera do cliente)'],['Porta de destino','53 (DNS)'],['Comprimento',(8+c.len)+' B'],['Checksum','0x91e4']]}),
+icmp:()=>({k:'icmp',layer:3,label:'ICMP',bytes:8,fields:[['Tipo','8 (Echo Request)'],['Código','0'],['Identificador','0x0001'],['Sequência','1'],['Checksum','0x4d5a']]}),
+dataPing:()=>({k:'data',layer:3,label:'Dados (ICMP)',bytes:32,show:'abcdefghijklmnopqrstuvwabcdefghi',fields:[['Conteúdo','32 B de preenchimento (padrão do ping no Windows)']]}),
+ip:(c,ttl,dst,tot)=>({k:'ip',layer:3,label:'IPv4',bytes:20,fields:[['Versão / IHL','4 / 5 (cabeçalho de 20 B)'],['Comprimento total',tot+' B'],['TTL',String(ttl)],['Protocolo',c.proto],['IP de origem',IPA],['IP de destino',dst],['Checksum',ttl==64?'0xb1e6':'0xb2e6 (recalculado)']]}),
+eth:(src,dst)=>({k:'eth',layer:2,label:'Ethernet',bytes:14,fields:[['MAC de destino',dst],['MAC de origem',src],['EtherType','0x0800 (IPv4)']]}),
+fcs:v=>({k:'fcs',layer:2,label:'FCS',bytes:4,fields:[['CRC-32',v+' (exemplo)'],['Função','Detectar erros no quadro']]})
+};
+
+/* ---------- monta o roteiro ---------- */
+function build(sk,path){
+ const c=SC[sk],st=[],far=path==='router',dstIP=far?'203.0.113.20':'192.168.1.20';
+ const ipB=far?'203.0.113.20 (Host B, em outra rede)':'192.168.1.20 (Host B)';
+ let app=[],l4=null;
+ const add=(o)=>st.push(o);
+ const ipTot=()=>20+(l4?l4.bytes:0)+app.reduce((s,p)=>s+p.bytes,0);
+ /* emissor */
+ if(c.top===7){
+  app=[P.data(c)];
+  add({w:'A',L:[7],dir:'↓',pdu:[...app],add:['data'],f:'data',log:`${c.app} cria a mensagem`,
+   t:sk==='dns'?'O programa precisa do endereço de <b>www.exemplo.com.br</b> e pede ao resolvedor. O protocolo <b>DNS</b> monta a consulta: “qual é o endereço IP (registro A) deste nome?”. Aqui a PDU se chama simplesmente <b>dados</b> (ou mensagem); nenhum cabeçalho de rede foi colocado ainda.'
+    :'O navegador pede a página. O protocolo <b>HTTP</b> monta a mensagem <code>GET /index.html</code> com o cabeçalho <code>Host</code>. Aqui a PDU se chama simplesmente <b>dados</b> (ou mensagem); nenhum cabeçalho de rede foi colocado ainda.'});
+  if(c.tls){app=[P.tls(c),P.dataEnc(c)];
+   add({w:'A',L:[6],dir:'↓',pdu:[...app],add:['tls','data'],f:'tls',log:'TLS cifra a mensagem',
+    t:'Entra a <b>criptografia</b>: o TLS cifra a mensagem com a chave combinada no handshake e acrescenta um cabeçalho de registro (5 B), 1 B com o tipo real do conteúdo e uma tag de autenticação (16 B), como no TLS 1.3. Daqui para baixo ninguém no caminho consegue ler o conteúdo. Na pilha real o TLS fica entre a aplicação e o TCP; no OSI, cifrar é função da <b>Apresentação</b>.'});}
+  else if(sk==='dns'){app=[P.dataDns(c)];
+   add({w:'A',L:[6],dir:'↓',pdu:[...app],add:[],f:'data',log:'nome vira rótulos DNS',
+    t:'A Apresentação cuida da <b>representação</b> dos dados: o nome é codificado no formato de rótulos do DNS, em que cada parte vem precedida do seu tamanho (<code>3www7exemplo3com2br0</code>). Os inteiros vão em ordem de rede (big-endian).'});}
+  else add({w:'A',L:[6],dir:'↓',pdu:[...app],add:[],f:'data',log:'texto em ASCII/UTF-8',
+    t:'A Apresentação garante que os dois lados entendam o <b>formato</b>: o texto é codificado em ASCII/UTF-8. Ela poderia também comprimir ou cifrar, mas no HTTP sem TLS a mensagem segue <b>legível</b>: quem capturar o tráfego (num Wireshark, por exemplo) lê tudo.'});
+  add({w:'A',L:[5],dir:'↓',pdu:[...app],add:[],f:app[0].k,log:'sessão: controle do diálogo',
+   t:c.tls?'A <b>sessão TLS</b> foi aberta no handshake: as pontas combinaram algoritmos e chaves e guardaram um identificador que permite retomar a conversa depois sem refazer tudo. Nenhum cabeçalho novo nesta etapa.'
+    :sk==='dns'?'O DNS é uma troca curta de pergunta e resposta, sem sessão longa. Quem casa a resposta com a pergunta é o <b>ID de transação</b> (0x1A2B). Nenhum cabeçalho novo nesta etapa.'
+    :'A Sessão organiza o <b>diálogo</b> entre as aplicações. No TCP/IP ela não tem cabeçalho próprio: o HTTP mantém o estado com cookies e reaproveita a mesma conexão para vários pedidos (keep-alive). Por isso a PDU continua igual.'});
+  l4=c.tr==='tcp'?P.tcp(c):P.udp(c);
+  add({w:'A',L:[4],dir:'↓',pdu:[l4,...app],add:[l4.k],f:l4.k,log:c.tr==='tcp'?'TCP: portas → segmento':'UDP: portas → datagrama',
+   t:c.tr==='tcp'?`O <b>TCP</b> acrescenta um cabeçalho de 20 B e a PDU passa a se chamar <b>segmento</b>. As <b>portas</b> identificam os processos: origem ${c.sport} (porta efêmera do navegador) e destino ${c.dport} (servidor ${c.dport==443?'HTTPS':'web'}). Número de sequência e ACK garantem entrega confiável e em ordem. Antes deste segmento já aconteceu o handshake de 3 vias (SYN, SYN-ACK, ACK).`
+    :'O <b>UDP</b> acrescenta um cabeçalho de apenas 8 B: portas de origem e destino (53, DNS), comprimento e checksum. A PDU é um <b>datagrama</b>. Não há conexão nem confirmação: se a consulta se perder, o cliente simplesmente pergunta de novo. Por isso o DNS é tão rápido.'});
+ }
+ const up=l4?[l4,...app]:[P.icmp(),P.dataPing()];
+ if(!l4) app=[];
+ const tot=20+up.reduce((s,p)=>s+p.bytes,0);
+ const ip64=P.ip(c,64,dstIP,tot);
+ add({w:'A',L:[3],dir:'↓',pdu:[ip64,...up],add:l4?['ip']:['ip','icmp','data'],f:'ip',log:l4?'IP: endereços → pacote':'ping gera ICMP; IP → pacote',
+  t:(l4?`O <b>IP</b> acrescenta 20 B com os <b>endereços lógicos</b>: origem ${IPA} e destino ${ipB}. Agora a PDU é um <b>pacote</b>. O campo Protocolo = ${c.proto} diz ao receptor o que vai dentro; o TTL = 64 limita quantos roteadores o pacote pode atravessar.`
+   :`O comando <code>ping</code> gera uma mensagem <b>ICMP Echo Request</b> (tipo 8). O ICMP é um protocolo de controle da camada de Rede e viaja direto dentro do IP, sem TCP nem UDP: por isso as camadas 7 a 4 ficam sem uso neste cenário. O IP acrescenta 20 B com origem ${IPA}, destino ${ipB} e Protocolo = 1. A PDU é um <b>pacote</b>.`)
+   +(far?' Como o destino está em <b>outra rede</b>, o pacote terá de passar por um roteador (o gateway padrão).':' O destino está na <b>mesma rede</b> (mesma máscara), então a entrega será direta, sem roteador.')});
+ const e1=P.eth(MAC.A,far?MAC.R1:MAC.B),f1=P.fcs(far?'0x9C3B6A21':'0x5E07D143');
+ const frame1=[e1,ip64,...up,f1];
+ add({w:'A',L:[2],dir:'↓',pdu:frame1,add:['eth','fcs'],f:'eth',log:'Ethernet: MACs + FCS → quadro',
+  t:'A placa de rede monta o <b>quadro</b> Ethernet: cabeçalho de 14 B com os <b>endereços MAC</b> e o EtherType 0x0800 (há IPv4 dentro), e o <b>FCS</b> de 4 B no final para detectar erros. '
+   +(far?'Atenção: o MAC de destino é o do <b>roteador</b> (gateway padrão), e não o do Host B. O MAC só vale dentro do enlace local; quem leva o pacote até a outra rede é o roteador. O host descobriu esse MAC com o <b>ARP</b>.'
+    :'O MAC de destino é o do próprio Host B, descoberto antes com o <b>ARP</b> (“quem tem 192.168.1.20?”).')});
+ add({w:'A',L:[1],dir:'↓',pdu:frame1,bits:true,mac:e1.fields[0][1],add:[],f:'eth',log:'Física: quadro vira bits e sinal',
+  t:`A camada Física transforma o quadro em <b>bits</b> e os bits em sinal: tensão no par trançado, luz na fibra ou ondas de rádio no Wi-Fi. Antes do quadro vão o <b>preâmbulo</b> (7 B de 10101010) e o <b>SFD</b> (10101011), que sincronizam o relógio do receptor e marcam o início do quadro.`});
+ /* caminho */
+ if(path==='direct') add({w:'wire',L:[],dir:'→',pdu:frame1,bits:true,mac:e1.fields[0][1],add:[],f:'eth',log:'bits atravessam o cabo',
+  t:'Os bits atravessam o cabo até o Host B. O meio físico não “entende” nada do que transporta: só leva sinais de um ponto a outro.'});
+ if(path!=='direct') add({w:'sw',L:[1,2],dir:'↕',pdu:frame1,add:[],f:'eth',log:'switch lê só o MAC de destino',
+  t:`O <b>switch</b> recebe os bits (camada 1), remonta o quadro e lê apenas o <b>MAC de destino</b> (camada 2), ${e1.fields[0][1]}. Consulta a tabela CAM, descobre em que porta está esse MAC e encaminha o quadro só por ela. O quadro sai <b>sem nenhuma alteração</b>: o switch não olha o IP.`});
+ let frameB=frame1;
+ if(far){
+  const ip63=P.ip(c,63,dstIP,tot);
+  add({w:'rt',L:[1,2,3],dir:'↑',pdu:[e1,ip63,...up,f1],gone:['eth','fcs'],add:[],f:'ip',log:'roteador: tira o quadro, lê o IP, TTL−1',
+   t:`O <b>roteador</b> recebe o quadro, confere o FCS e vê que o MAC de destino é o seu. Então <b>descarta o quadro</b> e sobe o pacote até a camada 3: lê o IP de destino (203.0.113.20), consulta a tabela de roteamento e escolhe a interface de saída. O <b>TTL cai de 64 para 63</b> e o checksum do IP é recalculado.`});
+  const e2=P.eth(MAC.R2,MAC.B),f2=P.fcs('0x1D84C0F7');
+  frameB=[e2,ip63,...up,f2];
+  add({w:'rt',L:[3,2,1],dir:'↓',pdu:frameB,add:['eth','fcs'],f:'eth',log:'roteador: quadro novo, MACs novos',
+   t:`Para sair pela outra interface, o roteador monta um <b>quadro novo</b>: MAC de origem = interface do roteador (${MAC.R2}) e MAC de destino = Host B (${MAC.B}). Repare: os <b>endereços IP</b> continuam os mesmos de ponta a ponta, mas os <b>endereços MAC</b> mudam a cada salto.`});
+ }
+ /* receptor */
+ const eB=frameB[0],ipB2=frameB[1];
+ add({w:'B',L:[1],dir:'↑',pdu:frameB,bits:true,mac:eB.fields[0][1],add:[],f:'eth',log:'Física: sinal volta a ser bits',
+  t:'O Host B recebe o sinal e o converte de volta em <b>bits</b>. Usa o preâmbulo para sincronizar o relógio e o SFD para saber onde o quadro começa. Os bits sobem para o Enlace.'});
+ add({w:'B',L:[2],dir:'↑',pdu:frameB,gone:['eth','fcs'],add:[],f:'fcs',log:'confere FCS e MAC, tira o quadro',
+  t:'O Enlace recalcula o CRC e compara com o <b>FCS</b>: bateu, então o quadro está íntegro (se não batesse, seria descartado em silêncio). O MAC de destino é o seu; ele <b>remove cabeçalho e trailer</b> e, pelo EtherType 0x0800, entrega o conteúdo ao IPv4.'});
+ const r3=[ipB2,...up];
+ add({w:'B',L:[3],dir:'↑',pdu:r3,gone:l4?['ip']:[],add:[],f:'ip',log:l4?'confere IP, Protocolo → '+c.tr.toUpperCase():'ICMP Echo Request → Echo Reply',
+  t:l4?`O IP confere que o <b>endereço de destino</b> é o seu. Pelo campo Protocolo = ${c.proto} sabe a quem entregar o conteúdo e remove o cabeçalho IP.${far?' O TTL chegou como 63: um roteador no caminho.':''}`
+   :`O IP confere que o destino é o seu e, pelo Protocolo = 1, entrega ao <b>ICMP</b>. O sistema operacional processa o Echo Request e responde com um <b>Echo Reply</b> (tipo 0), que fará todo o caminho inverso. É essa resposta que aparece no terminal: “Resposta de ${dstIP}: bytes=32 tempo=… TTL=…”. As camadas 4 a 7 nem chegaram a ser usadas.`});
+ if(l4){
+  add({w:'B',L:[4],dir:'↑',pdu:[...up],gone:[l4.k],add:[],f:l4.k,log:'porta → processo certo',
+   t:c.tr==='tcp'?`O TCP usa a <b>porta de destino</b> ${c.dport} para entregar os dados ao processo certo (o servidor ${c.dport==443?'HTTPS':'web'}), confere o número de sequência para manter a ordem e devolve um <b>ACK</b> confirmando o recebimento. Remove o cabeçalho TCP.`
+    :'O UDP entrega o datagrama ao processo que escuta na <b>porta 53</b> (o servidor DNS) e remove o cabeçalho. Sem ACK e sem reordenação: é tudo ou nada.'});
+  add({w:'B',L:[5],dir:'↑',pdu:[...app],add:[],f:app[0].k,log:'sessão: associa à conversa',
+   t:c.tls?'A mensagem pertence à sessão TLS aberta no handshake; as chaves dessa sessão serão usadas para decifrá-la.'
+    :sk==='dns'?'O servidor guarda o ID de transação 0x1A2B para repeti-lo na resposta; é assim que o cliente casa pergunta e resposta.'
+    :'A mensagem é associada à conversa em andamento: a mesma conexão keep-alive e os mesmos cookies identificam o cliente.'});
+  const plain=sk==='dns'?P.dataDns(c):P.data(c);
+  add({w:'B',L:[6],dir:'↑',pdu:c.tls?[app[0],plain]:[plain],gone:c.tls?['tls']:[],add:c.tls?['data']:[],f:'data',log:c.tls?'TLS confere e decifra':'decodifica o formato',
+   t:c.tls?'O TLS confere a tag de autenticação (ninguém alterou nada no caminho) e <b>decifra</b> a mensagem. Remove o cabeçalho de registro TLS: o texto original reaparece.'
+    :sk==='dns'?'O nome em formato de rótulos (<code>3www7exemplo3com2br0</code>) volta a ser <code>www.exemplo.com.br</code>.'
+    :'Os bytes recebidos são interpretados como texto ASCII/UTF-8, o mesmo formato usado pelo emissor.'});
+  add({w:'B',L:[7],dir:'↑',pdu:[plain],add:[],f:'data',log:sk==='dns'?'servidor DNS responde':'servidor recebe o GET',
+   t:sk==='dns'?'O servidor DNS recebe exatamente a consulta que o cliente montou, procura o registro A e responde com o endereço IP de www.exemplo.com.br. A resposta desce a pilha do servidor e sobe a do cliente, pelo caminho inverso.'
+    :`O servidor web recebe exatamente a mensagem que o navegador escreveu: <code>GET /index.html</code>. Ele vai responder com <code>HTTP/1.1 200 OK</code> e a página, e essa resposta fará o caminho inverso: desce a pilha do servidor e sobe a do cliente.${c.tls?' Em todo o trajeto, switch e roteador só viram dados cifrados.':''}`});
+ }
+ return st;
+}
+
+/* ---------- estado ---------- */
+let S=[],i=-1,timer=null,focus=null,lastI=-2;
+const sel={scn:$('#scn'),path:$('#path'),model:$('#model'),spd:$('#spd')};
+try{for(const k of ['scn','path','model','spd']){const v=localStorage.getItem('osi-'+k);if(v&&[...sel[k].options].some(o=>o.value===v))sel[k].value=v}}catch(e){}
+
+/* ---------- palco ---------- */
+function stage(){
+ const path=sel.path.value,top=SC[sel.scn.value].top,m=sel.model.value==='4'?M4:M5;
+ const R=document.documentElement.style;
+ R.setProperty('--sw',path==='direct'?'0px':'minmax(var(--dmin),.55fr)');
+ R.setProperty('--rt',path==='router'?'minmax(var(--dmin),.55fr)':'0px');
+ let h='<div class="hd c" style="grid-area:1/1">TCP/IP</div><div class="hd" style="grid-area:1/2">Host A · emissor</div><div class="hd" style="grid-area:1/5">Host B · receptor</div><div class="hd c tB" style="grid-area:1/6">TCP/IP</div>';
+ for(let L=7;L>=1;L--){
+  const off=L>top?' off':'',d=LY[L];
+  for(const [s,col] of [['A',2],['B',5]])
+   h+=`<div class="cell osi L${L}${off}" id="c${s}${L}" style="grid-area:${row(L)}/${col}" title="${esc(d.short)}"><b>${L}<i>·</i>${d.n}</b><small>${L>top?'não usada neste cenário':esc(d.pdu)}</small></div>`;
+ }
+ for(const b of m){
+  const span=`${row(b.a)}/${row(b.b)+1}`;
+  h+=`<div class="tcp" id="tA${b.a}" style="grid-row:${span};grid-column:1">${b.n}</div><div class="tcp tB" id="tB${b.a}" style="grid-row:${span};grid-column:6">${b.n}</div>`;
+ }
+ if(path!=='direct'){
+  h+=`<div class="devname" style="grid-area:${row(3)}/3">Switch</div>`;
+  h+=`<div class="dev" id="csw2" style="grid-area:${row(2)}/3"><b>L2</b><span>MAC · CAM</span></div><div class="dev" id="csw1" style="grid-area:${row(1)}/3"><b>L1</b><span>portas</span></div>`;
+ }
+ if(path==='router'){
+  h+=`<div class="devname" style="grid-area:${row(4)}/4"><span class="lg">Roteador</span><span class="sm">Rot.</span></div>`;
+  h+=`<div class="dev" id="crt3" style="grid-area:${row(3)}/4"><b>L3</b><span>IP · rotas</span></div><div class="dev" id="crt2" style="grid-area:${row(2)}/4"><b>L2</b><span>quadro</span></div><div class="dev" id="crt1" style="grid-area:${row(1)}/4"><b>L1</b><span>interfaces</span></div>`;
+ }
+ h+='<div class="wlab">meio físico</div><div class="wire" id="wire"></div>';
+ $('#stage').innerHTML=h;
+}
+
+function blockOf(L){const m=sel.model.value==='4'?M4:M5;return m.find(b=>L<=b.a&&L>=b.b)}
+
+/* ---------- PDU ---------- */
+function pduName(s){
+ if(!s)return'';
+ const live=s.pdu.filter(p=>!(s.gone||[]).includes(p.k)).map(p=>p.k);
+ if(s.bits)return'Bits';
+ if(live.includes('eth'))return'Quadro';
+ if(live.includes('ip'))return'Pacote';
+ if(live.includes('tcp'))return'Segmento';
+ if(live.includes('udp'))return'Datagrama';
+ return'Dados';
+}
+function bytesBin(mac){return mac.split(':').map(x=>parseInt(x,16).toString(2).padStart(8,'0')).join(' ')}
+
+function renderPDU(s,animate){
+ const box=$('#pdu');
+ if(!s){box.innerHTML='<p class="note" style="margin:6px 0">Ainda não há PDU. Use <b>Iniciar ▶</b> ou <b>Próximo passo ⏭</b>.</p>';$('#bits').innerHTML='';$('#fields').innerHTML='';$('#pduName').textContent='PDU';$('#pduHint').textContent='';return}
+ const g=s.gone||[],a=s.add||[];
+ box.innerHTML=s.pdu.map(p=>`<button type="button" class="pp L${p.layer}${p.k==='data'?' d':''}${g.includes(p.k)?' gone'+(animate?' anim':''):''}${a.includes(p.k)&&animate?' new':''}${p.k===focus?' sel':''}" data-k="${p.k}"><b>${esc(p.label)}</b><small>${p.bytes} B</small>${p.show?`<span>${esc(p.show)}</span>`:''}</button>`).join('');
+ const live=s.pdu.filter(p=>!g.includes(p.k));
+ const tot=live.reduce((x,p)=>x+p.bytes,0);
+ if(s.bits){
+  $('#bits').innerHTML=`<div class="bits"><span class="p">10101010 10101010 10101010 10101010 10101010 10101010 10101010</span> <span class="s">10101011</span> <span class="m">${bytesBin(s.mac)}</span> …<small>Preâmbulo (7 B) + SFD (1 B), seguidos do MAC de destino byte a byte. No total, ${(tot+8)*8} bits = (${tot} B do quadro + 8 B) × 8. Na linha, o Ethernet envia cada byte começando pelo bit menos significativo.</small></div>`;
+ } else $('#bits').innerHTML='';
+ const name=pduName(s);
+ $('#pduName').textContent='PDU: '+name;
+ $('#pduHint').textContent=g.length?'blocos riscados acabaram de ser removidos (desencapsulamento)':(a.length?'blocos novos acabaram de ser acrescentados (encapsulamento)':'');
+ const fp=s.pdu.find(p=>p.k===focus)||live[0]||s.pdu[0];
+ $('#fields').innerHTML=fp&&fp.fields?`<h4>Campos — ${esc(fp.label)} (${fp.bytes} B)</h4><table>${fp.fields.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table>`:'';
+}
+
+/* ---------- desenho do passo ---------- */
+function cellId(w,L){return w==='A'||w==='B'?'c'+w+L:w==='sw'?'csw'+L:w==='rt'?'crt'+L:null}
+function render(){
+ const s=S[i],c=SC[sel.scn.value];
+ document.querySelectorAll('.osi,.dev').forEach(e=>{e.classList.remove('on','done');e.removeAttribute('data-dir')});
+ document.querySelectorAll('.tcp').forEach(e=>e.classList.remove('on'));
+ for(let j=0;j<=i;j++)for(const L of S[j].L){const e=document.getElementById(cellId(S[j].w,L));if(e)e.classList.add(j===i?'on':'done')}
+ if(s){for(const L of s.L){const e=document.getElementById(cellId(s.w,L));if(e)e.dataset.dir=s.dir;
+   if(s.w==='A'||s.w==='B'){const b=blockOf(L);const t=document.getElementById('t'+s.w+b.a);if(t)t.classList.add('on')}}}
+ const w=$('#wire');if(w)w.classList.toggle('go',!!s&&(s.w==='wire'||s.w==='sw'||s.w==='rt'||(s.w==='A'&&s.L[0]===1)||(s.w==='B'&&s.L[0]===1)));
+ /* textos */
+ const where={A:'Emissor (Host A)',B:'Receptor (Host B)',sw:'Switch',rt:'Roteador',wire:'Meio físico'};
+ if(!s){
+  $('#stNo').textContent=`${S.length} passos neste roteiro`;
+  $('#stTitle').innerHTML='Pronto para enviar';
+  $('#stText').innerHTML=`A mensagem vai <b>descer</b> a pilha do emissor (encapsulamento: cada camada acrescenta seu cabeçalho), atravessar ${sel.path.value==='router'?'um switch e um roteador':sel.path.value==='switch'?'um switch':'o cabo'} e <b>subir</b> a pilha do receptor (desencapsulamento: cada camada lê e remove o cabeçalho que a camada par colocou).${c.top<7?' No ping, só as camadas 1 a 3 trabalham.':''}`;
+ } else {
+  const L0=s.L[0];
+  $('#stNo').textContent=`Passo ${i+1} de ${S.length} · ${where[s.w]}`;
+  const lay=s.w==='A'||s.w==='B'?`camada ${L0} · ${LY[L0].n}`:s.w==='sw'?'camadas 1 e 2':s.w==='rt'?(s.dir==='↑'?'sobe até a camada 3':'desce da camada 3'):'camada 1';
+  const tag=s.w==='A'||(s.w==='rt'&&s.dir==='↓')?'encapsula ↓':s.w==='B'||(s.w==='rt'&&s.dir==='↑')?'desencapsula ↑':'encaminha →';
+  const tcpip=(s.w==='A'||s.w==='B')?` <span class="badge">TCP/IP: ${blockOf(L0).n}</span>`:'';
+  $('#stTitle').innerHTML=`${esc(lay[0].toUpperCase()+lay.slice(1))}<span class="badge">${tag}</span>${tcpip}`;
+  $('#stText').innerHTML=s.t;
+ }
+ /* números */
+ const live=s?s.pdu.filter(p=>!(s.gone||[]).includes(p.k)):[];
+ const pay=s?(live.some(p=>p.k==='data')?c.len:0):0;
+ const tot=live.reduce((x,p)=>x+p.bytes,0)+(s&&s.bits?8:0);
+ const stats=[['PDU',s?pduName(s):'—'],['tamanho',s?tot+' B':'—'],['cabeçalhos',s?(tot-pay)+' B':'—'],['dados úteis',s?pay+' B':'—'],['eficiência',s&&tot?Math.round(pay*100/tot)+'%':'—']];
+ $('#stats').innerHTML=stats.map((x,k)=>`<div class="stat${k===4?' k':''}"><span>${x[0]}</span><strong>${x[1]}</strong></div>`).join('');
+ /* roteiro */
+ document.querySelectorAll('#log li').forEach((li,k)=>{li.className=k<i?'past':k===i?'cur':''});
+ const cur=document.querySelector('#log .cur');if(cur){const lg=$('#log');const t=cur.offsetTop-lg.offsetTop;if(t<lg.scrollTop||t>lg.scrollTop+lg.clientHeight-40)lg.scrollTop=t-60}
+ /* PDU */
+ if(s)focus=s.f;
+ renderPDU(s,i!==lastI&&i===lastI+1);
+ lastI=i;
+ $('#bPrev').disabled=i<0;$('#bNext').disabled=i>=S.length-1;$('#bEnd').disabled=i>=S.length-1;
+ if(i>=S.length-1)stop();
+}
+
+function logHTML(){
+ const col={A:null,B:null,sw:'var(--ink)',rt:'var(--ink)',wire:'var(--mute)'};
+ const who={A:'A',B:'B',sw:'SW',rt:'R',wire:'cabo'};
+ $('#log').innerHTML=S.map((s,k)=>{const L=s.L[0];const dot=(s.w==='A'||s.w==='B')?`var(--l${L})`:col[s.w];
+  return `<li><button type="button" data-i="${k}"><span class="dot" style="background:${dot}"></span><span>${who[s.w]}${(s.w==='A'||s.w==='B')?' · '+L+' '+LY[L].n:''} — ${esc(s.log)}</span></button></li>`}).join('');
+}
+
+function reset(){
+ S=build(sel.scn.value,sel.path.value);i=-1;lastI=-2;focus=null;
+ stop();
+ stage();logHTML();render();
+}
+function go(n){i=Math.max(-1,Math.min(S.length-1,n));render()}
+function play(){if(timer){stop();return}if(i>=S.length-1)go(-1);$('#bPlay').textContent='Pausar ⏸';step();timer=setInterval(step,+sel.spd.value)}
+function step(){if(i>=S.length-1){stop();return}go(i+1)}
+function stop(){clearInterval(timer);timer=null;$('#bPlay').textContent=i>=S.length-1&&S.length?'Repetir ▶':'Iniciar ▶'}
+
+$('#bPlay').addEventListener('click',play);
+$('#bNext').addEventListener('click',()=>{stop();go(i+1)});
+$('#bPrev').addEventListener('click',()=>{stop();lastI=-2;go(i-1)});
+$('#bEnd').addEventListener('click',()=>{stop();lastI=-2;go(S.length-1)});
+$('#bReset').addEventListener('click',reset);
+for(const k of ['scn','path']) sel[k].addEventListener('change',()=>{try{localStorage.setItem('osi-'+k,sel[k].value)}catch(e){}reset()});
+sel.model.addEventListener('change',()=>{try{localStorage.setItem('osi-model',sel.model.value)}catch(e){}stage();lastI=i;render();renderMap()});
+sel.spd.addEventListener('change',()=>{try{localStorage.setItem('osi-spd',sel.spd.value)}catch(e){}if(timer){clearInterval(timer);timer=setInterval(step,+sel.spd.value)}});
+$('#log').addEventListener('click',e=>{const b=e.target.closest('button');if(b){stop();lastI=-2;go(+b.dataset.i)}});
+$('#pdu').addEventListener('click',e=>{const b=e.target.closest('.pp');if(!b)return;focus=b.dataset.k;const s=S[i];lastI=i;renderPDU(s,false)});
+document.addEventListener('keydown',e=>{if(e.target.closest('select,input,textarea'))return;
+ if(e.key==='ArrowRight'){stop();go(i+1)}else if(e.key==='ArrowLeft'){stop();lastI=-2;go(i-1)}});
+
+
+/* ---------- comparação ---------- */
+let selL=4;
+function renderMap(){
+ const m=sel.model.value==='4'?M4:M5;
+ let h='<div class="hd" style="grid-area:1/1">OSI (7)</div><div class="hd c" style="grid-area:1/2">TCP/IP · 4 (RFC 1122)</div><div class="hd c" style="grid-area:1/3">TCP/IP · 5 (didático)</div>';
+ for(let L=7;L>=1;L--)h+=`<button type="button" class="cell osi L${L}${L===selL?' sel':''}" data-l="${L}" style="grid-area:${row(L)}/1"><b>${L}<i>·</i>${LY[L].n}</b><small>${esc(LY[L].pdu)}</small></button>`;
+ for(const [mm,col] of [[M4,2],[M5,3]])for(const b of mm){
+  const mix=b.a===b.b?`color-mix(in srgb,var(--l${b.a}) 22%,var(--bg))`:`linear-gradient(color-mix(in srgb,var(--l${b.a}) 22%,var(--bg)),color-mix(in srgb,var(--l${b.b}) 22%,var(--bg)))`;
+  h+=`<div class="tb" style="grid-row:${row(b.a)}/${row(b.b)+1};grid-column:${col};background:${mix}">${b.n}</div>`;
+ }
+ $('#map').innerHTML=h;
+ const d=LY[selL];
+ $('#det').innerHTML=`<h3><span class="sw L${selL}"></span>Camada ${selL} · ${d.n}</h3>
+ <p style="margin:10px 0 0">${esc(d.fun)}</p>
+ <dl>
+  <dt>PDU</dt><dd>${esc(d.pdu)}</dd>
+  <dt>Endereço</dt><dd>${esc(d.addr)}</dd>
+  <dt>No TCP/IP</dt><dd>${esc(M4.find(b=>selL<=b.a&&selL>=b.b).n)} (4 camadas) · ${esc(M5.find(b=>selL<=b.a&&selL>=b.b).n)} (5 camadas)</dd>
+  <dt>Protocolos e padrões</dt><dd><ul class="chips">${d.prot.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></dd>
+  <dt>Equipamentos</dt><dd>${esc(d.dev.join(' · '))}</dd>
+  <dt>Analogia do correio</dt><dd>${esc(d.ana)}</dd>
+ </dl>`;
+}
+$('#map').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b){selL=+b.dataset.l;renderMap()}});
+
+const DIFF=[
+ ['Natureza','Modelo de referência conceitual (ISO 7498, de 1984; revisto como ISO/IEC 7498-1 em 1994)','Arquitetura com protocolos reais; padrão de fato da Internet (RFC 1122, 1989)'],
+ ['Ordem de criação','Primeiro o modelo, depois os protocolos','Primeiro os protocolos (ARPANET), depois o modelo'],
+ ['Número de camadas','7','4 na RFC 1122 (Aplicação, Transporte, Internet e Enlace, também chamada de acesso à rede); 5 no modelo didático usado em livros-texto'],
+ ['Sessão e Apresentação','Camadas próprias','Funções feitas pela aplicação (bibliotecas TLS, formatos como JSON)'],
+ ['Camada de rede','Prevê serviço com e sem conexão','Só sem conexão: o IP entrega no melhor esforço'],
+ ['Confiabilidade','Pode aparecer em várias camadas','Fim a fim, no TCP; o núcleo da rede fica simples'],
+ ['Uso hoje','Vocabulário para ensinar, projetar e diagnosticar (“é problema de camada 2”)','O que de fato roda em hosts, roteadores e na nuvem']
+];
+$('#diff').innerHTML='<thead><tr><th>Aspecto</th><th>Modelo OSI</th><th>Pilha TCP/IP</th></tr></thead><tbody>'+DIFF.map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')+'</tbody>';
+
+const REF=[
+ ['Encapsulamento','No emissor, cada camada recebe os dados da camada de cima (SDU) e acrescenta o seu cabeçalho (e, no Enlace, também um trailer), formando a sua PDU.'],
+ ['Desencapsulamento','No receptor, cada camada lê o cabeçalho colocado pela camada par do emissor, age conforme ele e o remove antes de entregar o restante à camada de cima.'],
+ ['PDU','Unidade de dados de protocolo: dados (camadas 5 a 7), segmento ou datagrama (4), pacote (3), quadro (2) e bit (1).'],
+ ['Comunicação entre pares','Cada camada “conversa” apenas com a mesma camada do outro lado, por meio do seu cabeçalho, usando os serviços da camada de baixo.'],
+ ['Porta','Número de 16 bits do Transporte que identifica o processo: 80 (HTTP), 443 (HTTPS), 53 (DNS). Portas efêmeras do cliente são sorteadas numa faixa alta: 49152 a 65535 pela IANA (o Linux usa 32768 a 60999).'],
+ ['Endereço IP','Endereço lógico da camada de Rede; vale de ponta a ponta e não muda ao passar por roteadores (exceto com NAT).'],
+ ['Endereço MAC','Endereço físico do Enlace, gravado na placa de rede; vale só dentro do enlace local e muda a cada salto.'],
+ ['ARP','Descobre o MAC correspondente a um IP da rede local (o do destino ou o do gateway).'],
+ ['TTL','Campo do IP decrementado a cada roteador; ao chegar a zero o pacote é descartado e um ICMP “tempo excedido” é enviado. O traceroute usa isso.'],
+ ['FCS / CRC','Sequência de verificação do quadro, no final do Ethernet; o receptor recalcula o CRC-32 e descarta o quadro se não bater.'],
+ ['Preâmbulo e SFD','8 B antes do quadro Ethernet para sincronizar o relógio do receptor e marcar o início do quadro.'],
+ ['Overhead e eficiência','Bytes de cabeçalho em relação ao total transmitido. Mensagens pequenas pagam proporcionalmente mais cabeçalho.'],
+ ['Switch × roteador','O switch decide pelo MAC (camada 2) e não altera o quadro; o roteador decide pelo IP (camada 3), decrementa o TTL e monta um quadro novo.']
+];
+$('#ref').innerHTML='<thead><tr><th>Conceito</th><th>Descrição</th></tr></thead><tbody>'+REF.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')+'</tbody>';
+
+/* ---------- teste ---------- */
+const Q=[
+ ['Em qual camada o roteador decide o caminho do pacote?',3,'O roteamento usa o endereço IP, da camada de Rede.'],
+ ['Qual camada acrescenta as portas de origem e de destino?',4,'Portas são do Transporte (TCP ou UDP) e identificam processos.'],
+ ['O switch encaminha quadros consultando a tabela CAM. Em qual camada ele atua?',2,'A tabela CAM associa endereços MAC a portas: camada de Enlace.'],
+ ['Codificação UTF-8, compressão e criptografia são funções de qual camada?',6,'Representar, comprimir e cifrar os dados é papel da Apresentação.'],
+ ['Qual camada controla o início, a manutenção e o encerramento do diálogo entre aplicações?',5,'É a função da camada de Sessão.'],
+ ['Hub, repetidor, cabos e conectores pertencem a qual camada?',1,'Eles só lidam com sinais e bits: camada Física.'],
+ ['O protocolo HTTP pertence a qual camada?',7,'HTTP define as mensagens entre navegador e servidor: camada de Aplicação.'],
+ ['Em qual camada fica o endereço IP?',3,'O IP é o endereço lógico da camada de Rede.'],
+ ['Em qual camada fica o endereço MAC?',2,'O MAC é o endereço físico usado pelo Enlace.'],
+ ['O FCS (CRC-32) que detecta erros no quadro é responsabilidade de qual camada?',2,'O FCS é o trailer do quadro, na camada de Enlace.'],
+ ['A PDU chamada “segmento” pertence a qual camada?',4,'Segmento (TCP) e datagrama (UDP) são as PDUs do Transporte.'],
+ ['A PDU chamada “pacote” pertence a qual camada?',3,'Pacote é a PDU da camada de Rede.'],
+ ['O UDP pertence a qual camada?',4,'O UDP é um protocolo de Transporte, sem conexão.'],
+ ['O DNS pertence a qual camada?',7,'O DNS é um serviço de Aplicação (que usa UDP ou TCP, porta 53).'],
+ ['Qual camada converte bits em sinais elétricos, ópticos ou de rádio?',1,'É a camada Física.'],
+ ['Na pilha TCP/IP de 4 camadas, a camada Internet corresponde a qual camada OSI?',3,'Internet (TCP/IP) ≈ Rede (OSI): é onde ficam o IP e o ICMP.'],
+ ['O TTL que o roteador decrementa fica no cabeçalho de qual camada?',3,'O TTL é um campo do cabeçalho IP.'],
+ ['O ICMP, usado pelo ping, é um protocolo de qual camada?',3,'O ICMP viaja dentro do IP e pertence à camada de Rede.'],
+ ['O TCP garante entrega confiável e em ordem. Em qual camada ele está?',4,'Confiabilidade fim a fim é função do Transporte.'],
+ ['No TCP/IP, as funções de Sessão e Apresentação do OSI ficam junto de qual camada OSI?',7,'No TCP/IP, Sessão, Apresentação e Aplicação formam uma só camada: a de Aplicação.']
+];
+let qo=[],qi=0,qok=0,qn=0,qdone=false;
+function shuffle(a){for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a}
+function qnew(){if(!qo.length||qi>=qo.length){qo=shuffle(Q.map((_,k)=>k));qi=0}
+ const q=Q[qo[qi]];qdone=false;$('#qq').textContent=q[0];$('#qfb').innerHTML='';
+ $('#qopts').innerHTML=[7,6,5,4,3,2,1].map(L=>`<button type="button" class="L${L}" data-l="${L}">${L} · ${LY[L].n}</button>`).join('');
+ $('#qscore').textContent=qn?`acertos: ${qok} de ${qn}`:'';}
+$('#qopts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||qdone)return;qdone=true;
+ const q=Q[qo[qi]],L=+b.dataset.l,ok=L===q[1];qn++;if(ok)qok++;
+ document.querySelectorAll('#qopts button').forEach(x=>{const v=+x.dataset.l;if(v===q[1])x.classList.add('right');else if(x===b)x.classList.add('wrong');else x.classList.add('dim')});
+ $('#qfb').innerHTML=`<span class="${ok?'r':'w'}">${ok?'Certo!':'Não foi dessa vez. A resposta é a camada '+q[1]+' · '+LY[q[1]].n+'.'}</span> ${esc(q[2])}`;
+ $('#qscore').textContent=`acertos: ${qok} de ${qn}`;});
+$('#qnext').addEventListener('click',()=>{qi++;qnew()});
+
+/* ---------- links diretos: #perfil=http|https|dns|ping&caminho=router|switch|direct&modelo=4|5&passo=N|fim ---------- */
+function hash(){
+ const h=new URLSearchParams(location.hash.slice(1));
+ for(const [q,k] of [['perfil','scn'],['caminho','path'],['modelo','model']]){const v=h.get(q);if(v&&[...sel[k].options].some(o=>o.value===v))sel[k].value=v}
+ reset();renderMap();
+ if(h.has('fim'))go(S.length-1);else if(+h.get('passo')>0)go(+h.get('passo')-1);
+}
+addEventListener('hashchange',hash);
+hash();qnew();
+}
+</script>
+<footer class="bb-foot">Simulador · versão 1.0.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> (uso livre com crédito ao autor, sem fins comerciais e sem modificações) · <a href="../../">Bits&amp;Bytes · B&amp;BLab</a></footer>
+</body>
+</html>

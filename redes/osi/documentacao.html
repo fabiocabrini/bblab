@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Documentação · Simulador Modelo OSI × Pilha TCP/IP — Encapsulamento e desencapsulamento</title>
+<meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
+<meta name="version" content="1.0.0">
+<meta name="license" content="CC BY-NC-ND 4.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: sumário fixo à esquerda em telas largas; texto em coluna de ~70 caracteres; cada experimento é um bloco com código e passos. */
+:root {
+  --bg: #f4f6f8; --paper: #ffffff; --ink: #17202b; --muted: #5a6573; --line: #d6dce3;
+  --hi: #1f6fe0; --act: #c9840c; --act-bg: #fff3d6; --code-bg: #f1f4f7; --ok: #18794e; --warn-bg: #fdecea; --warn: #b42318;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0e1318; --paper: #151c24; --ink: #e5eaf0; --muted: #96a2b0; --line: #2a3541;
+    --hi: #5aa2ff; --act: #f0b03a; --act-bg: #3a2b0e; --code-bg: #10161d; --ok: #4cc38a; --warn-bg: #3b1a17; --warn: #ff8a7f; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #0e1318; --paper: #151c24; --ink: #e5eaf0; --muted: #96a2b0; --line: #2a3541;
+  --hi: #5aa2ff; --act: #f0b03a; --act-bg: #3a2b0e; --code-bg: #10161d; --ok: #4cc38a; --warn-bg: #3b1a17; --warn: #ff8a7f; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.62 var(--f-body); }
+a { color: var(--hi); }
+.wrap { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 32px; max-width: 1180px; margin: 0 auto;
+  padding-block: 28px 60px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+nav.toc { position: sticky; top: 20px; align-self: start; font-size: 14px; max-height: calc(100vh - 40px); overflow: auto; }
+nav.toc b { font: 600 11px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: block; margin: 0 0 8px; }
+nav.toc ol { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 3px; }
+nav.toc a { color: var(--ink); text-decoration: none; display: block; padding: 2px 8px; border-radius: 4px; }
+nav.toc a:hover { background: var(--paper); color: var(--hi); }
+nav.toc .n { font-family: var(--f-mono); color: var(--muted); font-size: 12px; margin-right: 6px; }
+main { min-width: 0; }
+@media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr); } nav.toc { position: static; max-height: none; } }
+article { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 34px clamp(18px, 5vw, 56px) 44px; }
+.cover { border-bottom: 1px solid var(--line); padding-bottom: 26px; margin-bottom: 8px; }
+.eyebrow { font: 600 12px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--act); }
+h1 { font: 700 clamp(30px, 5vw, 46px)/1.08 var(--f-display); letter-spacing: -0.02em; margin: 10px 0 14px; text-wrap: balance; }
+.lead { font-size: 18.5px; color: var(--muted); max-width: 62ch; margin: 0; }
+.cover .meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; font: 13px var(--f-mono); color: var(--muted); }
+.cover .go { display: inline-block; margin-top: 20px; background: var(--ink); color: var(--paper); text-decoration: none; padding: 10px 16px; border-radius: 6px; font-weight: 600; }
+h2 { font: 700 27px/1.2 var(--f-display); margin: 52px 0 12px; letter-spacing: -0.01em; text-wrap: balance; scroll-margin-top: 16px; }
+h2 .num { font: 600 14px var(--f-mono); color: var(--act); display: block; letter-spacing: .06em; margin-bottom: 4px; }
+h3 { font: 600 18px/1.3 var(--f-display); margin: 26px 0 8px; }
+p, li { max-width: 70ch; }
+.mono, code { font-family: var(--f-mono); font-size: .9em; }
+p code, li code, td code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; font: 13.5px/1.55 var(--f-mono); margin: 12px 0; }
+pre code { background: none; padding: 0; font-size: inherit; }
+pre .cm { color: var(--muted); }
+pre .lb { color: var(--act); font-weight: 600; }
+pre .mn { color: var(--hi); font-weight: 600; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; margin: 12px 0; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 600 11.5px var(--f-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.tbl { overflow-x: auto; }
+td.c, th.c { text-align: center; }
+.mono-col td:nth-child(-n+3) { font-family: var(--f-mono); white-space: nowrap; }
+.note { border-left: 4px solid var(--act); background: var(--act-bg); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0; }
+.note.warn { border-color: var(--warn); background: var(--warn-bg); }
+.note p { margin: 4px 0; }
+.exp { border-top: 1px solid var(--line); margin-top: 52px; }
+.exp-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.exp-head h2 { margin-top: 32px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 12px; }
+.chip { font: 600 12px var(--f-mono); border: 1px solid var(--line); border-radius: 99px; padding: 2px 9px; color: var(--muted); }
+.chip.new { color: var(--hi); border-color: var(--hi); }
+.open { display: inline-flex; gap: 6px; align-items: center; font: 600 14px var(--f-body); text-decoration: none; border: 1px solid var(--hi); color: var(--hi); padding: 6px 12px; border-radius: 6px; white-space: nowrap; }
+.open:hover { background: var(--hi); color: var(--paper); }
+.goal { font-size: 17px; }
+.goal b { color: var(--act); font-family: var(--f-mono); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; margin-right: 6px; }
+ol.steps { padding-left: 22px; }
+ol.steps li { margin: 5px 0; }
+details { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; margin: 10px 0; }
+details summary { cursor: pointer; font-weight: 600; }
+details[open] summary { margin-bottom: 6px; }
+.q li { margin: 8px 0; }
+.challenge { border: 1px dashed var(--act); border-radius: 8px; padding: 12px 16px; margin: 14px 0; }
+.challenge b { font: 600 12px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--act); }
+.phases { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin: 14px 0; }
+.phases div { border: 1px solid var(--line); border-radius: 6px; padding: 8px 4px; text-align: center; font-size: 12px; line-height: 1.3; }
+.phases b { display: block; font: 700 16px var(--f-display); }
+.phases .a { background: var(--code-bg); } .phases .m { background: var(--act-bg); } .phases .x { background: var(--paper); }
+@media (max-width: 640px) { .phases { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.addr { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; font: 600 13px var(--f-mono); text-align: center; margin: 12px 0; max-width: 520px; }
+.addr span { padding: 6px 0; border-radius: 4px; }
+.addr .c { background: var(--act-bg); } .addr .r { background: var(--code-bg); border: 1px solid var(--line); } .addr .k { background: transparent; border: 1px solid var(--hi); color: var(--hi); }
+.addr small { grid-column: span 2; font: 11px var(--f-body); color: var(--muted); }
+.addr small.k4 { grid-column: span 4; }
+figure.tempo { margin: 18px 0; }
+.nw code { white-space: nowrap; }
+figure.tempo .sc { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; padding: 8px 6px 4px; background: var(--paper); }
+figure.tempo svg { display: block; width: 100%; min-width: 640px; height: auto; }
+figure.tempo figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.t-lbl { fill: var(--muted); font: 11px var(--f-mono); } .t-st { fill: var(--ink); font: 600 11px var(--f-mono); }
+.t-ins { fill: var(--hi); font: 600 11px var(--f-mono); } .t-hex { fill: var(--muted); font: 10px var(--f-mono); }
+.t-cap { fill: var(--ink); font: 10.5px var(--f-body); } .t-br { fill: none; stroke: var(--muted); stroke-width: 1; }
+.t-grid { stroke: var(--line); stroke-width: 1; } .t-a { fill: var(--code-bg); } .t-m { fill: var(--act-bg); }
+.t-hi { stroke: var(--hi); stroke-width: 2.4; } .t-lo { stroke: var(--muted); stroke-width: 1.5; opacity: .75; }
+.t-z { stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 4 3; } .t-edge { stroke: var(--muted); stroke-width: 1; }
+.t-b1 { stroke: var(--ink); stroke-width: 1.2; } .t-b2 { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; }
+.sw { display: inline-block; width: 22px; height: 0; vertical-align: middle; margin-right: 4px; border-top: 3px solid var(--hi); }
+.sw.lo { border-top: 2px solid var(--muted); } .sw.z { border-top: 2px dashed var(--warn); }
+@media print { figure.tempo { break-inside: avoid; } figure.tempo svg { min-width: 0; } }
+figure.blocos { margin: 18px 0; }
+figure.blocos .sc { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+figure.blocos svg { display: block; width: 100%; min-width: 680px; height: auto; }
+figure.blocos figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.bl-escuro { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bl-claro { display: none; } :root:not([data-theme="light"]) .bl-escuro { display: inline; } }
+:root[data-theme="dark"] .bl-claro { display: none; } :root[data-theme="dark"] .bl-escuro { display: inline; }
+.mk circle { fill: var(--act); stroke: var(--paper); stroke-width: 2.5; } .mk text { fill: #fff; font: 700 12px var(--f-body); }
+.nb { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 99px; background: var(--act); color: #fff; font: 700 12px var(--f-body); padding: 0 4px; }
+td .nb { margin-top: 1px; }
+.pins td:first-child { font-family: var(--f-mono); white-space: nowrap; }
+@media print { figure.blocos { break-inside: avoid; } figure.blocos svg { min-width: 0; } }
+footer { color: var(--muted); font-size: 13px; margin-top: 40px; border-top: 1px solid var(--line); padding-top: 16px; }
+@media print { nav.toc, .open, .cover .go { display: none; } .wrap { display: block; padding: 0; } article { border: 0; padding: 0; } details { break-inside: avoid; } .exp { break-before: page; } }
+
+/* acréscimos para documentação gerada de README */
+h4 { font: 600 16px/1.3 var(--f-display); margin: 20px 0 6px; }
+figure.capa { margin: 22px 0 6px; }
+figure.capa img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+.capa-leg { font-size: 14px; color: var(--muted); margin: 6px 0 0; }
+pre code { font: inherit; background: none; padding: 0; }
+a.pl { text-decoration: none; } a.pl code { color: var(--hi); border: 1px solid var(--hi); }
+a.pl:hover code { background: var(--hi); color: var(--paper); }
+.part-sub { list-style: none; padding: 0 0 0 14px; margin: 2px 0 6px; display: grid; gap: 1px; font-size: 13px; }
+.part-sub a { color: var(--muted); padding: 1px 8px; }
+.exp-body > p:first-child { margin-top: 4px; }
+.note > :first-child { margin-top: 0; } .note > :last-child { margin-bottom: 0; }
+li > ul, li > ol { margin: 4px 0; }
+</style>
+<style id="bb-css">
+.bb-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px max(16px,env(safe-area-inset-left,0px));background:#0F1B2D;color:#e6ebf1;
+  font:500 13px/1.3 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;position:relative;z-index:1000}
+.bb-bar a{color:inherit;text-decoration:none}.bb-home{font-weight:700;letter-spacing:.01em;display:inline-flex;align-items:center;gap:7px}.bb-home svg{flex:none;display:block}.bb-home i{font-style:normal;color:#FBBF24}.bb-home b{color:#2DD4BF}
+.bb-sep,.bb-cat,.bb-ver{color:#9aa6b4}.bb-grow{flex:1}.bb-ver{font:12px ui-monospace,Menlo,Consolas,monospace}
+.bb-btn{border:1px solid #f0b03a;color:#f0b03a!important;padding:4px 11px;border-radius:6px;font-weight:600}
+.bb-btn:hover{background:#f0b03a;color:#0f141b!important}
+button.bb-tema{background:none;font:600 15px/1 system-ui,-apple-system,"Segoe UI",sans-serif;padding:4px 9px;cursor:pointer;min-height:26px}
+.bb-foot{text-align:center;font:12px/1.6 "IBM Plex Sans",system-ui,sans-serif;color:#7d8896;padding:18px 16px 30px}
+.bb-foot a{color:inherit}
+</style>
+</head>
+<body>
+<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="22" height="22" aria-hidden="true"><defs><clipPath id="bb-f"><path d="M52 14 V46 L24 96 Q20 106 30 106 H90 Q100 106 96 96 L68 46 V14 Z"/></clipPath></defs><path clip-path="url(#bb-f)" d="M0 84 H42 V70 H56 V84 H70 V70 H120 V120 H0 Z" fill="#2DD4BF"/><rect x="57" y="54" width="7" height="7" fill="#FBBF24"/><rect x="59" y="40" width="5" height="5" fill="#FBBF24"/><rect x="56" y="28" width="4" height="4" fill="#FBBF24"/><path d="M52 14 V46 L24 96 Q20 106 30 106 H90 Q100 106 96 96 L68 46 V14" fill="none" stroke="#F1F5F9" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><path d="M44 14 H76" stroke="#F1F5F9" stroke-width="6" stroke-linecap="round"/></svg><span>Bits&amp;Bytes · B<i>&amp;</i>B<b>Lab</b></span></a><span class="bb-sep">/</span><span class="bb-cat">Redes de Computadores</span><span class="bb-grow"></span><span class="bb-ver">v1.0.0</span><a class="bb-btn" href="osi-tcpip-simulator.html">Abrir o simulador</a><button type="button" class="bb-btn bb-tema" title="Tema claro/escuro" aria-label="Alternar tema claro/escuro">◐</button></nav><script id="bb-tema-js">document.querySelector('.bb-tema').addEventListener('click',function(){var r=document.documentElement,d=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=d?'light':'dark';try{localStorage.setItem('bblab-tema',r.dataset.theme)}catch(e){}});</script>
+<div class="wrap">
+<nav class="toc" aria-label="Sumário">
+<b>Sumário</b><ol><li><a href="#1-teoria--modelos-de-camadas">Teoria</a><ol class="part-sub"><li><a href="#11-por-que-dividir-a-rede-em-camadas">Por que dividir a rede em camadas</a></li><li><a href="#12-as-sete-camadas-do-modelo-osi">As sete camadas do modelo OSI</a></li><li><a href="#13-a-pilha-tcpip">A pilha TCP/IP</a></li><li><a href="#14-encapsulamento-e-desencapsulamento">Encapsulamento e desencapsulamento</a></li><li><a href="#15-cada-cabeçalho-custa-bytes">Cada cabeçalho custa bytes</a></li><li><a href="#16-switch-roteador-e-os-dois-tipos-de-endereço">Switch, roteador e os dois tipos de endereço</a></li><li><a href="#17-o-ping-não-usa-as-camadas-4-a-7">O ping não usa as camadas 4 a 7</a></li></ol></li><li><a href="#2-guia-do-simulador">Guia do Simulador</a><ol class="part-sub"><li><a href="#21-controles">Controles</a></li><li><a href="#22-leitura-da-tela">Leitura da tela</a></li><li><a href="#23-comparação-teste-e-glossário">Comparação, teste e glossário</a></li><li><a href="#24-links-diretos-para-experimentos">Links diretos para experimentos</a></li><li><a href="#25-simplificações-do-modelo">Simplificações do modelo</a></li></ol></li></ol><b>Experimentos</b><ol><li><a href="#experimento-1--do-get-ao-bit"><span class="n">01</span>Do GET ao bit</a></li><li><a href="#experimento-2--http--https"><span class="n">02</span>HTTP × HTTPS</a></li><li><a href="#experimento-3--o-que-muda-num-roteador"><span class="n">03</span>O que muda num roteador</a></li><li><a href="#experimento-4--dns-sobre-udp"><span class="n">04</span>DNS sobre UDP</a></li><li><a href="#experimento-5--ping-só-três-camadas"><span class="n">05</span>Ping: só três camadas</a></li><li><a href="#experimento-6--4-ou-5-camadas"><span class="n">06</span>4 ou 5 camadas?</a></li></ol><b>Consulta</b><ol><li><a href="#4-referências">Referências</a></li></ol>
+</nav>
+<main>
+<article>
+<header class="cover">
+  <div class="eyebrow">Documentação · Redes de Computadores</div>
+  <h1>Simulador Modelo OSI × Pilha TCP/IP — Encapsulamento e desencapsulamento</h1>
+  <p class="lead">Documento de referência teórica e guia de uso do simulador interativo.</p>
+  <div class="meta"><span>Versão 1.0.0</span><span>Prof. Dr. Fábio Henrique Cabrini</span><span>Licença CC BY-NC-ND 4.0</span></div>
+  <a class="go" href="osi-tcpip-simulator.html">Abrir o simulador ▶</a>
+  <figure class="capa"><img src="osi-tcpip-simulator.png" alt="Simulador — cenário HTTPS por switch e roteador, passo 10: o roteador montou um quadro novo, com MACs novos, para o pacote que já tinha TTL 63"></figure><p class="capa-leg"><i>Cenário <b>HTTPS</b>, caminho <b>switch e roteador</b>, passo 10 de 17. O roteador descartou o quadro que chegou, decrementou o TTL de 64 para 63 e montou um <b>quadro novo</b> com os MACs da outra rede. Os endereços IP não mudaram: ver <a href="#experimento-3--o-que-muda-num-roteador">Experimento 3</a>.</i></p>
+</header>
+<div class="note"><p><b>Por que um simulador de modelo de camadas?</b> Decorar a tabela das sete camadas é fácil; difícil é ver o que cada uma <b>faz</b> com a mensagem. Aqui a mesma requisição desce a pilha do emissor ganhando cabeçalhos, atravessa um switch (que só olha o MAC) e um roteador (que troca o quadro inteiro) e sobe a pilha do receptor perdendo os cabeçalhos na ordem inversa. A cada passo aparecem a PDU, os campos de cada cabeçalho, o tamanho e a eficiência.</p></div>
+<section id="1-teoria--modelos-de-camadas">
+<h2><span class="num">PARTE 1</span>Teoria — Modelos de camadas</h2>
+<h3 id="11-por-que-dividir-a-rede-em-camadas">1.1 Por que dividir a rede em camadas</h3>
+<p>Uma comunicação em rede envolve problemas muito diferentes: transformar bits em sinais, entregar um quadro ao vizinho, achar o caminho entre redes, entregar os dados ao programa certo e combinar o formato das mensagens. Dividir esse trabalho em <b>camadas</b> permite que cada uma resolva um problema só, usando os serviços da camada de baixo e oferecendo serviços à de cima. Trocar o Wi-Fi por fibra, por exemplo, não exige mudar o navegador.</p>
+<p>Cada camada conversa com a <b>camada par</b> do outro lado por meio do seu <b>cabeçalho</b>: o TCP do emissor escreve portas e números de sequência que só o TCP do receptor lê. Essa conversa é lógica; fisicamente, os dados descem até o meio físico e sobem do outro lado.</p>
+<h3 id="12-as-sete-camadas-do-modelo-osi">1.2 As sete camadas do modelo OSI</h3>
+<p>O modelo OSI (<i>Open Systems Interconnection</i>) foi publicado pela ISO em 1984 (ISO 7498, revisto como ISO/IEC 7498-1 em 1994). É um <b>modelo de referência</b>: descreve funções, não protocolos obrigatórios.</p>
+<div class="tbl"><table><tr><th>Camada</th><th>Função</th><th>PDU</th><th>Endereço</th><th>Exemplos</th></tr><tr><td>7 · Aplicação</td><td>Serviços para os programas do usuário</td><td>dados (mensagem)</td><td>nome, URL</td><td>HTTP, DNS, SMTP, SSH, MQTT</td></tr><tr><td>6 · Apresentação</td><td>Formato, compressão e criptografia</td><td>dados</td><td>—</td><td>UTF-8, JSON, ASN.1, TLS</td></tr><tr><td>5 · Sessão</td><td>Controle do diálogo entre aplicações</td><td>dados</td><td>identificador de sessão</td><td>RPC, NetBIOS, sessão TLS</td></tr><tr><td>4 · Transporte</td><td>Entrega fim a fim entre processos</td><td>segmento (TCP) / datagrama (UDP)</td><td>porta</td><td>TCP, UDP, QUIC</td></tr><tr><td>3 · Rede</td><td>Endereço lógico e roteamento entre redes</td><td>pacote</td><td>IP</td><td>IPv4, IPv6, ICMP, OSPF</td></tr><tr><td>2 · Enlace</td><td>Entrega nó a nó, quadro e detecção de erros</td><td>quadro</td><td>MAC</td><td>Ethernet, Wi-Fi, PPP, ARP</td></tr><tr><td>1 · Física</td><td>Bits como sinais no meio</td><td>bit</td><td>—</td><td>1000BASE-T, fibra, rádio</td></tr></table></div>
+<p>Um recurso clássico para memorizar de cima para baixo é a frase <i>All People Seem To Need Data Processing</i>.</p>
+<h3 id="13-a-pilha-tcpip">1.3 A pilha TCP/IP</h3>
+<p>O TCP/IP nasceu ao contrário do OSI: primeiro vieram os protocolos da ARPANET, depois o modelo. A <b>RFC 1122</b> (1989) descreve <b>4 camadas</b>: Aplicação, Transporte, Internet e Enlace (em português também chamada de <i>acesso à rede</i>). Muitos livros-texto usam um <b>modelo híbrido de 5 camadas</b>, que separa Enlace e Física. O simulador mostra os dois.</p>
+<div class="tbl"><table><tr><th>OSI</th><th>TCP/IP de 4 camadas</th><th>TCP/IP de 5 camadas</th></tr><tr><td>7 Aplicação, 6 Apresentação, 5 Sessão</td><td>Aplicação</td><td>Aplicação</td></tr><tr><td>4 Transporte</td><td>Transporte</td><td>Transporte</td></tr><tr><td>3 Rede</td><td>Internet</td><td>Rede</td></tr><tr><td>2 Enlace, 1 Física</td><td>Enlace (acesso à rede)</td><td>Enlace e Física</td></tr></table></div>
+<p>Sessão e Apresentação não desaparecem no TCP/IP: suas funções passam a ser feitas pela própria aplicação e por bibliotecas. O TLS é o exemplo mais importante. Ele <b>cifra</b> (função de Apresentação) e mantém uma <b>sessão</b> retomável (função de Sessão), mas roda entre a aplicação e o TCP, sem uma camada própria na pilha.</p>
+<h3 id="14-encapsulamento-e-desencapsulamento">1.4 Encapsulamento e desencapsulamento</h3>
+<p>No emissor, cada camada recebe os dados da camada de cima (a <b>SDU</b>), acrescenta o seu cabeçalho e forma a sua <b>PDU</b>. No Enlace há também um <b>trailer</b>, o FCS. No receptor acontece o inverso: cada camada lê o cabeçalho que a camada par colocou, age conforme ele e o remove antes de entregar o restante para cima.</p>
+<pre><code>Aplicação    [ dados ]
+Transporte   [TCP][ dados ]                      segmento
+Rede         [IP][TCP][ dados ]                  pacote
+Enlace       [Eth][IP][TCP][ dados ][FCS]        quadro
+Física       preâmbulo + SFD + bits do quadro    bits</code></pre>
+<p>Os campos que ligam uma camada à seguinte dizem <b>a quem entregar</b> o conteúdo. O EtherType 0x0800 indica IPv4 dentro do quadro. O campo Protocolo do IP vale 6 para TCP, 17 para UDP e 1 para ICMP. A porta de destino aponta o processo.</p>
+<h3 id="15-cada-cabeçalho-custa-bytes">1.5 Cada cabeçalho custa bytes</h3>
+<div class="tbl"><table><tr><th>Cabeçalho</th><th>Tamanho no simulador</th></tr><tr><td>Registro TLS 1.3</td><td>5 B de cabeçalho + 1 B de tipo + 16 B de tag</td></tr><tr><td>TCP</td><td>20 B (sem opções)</td></tr><tr><td>UDP</td><td>8 B</td></tr><tr><td>ICMP Echo</td><td>8 B</td></tr><tr><td>IPv4</td><td>20 B (sem opções)</td></tr><tr><td>Ethernet</td><td>14 B de cabeçalho + 4 B de FCS</td></tr><tr><td>Física</td><td>7 B de preâmbulo + 1 B de SFD</td></tr></table></div>
+<p>A <b>eficiência</b> é a fração de dados úteis no total transmitido. Mensagens pequenas pagam proporcionalmente mais cabeçalho.</p>
+<h3 id="16-switch-roteador-e-os-dois-tipos-de-endereço">1.6 Switch, roteador e os dois tipos de endereço</h3>
+<ul><li>O <b>switch</b> atua nas camadas 1 e 2: lê o <b>MAC de destino</b>, consulta a tabela CAM e encaminha o quadro <b>sem alterá-lo</b>.</li><li>O <b>roteador</b> atua até a camada 3. Ele descarta o quadro recebido, lê o <b>IP de destino</b>, consulta a tabela de rotas, decrementa o <b>TTL</b>, recalcula o checksum do IP e monta um <b>quadro novo</b> para o próximo enlace.</li><li>Por isso o <b>endereço IP vale de ponta a ponta</b> (sem NAT), enquanto o <b>endereço MAC vale só dentro de cada enlace</b> e muda a cada salto. Quando o destino está em outra rede, o MAC de destino do primeiro quadro é o do <b>gateway padrão</b>, descoberto pelo ARP.</li></ul>
+<h3 id="17-o-ping-não-usa-as-camadas-4-a-7">1.7 O ping não usa as camadas 4 a 7</h3>
+<p>O ICMP é um protocolo de controle da camada de Rede e viaja direto dentro do IP, com Protocolo = 1. O <code>ping</code> envia um <i>Echo Request</i> (tipo 8) e o destino responde com um <i>Echo Reply</i> (tipo 0). Não há porta nem TCP ou UDP no caminho.</p>
+</section><section id="2-guia-do-simulador">
+<h2><span class="num">PARTE 2</span>Guia do Simulador</h2>
+<h3 id="21-controles">2.1 Controles</h3>
+<div class="tbl"><table><tr><th>Controle</th><th>O que faz</th></tr><tr><td><b>cenário</b></td><td>O que é enviado: página web (HTTP sobre TCP), página web segura (HTTPS: TLS + TCP), consulta DNS (UDP) ou ping (ICMP direto no IP)</td></tr><tr><td><b>caminho</b></td><td>Redes diferentes (switch e roteador), mesma rede local (switch) ou cabo direto entre os hosts</td></tr><tr><td><b>pilha TCP/IP</b></td><td>Modelo usado nas colunas laterais e no selo de cada passo: 4 camadas (RFC 1122) ou 5 camadas</td></tr><tr><td><b>Iniciar / Pausar</b></td><td>Executa o roteiro sozinho, na velocidade escolhida (lenta, normal ou rápida)</td></tr><tr><td><b>Passo anterior / Próximo passo</b></td><td>Avança ou volta um passo; as setas ← e → do teclado fazem o mesmo</td></tr><tr><td><b>Executar roteiro até o fim</b></td><td>Vai direto ao último passo</td></tr><tr><td><b>Reiniciar</b></td><td>Volta ao início do cenário</td></tr></table></div>
+<p>Cenário, caminho, modelo e velocidade ficam guardados no navegador.</p>
+<h3 id="22-leitura-da-tela">2.2 Leitura da tela</h3>
+<ul><li><b>Pilhas.</b> No centro ficam as sete camadas do Host A (emissor) e do Host B (receptor). Nas laterais, as camadas do TCP/IP correspondentes. A camada ativa fica destacada com a seta ↓ (encapsula) ou ↑ (desencapsula); as já percorridas ficam em cor plena. No ping, as camadas 4 a 7 aparecem hachuradas, porque não são usadas.</li><li><b>Switch e roteador.</b> Aparecem entre os hosts conforme o caminho e mostram até que camada cada equipamento sobe.</li><li><b>Meio físico.</b> A faixa de bits anima quando o quadro está no cabo.</li><li><b>Painel do passo.</b> Número do passo, onde ele acontece, a camada OSI, se é encapsulamento ou desencapsulamento, o bloco TCP/IP correspondente e a explicação. Abaixo, cinco números: a PDU, o tamanho total, os bytes de cabeçalho, os dados úteis e a eficiência.</li><li><b>Roteiro do cenário.</b> Lista todos os passos; tocar num passo vai direto a ele.</li><li><b>PDU.</b> Os blocos coloridos são os cabeçalhos, na cor da camada que os colocou. Blocos novos entram com animação; blocos removidos ficam riscados. Tocar num bloco mostra os campos daquele cabeçalho. Nos passos da camada Física aparecem o preâmbulo, o SFD e os primeiros bits do MAC de destino.</li></ul>
+<h3 id="23-comparação-teste-e-glossário">2.3 Comparação, teste e glossário</h3>
+<p>Abaixo do simulador ficam o <b>mapa OSI × TCP/IP</b> (tocar numa camada abre a ficha com função, PDU, endereço, protocolos, equipamentos e uma analogia com o correio), a <b>tabela de diferenças</b> entre os dois modelos, o <b>teste rápido</b> com 20 perguntas sorteadas ("em qual camada OSI?") e o <b>glossário</b>.</p>
+<h3 id="24-links-diretos-para-experimentos">2.4 Links diretos para experimentos</h3>
+<p>O simulador aceita parâmetros depois de <code>#</code> na URL:</p>
+<pre><code>osi-tcpip-simulator.html#perfil=https&amp;caminho=router&amp;passo=10     (a imagem do topo)
+osi-tcpip-simulator.html#perfil=ping&amp;caminho=switch&amp;fim</code></pre>
+<p><code>perfil</code> é o cenário (<code>http</code>, <code>https</code>, <code>dns</code>, <code>ping</code>), <code>caminho</code> é <code>router</code>, <code>switch</code> ou <code>direct</code>, <code>modelo</code> é <code>4</code> ou <code>5</code>. <code>passo=N</code> abre já no passo N, e <code>fim</code> abre no último passo.</p>
+<h3 id="25-simplificações-do-modelo">2.5 Simplificações do modelo</h3>
+<ul><li>Endereços, portas, números de sequência e checksums são valores de exemplo; o checksum do IP muda corretamente quando o TTL cai de 64 para 63, mas os demais não são calculados.</li><li>O handshake do TCP e o do TLS, o ARP e a resposta do servidor são citados no texto, mas não aparecem como passos.</li><li>O quadro não leva o <i>padding</i> do Ethernet, porque nenhum cenário fica abaixo do mínimo de 64 B; o intervalo entre quadros (IFG) não é mostrado.</li><li>O caminho com roteador tem um switch só, do lado do emissor.</li></ul>
+</section><section id="3-experimentos-sugeridos">
+<h2><span class="num">PARTE 3</span>Experimentos sugeridos</h2>
+<p>Todos os números abaixo foram obtidos no próprio simulador.</p>
+<section class="exp" id="experimento-1--do-get-ao-bit"><div class="exp-head"><h2><span class="num">EXPERIMENTO 01</span>Do GET ao bit</h2><a class="open" href="osi-tcpip-simulator.html#perfil=http&amp;caminho=router" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Cenário <b>HTTP</b>, caminho <b>switch e roteador</b>: <a class="pl" href="osi-tcpip-simulator.html#perfil=http&amp;caminho=router" target="_blank" rel="noopener" title="Abrir no simulador"><code>#perfil=http&amp;caminho=router</code></a>. Avance com <b>Próximo passo</b> nos 7 primeiros passos e anote o painel.</p>
+<div class="tbl"><table><tr><th>Passo</th><th>Camada</th><th>PDU</th><th>Tamanho</th><th>Cabeçalhos</th><th>Eficiência</th></tr><tr><td>1</td><td>7 · Aplicação</td><td>Dados</td><td>54 B</td><td>0 B</td><td>100%</td></tr><tr><td>2 e 3</td><td>6 · Apresentação e 5 · Sessão</td><td>Dados</td><td>54 B</td><td>0 B</td><td>100%</td></tr><tr><td>4</td><td>4 · Transporte</td><td>Segmento</td><td>74 B</td><td>20 B</td><td>73%</td></tr><tr><td>5</td><td>3 · Rede</td><td>Pacote</td><td>94 B</td><td>40 B</td><td>57%</td></tr><tr><td>6</td><td>2 · Enlace</td><td>Quadro</td><td>112 B</td><td>58 B</td><td>48%</td></tr><tr><td>7</td><td>1 · Física</td><td>Bits</td><td>120 B</td><td>66 B</td><td>45%</td></tr></table></div>
+<p>O GET de 54 B vira 960 bits na linha: menos da metade do que trafega é a mensagem.</p>
+<p><b>Perguntas:</b></p>
+<ol><li>Por que as camadas 6 e 5 não acrescentam bytes no HTTP sem TLS?</li><li>No passo 6, toque no bloco <b>Ethernet</b>. Por que o MAC de destino não é o do Host B?</li><li>Se o GET tivesse 1.000 B, qual seria a eficiência no passo 6?</li></ol>
+</div></section>
+<section class="exp" id="experimento-2--http--https"><div class="exp-head"><h2><span class="num">EXPERIMENTO 02</span>HTTP × HTTPS</h2><a class="open" href="osi-tcpip-simulator.html#perfil=https&amp;caminho=router" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Rode <a class="pl" href="osi-tcpip-simulator.html#perfil=https&amp;caminho=router" target="_blank" rel="noopener" title="Abrir no simulador"><code>#perfil=https&amp;caminho=router</code></a> e compare com o Experimento 1.</p>
+<div class="tbl"><table><tr><th></th><th>HTTP</th><th>HTTPS</th></tr><tr><td>Passo 2 (Apresentação)</td><td>54 B, mensagem legível</td><td>76 B, <b>TLS</b> acrescenta 22 B e a mensagem fica cifrada</td></tr><tr><td>Passo 6 (quadro)</td><td>112 B, 48%</td><td>134 B, 40%</td></tr><tr><td>Passo 7 (bits)</td><td>120 B, 45%</td><td>142 B, 38%</td></tr></table></div>
+<p><b>Perguntas:</b></p>
+<ol><li>No passo 8, o switch consegue ler o GET? E o roteador, no passo 9? O que eles conseguem ler?</li><li>Toque no bloco <b>TLS</b> e explique por que a versão no registro é 0x0303 se o protocolo é o TLS 1.3.</li><li>Em que camada OSI fica o TLS? E na pilha TCP/IP?</li></ol>
+</div></section>
+<section class="exp" id="experimento-3--o-que-muda-num-roteador"><div class="exp-head"><h2><span class="num">EXPERIMENTO 03</span>O que muda num roteador</h2><a class="open" href="osi-tcpip-simulator.html#perfil=https&amp;caminho=router&amp;passo=8" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Use <a class="pl" href="osi-tcpip-simulator.html#perfil=https&amp;caminho=router&amp;passo=8" target="_blank" rel="noopener" title="Abrir no simulador"><code>#perfil=https&amp;caminho=router&amp;passo=8</code></a> e avance até o passo 10, tocando nos blocos <b>Ethernet</b> e <b>IPv4</b> a cada passo.</p>
+<div class="tbl"><table><tr><th>Passo</th><th>Quem</th><th>MAC de destino</th><th>TTL</th><th>Checksum IP</th></tr><tr><td>8</td><td>Switch</td><td>00:50:56:AA:01:01 (roteador)</td><td>64</td><td>0xb1e6</td></tr><tr><td>9</td><td>Roteador sobe à camada 3</td><td>quadro descartado</td><td>63</td><td>0xb2e6 (recalculado)</td></tr><tr><td>10</td><td>Roteador monta quadro novo</td><td>00:1A:2B:9F:8E:7D (Host B)</td><td>63</td><td>0xb2e6</td></tr></table></div>
+<p><b>Perguntas:</b></p>
+<ol><li>O que o switch alterou no quadro? E o roteador?</li><li>Os IPs de origem e destino mudaram em algum momento? Em que situação comum eles mudariam?</li><li>Troque o caminho para <b>mesma rede local</b>. Quantos passos o roteiro tem agora e qual é o MAC de destino do quadro?</li></ol>
+</div></section>
+<section class="exp" id="experimento-4--dns-sobre-udp"><div class="exp-head"><h2><span class="num">EXPERIMENTO 04</span>DNS sobre UDP</h2><a class="open" href="osi-tcpip-simulator.html#perfil=dns&amp;caminho=router" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Rode <a class="pl" href="osi-tcpip-simulator.html#perfil=dns&amp;caminho=router" target="_blank" rel="noopener" title="Abrir no simulador"><code>#perfil=dns&amp;caminho=router</code></a>. O UDP acrescenta só 8 B: o datagrama tem 44 B (82%), o pacote 64 B e o quadro 82 B (44%).</p>
+<p><b>Perguntas:</b></p>
+<ol><li>A consulta tem 36 B. Toque no bloco de dados no passo 2 e explique de onde vêm os 20 B do nome <code>3www7exemplo3com2br0</code>.</li><li>Por que o DNS usa UDP, e não TCP, numa consulta comum? O que acontece se o datagrama se perder?</li><li>Quem casa a resposta com a pergunta, já que o UDP não tem número de sequência?</li></ol>
+</div></section>
+<section class="exp" id="experimento-5--ping-só-três-camadas"><div class="exp-head"><h2><span class="num">EXPERIMENTO 05</span>Ping: só três camadas</h2><a class="open" href="osi-tcpip-simulator.html#perfil=ping&amp;caminho=router" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Rode <a class="pl" href="osi-tcpip-simulator.html#perfil=ping&amp;caminho=router" target="_blank" rel="noopener" title="Abrir no simulador"><code>#perfil=ping&amp;caminho=router</code></a>. O roteiro tem <b>9 passos</b>, contra 17 dos outros cenários: as camadas 4 a 7 ficam hachuradas. O pacote tem 60 B (20 de IP + 8 de ICMP + 32 de dados) e o quadro 78 B.</p>
+<p><b>Perguntas:</b></p>
+<ol><li>Por que o ping não tem porta? O que isso diz sobre usar o ping para testar se um servidor web está no ar?</li><li>Os 32 B de dados (<code>abcdefghijklmnopqrstuvwabcdefghi</code>) são o padrão de qual sistema operacional?</li><li>Compare <a class="pl" href="osi-tcpip-simulator.html#perfil=ping&amp;caminho=switch" target="_blank" rel="noopener" title="Abrir no simulador"><code>#perfil=ping&amp;caminho=switch</code></a> e <a class="pl" href="osi-tcpip-simulator.html#perfil=ping&amp;caminho=direct" target="_blank" rel="noopener" title="Abrir no simulador"><code>#perfil=ping&amp;caminho=direct</code></a>: os dois têm 7 passos. O que muda entre eles?</li></ol>
+</div></section>
+<section class="exp" id="experimento-6--4-ou-5-camadas"><div class="exp-head"><h2><span class="num">EXPERIMENTO 06</span>4 ou 5 camadas?</h2><a class="open" href="osi-tcpip-simulator.html#perfil=http&amp;caminho=switch&amp;modelo=4" target="_blank" rel="noopener">Abrir no simulador ▶</a></div><div class="exp-body">
+<p>Abra <a class="pl" href="osi-tcpip-simulator.html#perfil=http&amp;caminho=switch&amp;modelo=4" target="_blank" rel="noopener" title="Abrir no simulador"><code>#perfil=http&amp;caminho=switch&amp;modelo=4</code></a> e depois <a class="pl" href="osi-tcpip-simulator.html#perfil=http&amp;caminho=switch&amp;modelo=5" target="_blank" rel="noopener" title="Abrir no simulador"><code>#perfil=http&amp;caminho=switch&amp;modelo=5</code></a>, ou troque o modelo no meio do roteiro. Observe o selo TCP/IP de cada passo e o mapa da seção de comparação.</p>
+<p><b>Perguntas:</b></p>
+<ol><li>Em qual camada da RFC 1122 ficam o switch e o cabo?</li><li>Por que os livros-texto preferem separar Enlace e Física?</li><li>Faça 20 perguntas do <b>teste rápido</b> e anote as camadas em que mais errou.</li></ol>
+</div></section>
+</section><section id="4-referências">
+<h2><span class="num">PARTE 4</span>Referências</h2>
+<ul><li><b>ISO/IEC 7498-1:1994</b> — Information technology — Open Systems Interconnection — Basic Reference Model</li><li><b>RFC 1122</b> — Requirements for Internet Hosts — Communication Layers (Braden, 1989)</li><li><b>RFC 791</b> — Internet Protocol (1981) · <b>RFC 792</b> — Internet Control Message Protocol (1981)</li><li><b>RFC 9293</b> — Transmission Control Protocol (2022) · <b>RFC 768</b> — User Datagram Protocol (1980)</li><li><b>RFC 1035</b> — Domain Names — Implementation and Specification (1987)</li><li><b>RFC 8446</b> — The Transport Layer Security (TLS) Protocol Version 1.3 (2018)</li><li><b>RFC 6335</b> — IANA Procedures for the Service Name and Transport Protocol Port Number Registry (2011) — faixa de portas efêmeras</li><li><b>IEEE 802.3-2022</b> — Ethernet — Cláusula 3 (formato do quadro MAC)</li><li><b>Kurose &amp; Ross</b> — Computer Networking: A Top-Down Approach, 8ª ed. — §1.5 (camadas de protocolo e encapsulamento)</li><li><b>Tanenbaum &amp; Wetherall</b> — Computer Networks, 5ª ed. — §1.4 (modelos de referência OSI e TCP/IP)</li></ul>
+</section>
+<footer>Documentação do simulador "Modelo OSI × pilha TCP/IP · Encapsulamento" · versão 1.0.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> · parte do <a href="../../">Bits&amp;Bytes · B&amp;BLab</a>.</footer>
+</article>
+</main>
+</div>
+</body>
+</html>
