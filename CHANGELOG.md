@@ -3,6 +3,21 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 O portal tem a sua própria versão e cada simulador também (mostrada na barra do topo e no rodapé dele).
 
+## [1.10.0] — 2026-12-11
+
+### Portal
+- Botão **◐ tema claro/escuro** na barra do topo de todos os simuladores e documentações. A escolha fica guardada no navegador e vale para todas as páginas do B&BLab; sem escolha, cada página segue o tema do sistema. No Confluência, o botão da barra substitui o que ficava junto de "Reiniciar".
+
+### Redes de Computadores
+- **Switch Ethernet · Tabela CAM** — 1.1.0, **IP · Fragmentação e PMTUD** — 1.7.0, **OSPF** — 1.1.0, **TCP · Janela deslizante** — 1.1.0 e **TCP · Controle de congestionamento** — 1.1.0: atendem ao botão de tema (antes só seguiam o tema do sistema); canvas e gráficos trocam de cor na hora.
+- **Dijkstra · Aula interativa** — 1.1.0: tema escuro novo, incluindo o mapa das cidades e o grafo do passo a passo.
+
+### Sistemas Embarcados
+- **C · Operadores bit a bit (ENADE 2023)** — 1.1.0: tema claro novo (antes só escuro), com cores de sintaxe próprias.
+
+### Sinais e Sistemas
+- **Série de Fourier · Onda quadrada** — 1.1.0: tema claro novo (antes só escuro); o gráfico usa as cores do tema.
+
 ## [1.9.0] — 2026-12-11
 
 ### Data Spaces (categoria nova)

@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
-<meta name="version" content="1.0.0">
+<meta name="version" content="1.1.0">
 <meta name="license" content="CC BY-NC-ND 4.0">
 
 <meta charset="UTF-8">
@@ -39,6 +39,39 @@
   --r-sm:      6px;
 }
 
+:root {
+  --night:     #1a1814;
+  --line:      #c8c4ba;
+  --rejected:  #e8c4ba;
+  --teal-solid:#0f6e6e;
+  --on-ink:    rgba(255,255,255,.6);
+  --red:       var(--red);
+  --red-bg:    var(--red-bg);
+  --red-line:  #e05050;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ink: #ece8df; --ink2: #c4bfb3; --ink3: #8f8a80;
+    --paper: #171612; --paper2: #211f1a; --paper3: #34312a;
+    --accent: #e8620a; --accent2: #f07c2c;
+    --blue: #7fb0ea; --blue-bg: #13243a; --green: #6fcf9c; --green-bg: #12291d;
+    --amber: #f0b03a; --amber-bg: #33240c; --teal: #5cc8c8; --teal-bg: #0f2a2a;
+    --night: #0c0b08; --line: #4a463e; --rejected: #5a3a30; --on-ink: rgba(0,0,0,.6);
+    --red: #ff8a7f; --red-bg: #3b1a17; --red-line: #c0504a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --ink: #ece8df; --ink2: #c4bfb3; --ink3: #8f8a80;
+  --paper: #171612; --paper2: #211f1a; --paper3: #34312a;
+  --accent: #e8620a; --accent2: #f07c2c;
+  --blue: #7fb0ea; --blue-bg: #13243a; --green: #6fcf9c; --green-bg: #12291d;
+  --amber: #f0b03a; --amber-bg: #33240c; --teal: #5cc8c8; --teal-bg: #0f2a2a;
+  --night: #0c0b08; --line: #4a463e; --rejected: #5a3a30; --on-ink: rgba(0,0,0,.6);
+  --red: #ff8a7f; --red-bg: #3b1a17; --red-line: #c0504a;
+  color-scheme: dark;
+}
+
 html { scroll-behavior: smooth; }
 
 body {
@@ -52,8 +85,8 @@ body {
 
 /* ── Header ── */
 header {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--night);
+  color: #f9f7f2;
   padding: 3.5rem 2rem 3rem;
   position: relative;
   overflow: hidden;
@@ -232,7 +265,7 @@ code {
   margin-bottom: .8rem;
 }
 .analogy-panel p { font-size: 14px; margin-bottom: 0; }
-.analogy-panel.highlight { background: var(--ink); }
+.analogy-panel.highlight { background: var(--night); }
 .analogy-panel.highlight h4 { color: rgba(255,255,255,.4); }
 .analogy-panel.highlight p { color: rgba(255,255,255,.8); }
 
@@ -477,7 +510,7 @@ tr.tr-path    td { background: var(--teal-bg); color: var(--teal); font-weight: 
 
 /* ── Algorithm pseudocode ── */
 .code-block {
-  background: var(--ink);
+  background: var(--night);
   color: #e8e4da;
   border-radius: var(--r);
   padding: 1.5rem;
@@ -501,8 +534,8 @@ table.info-tbl {
   font-size: 14px;
 }
 table.info-tbl th {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--night);
+  color: #f9f7f2;
   font-family: var(--mono);
   font-size: 11px;
   letter-spacing: .07em;
@@ -552,7 +585,7 @@ table.info-tbl td:first-child { font-family: var(--mono); font-size: 13px; color
 }
 .quiz-opt:hover { border-color: var(--ink3); color: var(--ink); }
 .quiz-opt.correct { background: var(--green-bg); border-color: var(--green); color: var(--green); }
-.quiz-opt.wrong   { background: #fef0f0; border-color: #e05050; color: #a03030; }
+.quiz-opt.wrong   { background: var(--red-bg); border-color: var(--red-line); color: var(--red); }
 .quiz-opt.reveal  { opacity: .5; pointer-events: none; }
 .quiz-letter {
   font-family: var(--mono);
@@ -562,7 +595,7 @@ table.info-tbl td:first-child { font-family: var(--mono); font-size: 13px; color
   color: var(--ink3);
 }
 .quiz-opt.correct .quiz-letter { color: var(--green); }
-.quiz-opt.wrong   .quiz-letter { color: #a03030; }
+.quiz-opt.wrong   .quiz-letter { color: var(--red); }
 .quiz-feedback {
   margin-top: .8rem;
   font-size: 13px;
@@ -573,7 +606,7 @@ table.info-tbl td:first-child { font-family: var(--mono); font-size: 13px; color
 }
 .quiz-feedback.show { display: block; }
 .quiz-feedback.ok  { background: var(--green-bg); color: var(--green); }
-.quiz-feedback.err { background: #fef0f0; color: #a03030; }
+.quiz-feedback.err { background: var(--red-bg); color: var(--red); }
 
 /* ── OSPF connection section ── */
 .ospf-grid {
@@ -590,15 +623,15 @@ table.info-tbl td:first-child { font-family: var(--mono); font-size: 13px; color
   line-height: 1.6;
 }
 .ospf-card h4 { font-family: var(--serif); font-size: 1rem; font-weight: 700; margin-bottom: .5rem; }
-.ospf-card.wrong { background: #fef0f0; border: 1px solid rgba(200,50,50,.2); }
-.ospf-card.wrong h4 { color: #a03030; }
+.ospf-card.wrong { background: var(--red-bg); border: 1px solid rgba(200,50,50,.2); }
+.ospf-card.wrong h4 { color: var(--red); }
 .ospf-card.right { background: var(--green-bg); border: 1px solid rgba(26,122,80,.2); }
 .ospf-card.right h4 { color: var(--green); }
 .ospf-card.right p, .ospf-card.wrong p { color: var(--ink2); margin-bottom: 0; }
 
 /* ── Footer ── */
 footer {
-  background: var(--ink);
+  background: var(--night);
   color: rgba(255,255,255,.4);
   text-align: center;
   padding: 2rem;
@@ -626,12 +659,14 @@ footer strong { color: rgba(255,255,255,.7); }
 .bb-sep,.bb-cat,.bb-ver{color:#9aa6b4}.bb-grow{flex:1}.bb-ver{font:12px ui-monospace,Menlo,Consolas,monospace}
 .bb-btn{border:1px solid #f0b03a;color:#f0b03a!important;padding:4px 11px;border-radius:6px;font-weight:600}
 .bb-btn:hover{background:#f0b03a;color:#0f141b!important}
+button.bb-tema{background:none;font:600 15px/1 system-ui,-apple-system,"Segoe UI",sans-serif;padding:4px 9px;cursor:pointer;min-height:26px}
 .bb-foot{text-align:center;font:12px/1.6 "IBM Plex Sans",system-ui,sans-serif;color:#7d8896;padding:18px 16px 30px}
 .bb-foot a{color:inherit}
 </style>
+<script id="bb-tema-ini">try{var t=localStorage.getItem('bblab-tema');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
-<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="22" height="22" aria-hidden="true"><defs><clipPath id="bb-f"><path d="M52 14 V46 L24 96 Q20 106 30 106 H90 Q100 106 96 96 L68 46 V14 Z"/></clipPath></defs><path clip-path="url(#bb-f)" d="M0 84 H42 V70 H56 V84 H70 V70 H120 V120 H0 Z" fill="#2DD4BF"/><rect x="57" y="54" width="7" height="7" fill="#FBBF24"/><rect x="59" y="40" width="5" height="5" fill="#FBBF24"/><rect x="56" y="28" width="4" height="4" fill="#FBBF24"/><path d="M52 14 V46 L24 96 Q20 106 30 106 H90 Q100 106 96 96 L68 46 V14" fill="none" stroke="#F1F5F9" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><path d="M44 14 H76" stroke="#F1F5F9" stroke-width="6" stroke-linecap="round"/></svg><span>Bits&amp;Bytes · B<i>&amp;</i>B<b>Lab</b></span></a><span class="bb-sep">/</span><span class="bb-cat">Redes de Computadores</span><span class="bb-grow"></span><span class="bb-ver">v1.0.0</span><a class="bb-btn" href="../ospf/ospf_simulator.html">Simulador OSPF</a></nav>
+<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="22" height="22" aria-hidden="true"><defs><clipPath id="bb-f"><path d="M52 14 V46 L24 96 Q20 106 30 106 H90 Q100 106 96 96 L68 46 V14 Z"/></clipPath></defs><path clip-path="url(#bb-f)" d="M0 84 H42 V70 H56 V84 H70 V70 H120 V120 H0 Z" fill="#2DD4BF"/><rect x="57" y="54" width="7" height="7" fill="#FBBF24"/><rect x="59" y="40" width="5" height="5" fill="#FBBF24"/><rect x="56" y="28" width="4" height="4" fill="#FBBF24"/><path d="M52 14 V46 L24 96 Q20 106 30 106 H90 Q100 106 96 96 L68 46 V14" fill="none" stroke="#F1F5F9" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><path d="M44 14 H76" stroke="#F1F5F9" stroke-width="6" stroke-linecap="round"/></svg><span>Bits&amp;Bytes · B<i>&amp;</i>B<b>Lab</b></span></a><span class="bb-sep">/</span><span class="bb-cat">Redes de Computadores</span><span class="bb-grow"></span><span class="bb-ver">v1.1.0</span><a class="bb-btn" href="../ospf/ospf_simulator.html">Simulador OSPF</a><button type="button" class="bb-btn bb-tema" title="Tema claro/escuro" aria-label="Alternar tema claro/escuro">◐</button></nav><script id="bb-tema-js">document.querySelector('.bb-tema').addEventListener('click',function(){var r=document.documentElement,d=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=d?'light':'dark';try{localStorage.setItem('bblab-tema',r.dataset.theme)}catch(e){}});</script>
 
 <!-- ── HEADER ── -->
 <header>
@@ -722,57 +757,57 @@ footer strong { color: rgba(255,255,255,.7); }
       </defs>
 
       <!-- Edges -->
-      <line x1="170" y1="110" x2="360" y2="70"  stroke="#c8c4ba" stroke-width="1.5"/>
-      <line x1="170" y1="110" x2="200" y2="230" stroke="#c8c4ba" stroke-width="1.5"/>
-      <line x1="360" y1="70"  x2="530" y2="110" stroke="#c8c4ba" stroke-width="1.5"/>
-      <line x1="360" y1="70"  x2="200" y2="230" stroke="#c8c4ba" stroke-width="1.5"/>
-      <line x1="360" y1="70"  x2="500" y2="250" stroke="#c8c4ba" stroke-width="1.5"/>
-      <line x1="530" y1="110" x2="500" y2="250" stroke="#c8c4ba" stroke-width="1.5"/>
-      <line x1="200" y1="230" x2="500" y2="250" stroke="#c8c4ba" stroke-width="1.5"/>
+      <line x1="170" y1="110" x2="360" y2="70"  style="stroke:var(--line)" stroke-width="1.5"/>
+      <line x1="170" y1="110" x2="200" y2="230" style="stroke:var(--line)" stroke-width="1.5"/>
+      <line x1="360" y1="70"  x2="530" y2="110" style="stroke:var(--line)" stroke-width="1.5"/>
+      <line x1="360" y1="70"  x2="200" y2="230" style="stroke:var(--line)" stroke-width="1.5"/>
+      <line x1="360" y1="70"  x2="500" y2="250" style="stroke:var(--line)" stroke-width="1.5"/>
+      <line x1="530" y1="110" x2="500" y2="250" style="stroke:var(--line)" stroke-width="1.5"/>
+      <line x1="200" y1="230" x2="500" y2="250" style="stroke:var(--line)" stroke-width="1.5"/>
 
       <!-- Edge labels -->
-      <rect x="244" y="72" width="44" height="20" rx="4" fill="#f2efe8"/>
-      <text x="266" y="82" text-anchor="middle" font-size="12" font-family="'DM Mono',monospace" fill="#8a8780" dominant-baseline="central">4 km</text>
+      <rect x="244" y="72" width="44" height="20" rx="4" style="fill:var(--paper2)"/>
+      <text x="266" y="82" text-anchor="middle" font-size="12" font-family="'DM Mono',monospace" style="fill:var(--ink3)" dominant-baseline="central">4 km</text>
 
-      <rect x="160" y="160" width="44" height="20" rx="4" fill="#f2efe8"/>
-      <text x="182" y="170" text-anchor="middle" font-size="12" font-family="'DM Mono',monospace" fill="#8a8780" dominant-baseline="central">2 km</text>
+      <rect x="160" y="160" width="44" height="20" rx="4" style="fill:var(--paper2)"/>
+      <text x="182" y="170" text-anchor="middle" font-size="12" font-family="'DM Mono',monospace" style="fill:var(--ink3)" dominant-baseline="central">2 km</text>
 
-      <rect x="424" y="72" width="44" height="20" rx="4" fill="#f2efe8"/>
-      <text x="446" y="82" text-anchor="middle" font-size="12" font-family="'DM Mono',monospace" fill="#8a8780" dominant-baseline="central">3 km</text>
+      <rect x="424" y="72" width="44" height="20" rx="4" style="fill:var(--paper2)"/>
+      <text x="446" y="82" text-anchor="middle" font-size="12" font-family="'DM Mono',monospace" style="fill:var(--ink3)" dominant-baseline="central">3 km</text>
 
-      <rect x="256" y="148" width="44" height="20" rx="4" fill="#f2efe8"/>
-      <text x="278" y="158" text-anchor="middle" font-size="12" font-family="'DM Mono',monospace" fill="#8a8780" dominant-baseline="central">5 km</text>
+      <rect x="256" y="148" width="44" height="20" rx="4" style="fill:var(--paper2)"/>
+      <text x="278" y="158" text-anchor="middle" font-size="12" font-family="'DM Mono',monospace" style="fill:var(--ink3)" dominant-baseline="central">5 km</text>
 
-      <rect x="416" y="148" width="44" height="20" rx="4" fill="#f2efe8"/>
-      <text x="438" y="158" text-anchor="middle" font-size="12" font-family="'DM Mono',monospace" fill="#8a8780" dominant-baseline="central">6 km</text>
+      <rect x="416" y="148" width="44" height="20" rx="4" style="fill:var(--paper2)"/>
+      <text x="438" y="158" text-anchor="middle" font-size="12" font-family="'DM Mono',monospace" style="fill:var(--ink3)" dominant-baseline="central">6 km</text>
 
-      <rect x="536" y="172" width="44" height="20" rx="4" fill="#f2efe8"/>
-      <text x="558" y="182" text-anchor="middle" font-size="12" font-family="'DM Mono',monospace" fill="#8a8780" dominant-baseline="central">4 km</text>
+      <rect x="536" y="172" width="44" height="20" rx="4" style="fill:var(--paper2)"/>
+      <text x="558" y="182" text-anchor="middle" font-size="12" font-family="'DM Mono',monospace" style="fill:var(--ink3)" dominant-baseline="central">4 km</text>
 
-      <rect x="318" y="248" width="52" height="20" rx="4" fill="#f2efe8"/>
-      <text x="344" y="258" text-anchor="middle" font-size="12" font-family="'DM Mono',monospace" fill="#8a8780" dominant-baseline="central">10 km</text>
+      <rect x="318" y="248" width="52" height="20" rx="4" style="fill:var(--paper2)"/>
+      <text x="344" y="258" text-anchor="middle" font-size="12" font-family="'DM Mono',monospace" style="fill:var(--ink3)" dominant-baseline="central">10 km</text>
 
       <!-- Node A - origem -->
-      <circle cx="170" cy="110" r="34" fill="#1a1814" stroke="#1a1814" stroke-width="1"/>
-      <text x="170" y="104" text-anchor="middle" font-size="15" font-weight="700" font-family="'Fraunces',serif" fill="#f9f7f2" dominant-baseline="central">A</text>
-      <text x="170" y="122" text-anchor="middle" font-size="10" font-family="'DM Mono',monospace" fill="rgba(255,255,255,.5)" dominant-baseline="central">origem</text>
+      <circle cx="170" cy="110" r="34" stroke-width="1" style="fill:var(--ink);stroke:var(--ink)"/>
+      <text x="170" y="104" text-anchor="middle" font-size="15" font-weight="700" font-family="'Fraunces',serif" style="fill:var(--paper)" dominant-baseline="central">A</text>
+      <text x="170" y="122" text-anchor="middle" font-size="10" font-family="'DM Mono',monospace" style="fill:var(--on-ink)" dominant-baseline="central">origem</text>
 
       <!-- Node B -->
-      <circle cx="360" cy="70" r="30" fill="#f2efe8" stroke="#c8c4ba" stroke-width="1.5"/>
-      <text x="360" y="70" text-anchor="middle" font-size="15" font-weight="700" font-family="'Fraunces',serif" fill="#1a1814" dominant-baseline="central">B</text>
+      <circle cx="360" cy="70" r="30" stroke-width="1.5" style="fill:var(--paper2);stroke:var(--line)"/>
+      <text x="360" y="70" text-anchor="middle" font-size="15" font-weight="700" font-family="'Fraunces',serif" style="fill:var(--ink)" dominant-baseline="central">B</text>
 
       <!-- Node C -->
-      <circle cx="530" cy="110" r="30" fill="#f2efe8" stroke="#c8c4ba" stroke-width="1.5"/>
-      <text x="530" y="110" text-anchor="middle" font-size="15" font-weight="700" font-family="'Fraunces',serif" fill="#1a1814" dominant-baseline="central">C</text>
+      <circle cx="530" cy="110" r="30" stroke-width="1.5" style="fill:var(--paper2);stroke:var(--line)"/>
+      <text x="530" y="110" text-anchor="middle" font-size="15" font-weight="700" font-family="'Fraunces',serif" style="fill:var(--ink)" dominant-baseline="central">C</text>
 
       <!-- Node D -->
-      <circle cx="200" cy="230" r="30" fill="#f2efe8" stroke="#c8c4ba" stroke-width="1.5"/>
-      <text x="200" y="230" text-anchor="middle" font-size="15" font-weight="700" font-family="'Fraunces',serif" fill="#1a1814" dominant-baseline="central">D</text>
+      <circle cx="200" cy="230" r="30" stroke-width="1.5" style="fill:var(--paper2);stroke:var(--line)"/>
+      <text x="200" y="230" text-anchor="middle" font-size="15" font-weight="700" font-family="'Fraunces',serif" style="fill:var(--ink)" dominant-baseline="central">D</text>
 
       <!-- Node E - destino -->
-      <circle cx="500" cy="250" r="34" fill="#c8430a" stroke="#c8430a" stroke-width="1"/>
+      <circle cx="500" cy="250" r="34" stroke-width="1" style="fill:var(--accent);stroke:var(--accent)"/>
       <text x="500" y="244" text-anchor="middle" font-size="15" font-weight="700" font-family="'Fraunces',serif" fill="#fff" dominant-baseline="central">E</text>
-      <text x="500" y="262" text-anchor="middle" font-size="10" font-family="'DM Mono',monospace" fill="rgba(255,255,255,.6)" dominant-baseline="central">destino</text>
+      <text x="500" y="262" text-anchor="middle" font-size="10" font-family="'DM Mono',monospace" style="fill:rgba(255,255,255,.6)" dominant-baseline="central">destino</text>
     </svg>
   </div>
 
@@ -832,7 +867,7 @@ footer strong { color: rgba(255,255,255,.7); }
       </div>
 
       <div class="stepper-right">
-        <svg viewBox="0 0 300 240" id="step-graph" style="border-radius:8px;border:1px solid #e8e4da;background:#f9f7f2">
+        <svg viewBox="0 0 300 240" id="step-graph" style="border-radius:8px;border:1px solid var(--paper3);background:var(--paper)">
           <defs>
             <marker id="arr-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
               <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -1185,25 +1220,25 @@ const STEPS = [
 ];
 
 const NODE_STYLE = {
-  src:       {fill:'#1a1814', stroke:'#1a1814', text:'#f9f7f2', dist:'rgba(255,255,255,.6)'},
-  dst:       {fill:'#c8430a', stroke:'#c8430a', text:'#fff',    dist:'rgba(255,255,255,.6)'},
-  none:      {fill:'#f2efe8', stroke:'#c8c4ba', text:'#1a1814', dist:'#8a8780'},
-  settled:   {fill:'#e2f5ec', stroke:'#1a7a50', text:'#1a7a50', dist:'#1a7a50'},
-  candidate: {fill:'#e8f0fb', stroke:'#1a5fa8', text:'#1a5fa8', dist:'#1a5fa8'},
-  updated:   {fill:'#fef0d8', stroke:'#b86a0a', text:'#b86a0a', dist:'#b86a0a'},
-  path:      {fill:'#0f6e6e', stroke:'#0f6e6e', text:'#fff',    dist:'rgba(255,255,255,.75)'},
+  src:       {fill:'var(--ink)', stroke:'var(--ink)', text:'var(--paper)', dist:'var(--on-ink)'},
+  dst:       {fill:'var(--accent)', stroke:'var(--accent)', text:'#fff',    dist:'rgba(255,255,255,.6)'},
+  none:      {fill:'var(--paper2)', stroke:'var(--line)', text:'var(--ink)', dist:'var(--ink3)'},
+  settled:   {fill:'var(--green-bg)', stroke:'var(--green)', text:'var(--green)', dist:'var(--green)'},
+  candidate: {fill:'var(--blue-bg)', stroke:'var(--blue)', text:'var(--blue)', dist:'var(--blue)'},
+  updated:   {fill:'var(--amber-bg)', stroke:'var(--amber)', text:'var(--amber)', dist:'var(--amber)'},
+  path:      {fill:'var(--teal-solid)', stroke:'var(--teal-solid)', text:'#fff',    dist:'rgba(255,255,255,.75)'},
 };
 const EDGE_STYLE = {
-  default:  '#c8c4ba',
-  updated:  '#b86a0a',
-  rejected: '#e8c4ba',
-  path:     '#0f6e6e',
+  default:  'var(--line)',
+  updated:  'var(--amber)',
+  rejected: 'var(--rejected)',
+  path:     'var(--teal)',
 };
 const LABEL_STYLE = {
-  default:  '#8a8780',
-  updated:  '#b86a0a',
-  rejected: '#c8c4ba',
-  path:     '#0f6e6e',
+  default:  'var(--ink3)',
+  updated:  'var(--amber)',
+  rejected: 'var(--line)',
+  path:     'var(--teal)',
 };
 
 const NODES = ['A','B','C','D','E'];
@@ -1242,13 +1277,13 @@ function renderStep() {
     const st = NODE_STYLE[s.nodeStyle[id]] || NODE_STYLE.none;
     const circ = g.querySelector('circle');
     const txt  = g.querySelector('text');
-    circ.setAttribute('fill',   st.fill);
-    circ.setAttribute('stroke', st.stroke);
+    circ.style.fill = st.fill;
+    circ.style.stroke = st.stroke;
     circ.setAttribute('stroke-width', s.pathEdges.length && s.nodeStyle[id]==='path' ? '2.5' : '1.5');
-    txt.setAttribute('fill', st.text);
+    txt.style.fill = st.text;
     if (dl) {
       dl.textContent = s.dist[id];
-      dl.setAttribute('fill', st.dist);
+      dl.style.fill = st.dist;
     }
   });
 
@@ -1258,9 +1293,9 @@ function renderStep() {
     let key = 'default';
     if (s.pathEdges.includes(eid)) key = 'path';
     else if (s.edgeStyle[eid]) key = s.edgeStyle[eid];
-    el.setAttribute('stroke', EDGE_STYLE[key]);
+    el.style.stroke = EDGE_STYLE[key];
     el.setAttribute('stroke-width', key==='path' ? 3 : key==='default' ? 1.5 : 2);
-    if (ll) ll.setAttribute('fill', LABEL_STYLE[key]);
+    if (ll) ll.style.fill = LABEL_STYLE[key];
   });
 
   const tbody = document.getElementById('dist-tbody');
@@ -1332,6 +1367,6 @@ const observer = new IntersectionObserver(entries => {
 }, { rootMargin: '-40% 0px -55%' });
 sections.forEach(s => observer.observe(s));
 </script>
-<footer class="bb-foot">Simulador · versão 1.0.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> (uso livre com crédito ao autor, sem fins comerciais e sem modificações) · <a href="../../">Bits&amp;Bytes · B&amp;BLab</a></footer>
+<footer class="bb-foot">Simulador · versão 1.1.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> (uso livre com crédito ao autor, sem fins comerciais e sem modificações) · <a href="../../">Bits&amp;Bytes · B&amp;BLab</a></footer>
 </body>
 </html>

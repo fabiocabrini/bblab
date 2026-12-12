@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
-<meta name="version" content="1.0.0">
+<meta name="version" content="1.1.0">
 <meta name="license" content="CC BY-NC-ND 4.0">
 
 <meta charset="UTF-8" />
@@ -23,8 +23,28 @@
     --red: #ef4444;
     --text: #e2e8f0;
     --muted: #64748b;
+    --title: #fff; --on-green: #000;
+    --kw: #c792ea; --fn: #82aaff; --num: #f78c6c; --cmt: #546e7a; --str: #c3e88d;
+    color-scheme: dark;
     --mono: 'JetBrains Mono', monospace;
     --sans: 'IBM Plex Sans', sans-serif;
+  }
+  /* tema claro: segue o sistema ou o botão ◐ da barra do B&BLab (data-theme no <html>) */
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+    --bg: #f3f5f9; --surface: #ffffff; --surface2: #eef1f7; --border: #d4dae5;
+    --accent: #2563eb; --accent2: #7c3aed; --green: #15803d; --amber: #b45309; --red: #dc2626;
+    --text: #1e293b; --muted: #5b6678; --title: #0f172a; --on-green: #fff;
+    --kw: #7c3aed; --fn: #2563eb; --num: #c2410c; --cmt: #6b7a8c; --str: #15803d;
+    color-scheme: light;
+    }
+  }
+  :root[data-theme="light"] {
+    --bg: #f3f5f9; --surface: #ffffff; --surface2: #eef1f7; --border: #d4dae5;
+    --accent: #2563eb; --accent2: #7c3aed; --green: #15803d; --amber: #b45309; --red: #dc2626;
+    --text: #1e293b; --muted: #5b6678; --title: #0f172a; --on-green: #fff;
+    --kw: #7c3aed; --fn: #2563eb; --num: #c2410c; --cmt: #6b7a8c; --str: #15803d;
+    color-scheme: light;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -64,7 +84,7 @@
     font-family: var(--mono);
     font-size: 1.5rem;
     font-weight: 700;
-    color: #fff;
+    color: var(--title);
     margin-bottom: 4px;
   }
 
@@ -86,10 +106,10 @@
     overflow-x: auto;
   }
 
-  .code-block .kw   { color: #c792ea; }
-  .code-block .fn   { color: #82aaff; }
-  .code-block .num  { color: #f78c6c; }
-  .code-block .cmt  { color: #546e7a; font-style: italic; }
+  .code-block .kw   { color: var(--kw); }
+  .code-block .fn   { color: var(--fn); }
+  .code-block .num  { color: var(--num); }
+  .code-block .cmt  { color: var(--cmt); font-style: italic; }
   .code-block .op   { color: var(--amber); }
   .code-block .hl   { background: rgba(79,142,247,0.12); border-left: 2px solid var(--accent); padding-left: 8px; margin-left: -8px; display: block; }
 
@@ -124,7 +144,7 @@
     border: 1px solid var(--border);
     border-radius: 6px;
     background: var(--bg);
-    color: #fff;
+    color: var(--title);
     outline: none;
     transition: border-color 0.15s;
   }
@@ -218,7 +238,7 @@
     font-family: var(--mono);
     font-size: 22px;
     font-weight: 700;
-    color: #fff;
+    color: var(--title);
   }
 
   .var-card.highlight .var-dec { color: var(--accent); }
@@ -346,7 +366,7 @@
     font-family: var(--mono);
     font-size: 11px;
     background: var(--green);
-    color: #000;
+    color: var(--on-green);
     border-radius: 4px;
     padding: 3px 10px;
     font-weight: 700;
@@ -368,12 +388,14 @@
 .bb-sep,.bb-cat,.bb-ver{color:#9aa6b4}.bb-grow{flex:1}.bb-ver{font:12px ui-monospace,Menlo,Consolas,monospace}
 .bb-btn{border:1px solid #f0b03a;color:#f0b03a!important;padding:4px 11px;border-radius:6px;font-weight:600}
 .bb-btn:hover{background:#f0b03a;color:#0f141b!important}
+button.bb-tema{background:none;font:600 15px/1 system-ui,-apple-system,"Segoe UI",sans-serif;padding:4px 9px;cursor:pointer;min-height:26px}
 .bb-foot{text-align:center;font:12px/1.6 "IBM Plex Sans",system-ui,sans-serif;color:#7d8896;padding:18px 16px 30px}
 .bb-foot a{color:inherit}
 </style>
+<script id="bb-tema-ini">try{var t=localStorage.getItem('bblab-tema');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
-<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="22" height="22" aria-hidden="true"><defs><clipPath id="bb-f"><path d="M52 14 V46 L24 96 Q20 106 30 106 H90 Q100 106 96 96 L68 46 V14 Z"/></clipPath></defs><path clip-path="url(#bb-f)" d="M0 84 H42 V70 H56 V84 H70 V70 H120 V120 H0 Z" fill="#2DD4BF"/><rect x="57" y="54" width="7" height="7" fill="#FBBF24"/><rect x="59" y="40" width="5" height="5" fill="#FBBF24"/><rect x="56" y="28" width="4" height="4" fill="#FBBF24"/><path d="M52 14 V46 L24 96 Q20 106 30 106 H90 Q100 106 96 96 L68 46 V14" fill="none" stroke="#F1F5F9" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><path d="M44 14 H76" stroke="#F1F5F9" stroke-width="6" stroke-linecap="round"/></svg><span>Bits&amp;Bytes · B<i>&amp;</i>B<b>Lab</b></span></a><span class="bb-sep">/</span><span class="bb-cat">Sistemas Embarcados</span><span class="bb-grow"></span><span class="bb-ver">v1.0.0</span><a class="bb-btn" href="documentacao.html" target="_blank" rel="noopener">Documentação</a></nav>
+<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="22" height="22" aria-hidden="true"><defs><clipPath id="bb-f"><path d="M52 14 V46 L24 96 Q20 106 30 106 H90 Q100 106 96 96 L68 46 V14 Z"/></clipPath></defs><path clip-path="url(#bb-f)" d="M0 84 H42 V70 H56 V84 H70 V70 H120 V120 H0 Z" fill="#2DD4BF"/><rect x="57" y="54" width="7" height="7" fill="#FBBF24"/><rect x="59" y="40" width="5" height="5" fill="#FBBF24"/><rect x="56" y="28" width="4" height="4" fill="#FBBF24"/><path d="M52 14 V46 L24 96 Q20 106 30 106 H90 Q100 106 96 96 L68 46 V14" fill="none" stroke="#F1F5F9" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><path d="M44 14 H76" stroke="#F1F5F9" stroke-width="6" stroke-linecap="round"/></svg><span>Bits&amp;Bytes · B<i>&amp;</i>B<b>Lab</b></span></a><span class="bb-sep">/</span><span class="bb-cat">Sistemas Embarcados</span><span class="bb-grow"></span><span class="bb-ver">v1.1.0</span><a class="bb-btn" href="documentacao.html" target="_blank" rel="noopener">Documentação</a><button type="button" class="bb-btn bb-tema" title="Tema claro/escuro" aria-label="Alternar tema claro/escuro">◐</button></nav><script id="bb-tema-js">document.querySelector('.bb-tema').addEventListener('click',function(){var r=document.documentElement,d=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=d?'light':'dark';try{localStorage.setItem('bblab-tema',r.dataset.theme)}catch(e){}});</script>
 <div class="container">
 
   <header>
@@ -385,7 +407,7 @@
   <div class="code-block">
     <span class="kw">int</span> <span class="fn">main</span>() {<br>
     &nbsp;&nbsp;<span class="kw">int</span> a, b, x, y, z;<br>
-    &nbsp;&nbsp;<span class="fn">scanf</span>(<span style="color:#c3e88d">"%d %d"</span>, &amp;a, &amp;b);<br>
+    &nbsp;&nbsp;<span class="fn">scanf</span>(<span style="color:var(--str)">"%d %d"</span>, &amp;a, &amp;b);<br>
     &nbsp;&nbsp;x = a; y = b; z = a <span class="op">+</span> b;<br>
     <span class="hl">&nbsp;&nbsp;<span class="kw">while</span> (a) {</span>
     <span class="hl">&nbsp;&nbsp;&nbsp;&nbsp;x = x <span class="op">|</span> b;</span>
@@ -394,7 +416,7 @@
     <span class="hl">&nbsp;&nbsp;&nbsp;&nbsp;a = a <span class="op">>></span> <span class="num">1</span>;</span>
     <span class="hl">&nbsp;&nbsp;&nbsp;&nbsp;b = b <span class="op"><<</span> <span class="num">1</span>;</span>
     <span class="hl">&nbsp;&nbsp;}</span>
-    &nbsp;&nbsp;<span class="fn">printf</span>(<span style="color:#c3e88d">"%d %d %d\n"</span>, x, y, z);<br>
+    &nbsp;&nbsp;<span class="fn">printf</span>(<span style="color:var(--str)">"%d %d %d\n"</span>, x, y, z);<br>
     }
   </div>
 
@@ -631,6 +653,6 @@ function reset() {
 document.getElementById('btn-step').addEventListener('click', step);
 document.getElementById('btn-reset').addEventListener('click', reset);
 </script>
-<footer class="bb-foot">Simulador · versão 1.0.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> (uso livre com crédito ao autor, sem fins comerciais e sem modificações) · <a href="../../">Bits&amp;Bytes · B&amp;BLab</a></footer>
+<footer class="bb-foot">Simulador · versão 1.1.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> (uso livre com crédito ao autor, sem fins comerciais e sem modificações) · <a href="../../">Bits&amp;Bytes · B&amp;BLab</a></footer>
 </body>
 </html>

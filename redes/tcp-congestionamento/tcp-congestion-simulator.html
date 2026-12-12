@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
-<meta name="version" content="1.0.0">
+<meta name="version" content="1.1.0">
 <meta name="license" content="CC BY-NC-ND 4.0">
 
 <meta charset="UTF-8">
@@ -35,7 +35,7 @@
   }
 
   @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not([data-theme="light"]) {
       --bg-primary: #1e1e1c;
       --bg-secondary: #282825;
       --bg-tertiary: #323230;
@@ -44,8 +44,20 @@
       --text-tertiary: #6a6a65;
       --border-light: rgba(255,255,255,0.08);
       --border-mid: rgba(255,255,255,0.15);
+      color-scheme: dark;
     }
   }
+  :root[data-theme="dark"] {
+      --bg-primary: #1e1e1c;
+      --bg-secondary: #282825;
+      --bg-tertiary: #323230;
+      --text-primary: #f0ede8;
+      --text-secondary: #a0a09a;
+      --text-tertiary: #6a6a65;
+      --border-light: rgba(255,255,255,0.08);
+      --border-mid: rgba(255,255,255,0.15);
+      color-scheme: dark;
+    }
 
   body {
     font-family: 'Courier New', Courier, monospace;
@@ -183,12 +195,17 @@
   .badge-to  { background: #FCEBEB; color: #A32D2D; }
 
   @media (prefers-color-scheme: dark) {
-    .badge-ss  { background: #0C447C; color: #B5D4F4; }
-    .badge-css { background: #6B4210; color: #F8D9A8; }
-    .badge-ca  { background: #085041; color: #9FE1CB; }
-    .badge-rec { background: #3C3489; color: #CECBF6; }
-    .badge-to  { background: #791F1F; color: #F7C1C1; }
+    :root:not([data-theme="light"]) .badge-ss { background: #0C447C; color: #B5D4F4; }
+    :root:not([data-theme="light"]) .badge-css { background: #6B4210; color: #F8D9A8; }
+    :root:not([data-theme="light"]) .badge-ca { background: #085041; color: #9FE1CB; }
+    :root:not([data-theme="light"]) .badge-rec { background: #3C3489; color: #CECBF6; }
+    :root:not([data-theme="light"]) .badge-to { background: #791F1F; color: #F7C1C1; }
   }
+  :root[data-theme="dark"] .badge-ss { background: #0C447C; color: #B5D4F4; }
+  :root[data-theme="dark"] .badge-css { background: #6B4210; color: #F8D9A8; }
+  :root[data-theme="dark"] .badge-ca { background: #085041; color: #9FE1CB; }
+  :root[data-theme="dark"] .badge-rec { background: #3C3489; color: #CECBF6; }
+  :root[data-theme="dark"] .badge-to { background: #791F1F; color: #F7C1C1; }
 
   /* Buttons */
   .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -250,11 +267,15 @@
   .tag-win    { background: #FDF0DC; color: #8A5510; }
   .tag-didact { background: #E6F1FB; color: #185FA5; }
   @media (prefers-color-scheme: dark) {
-    .tag-rfc    { background: #3C3489; color: #CECBF6; }
-    .tag-linux  { background: #085041; color: #9FE1CB; }
-    .tag-win    { background: #6B4210; color: #F8D9A8; }
-    .tag-didact { background: #0C447C; color: #B5D4F4; }
+    :root:not([data-theme="light"]) .tag-rfc { background: #3C3489; color: #CECBF6; }
+    :root:not([data-theme="light"]) .tag-linux { background: #085041; color: #9FE1CB; }
+    :root:not([data-theme="light"]) .tag-win { background: #6B4210; color: #F8D9A8; }
+    :root:not([data-theme="light"]) .tag-didact { background: #0C447C; color: #B5D4F4; }
   }
+  :root[data-theme="dark"] .tag-rfc { background: #3C3489; color: #CECBF6; }
+  :root[data-theme="dark"] .tag-linux { background: #085041; color: #9FE1CB; }
+  :root[data-theme="dark"] .tag-win { background: #6B4210; color: #F8D9A8; }
+  :root[data-theme="dark"] .tag-didact { background: #0C447C; color: #B5D4F4; }
 
   footer { text-align: center; font-size: 11px; color: var(--text-tertiary); margin-top: 1.5rem; padding-bottom: 2rem; }
 </style>
@@ -268,12 +289,14 @@
 .bb-sep,.bb-cat,.bb-ver{color:#9aa6b4}.bb-grow{flex:1}.bb-ver{font:12px ui-monospace,Menlo,Consolas,monospace}
 .bb-btn{border:1px solid #f0b03a;color:#f0b03a!important;padding:4px 11px;border-radius:6px;font-weight:600}
 .bb-btn:hover{background:#f0b03a;color:#0f141b!important}
+button.bb-tema{background:none;font:600 15px/1 system-ui,-apple-system,"Segoe UI",sans-serif;padding:4px 9px;cursor:pointer;min-height:26px}
 .bb-foot{text-align:center;font:12px/1.6 "IBM Plex Sans",system-ui,sans-serif;color:#7d8896;padding:18px 16px 30px}
 .bb-foot a{color:inherit}
 </style>
+<script id="bb-tema-ini">try{var t=localStorage.getItem('bblab-tema');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
-<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="22" height="22" aria-hidden="true"><defs><clipPath id="bb-f"><path d="M52 14 V46 L24 96 Q20 106 30 106 H90 Q100 106 96 96 L68 46 V14 Z"/></clipPath></defs><path clip-path="url(#bb-f)" d="M0 84 H42 V70 H56 V84 H70 V70 H120 V120 H0 Z" fill="#2DD4BF"/><rect x="57" y="54" width="7" height="7" fill="#FBBF24"/><rect x="59" y="40" width="5" height="5" fill="#FBBF24"/><rect x="56" y="28" width="4" height="4" fill="#FBBF24"/><path d="M52 14 V46 L24 96 Q20 106 30 106 H90 Q100 106 96 96 L68 46 V14" fill="none" stroke="#F1F5F9" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><path d="M44 14 H76" stroke="#F1F5F9" stroke-width="6" stroke-linecap="round"/></svg><span>Bits&amp;Bytes · B<i>&amp;</i>B<b>Lab</b></span></a><span class="bb-sep">/</span><span class="bb-cat">Redes de Computadores</span><span class="bb-grow"></span><span class="bb-ver">v1.0.0</span><a class="bb-btn" href="documentacao.html" target="_blank" rel="noopener">Documentação</a></nav>
+<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="22" height="22" aria-hidden="true"><defs><clipPath id="bb-f"><path d="M52 14 V46 L24 96 Q20 106 30 106 H90 Q100 106 96 96 L68 46 V14 Z"/></clipPath></defs><path clip-path="url(#bb-f)" d="M0 84 H42 V70 H56 V84 H70 V70 H120 V120 H0 Z" fill="#2DD4BF"/><rect x="57" y="54" width="7" height="7" fill="#FBBF24"/><rect x="59" y="40" width="5" height="5" fill="#FBBF24"/><rect x="56" y="28" width="4" height="4" fill="#FBBF24"/><path d="M52 14 V46 L24 96 Q20 106 30 106 H90 Q100 106 96 96 L68 46 V14" fill="none" stroke="#F1F5F9" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><path d="M44 14 H76" stroke="#F1F5F9" stroke-width="6" stroke-linecap="round"/></svg><span>Bits&amp;Bytes · B<i>&amp;</i>B<b>Lab</b></span></a><span class="bb-sep">/</span><span class="bb-cat">Redes de Computadores</span><span class="bb-grow"></span><span class="bb-ver">v1.1.0</span><a class="bb-btn" href="documentacao.html" target="_blank" rel="noopener">Documentação</a><button type="button" class="bb-btn bb-tema" title="Tema claro/escuro" aria-label="Alternar tema claro/escuro">◐</button></nav><script id="bb-tema-js">document.querySelector('.bb-tema').addEventListener('click',function(){var r=document.documentElement,d=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=d?'light':'dark';try{localStorage.setItem('bblab-tema',r.dataset.theme)}catch(e){}});</script>
 <div class="container">
 
   <header>
@@ -506,6 +529,9 @@
 </div>
 
 <script>
+/* tema: data-theme no <html> (botão ◐ da barra do B&BLab) ou, sem ele, o tema do sistema */
+const temaEscuro = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
+const aoMudarTema = fn => { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', fn); new MutationObserver(fn).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); };
 const MAX_POINTS  = 80;
 const MAX_RTT     = 150;
 const RWND_MAX    = 1024;  // janela anunciada máxima simulada (MSS)
@@ -744,7 +770,7 @@ function readParams() {
 
 /* Chart */
 function buildChart() {
-  const isDark    = matchMedia('(prefers-color-scheme: dark)').matches;
+  const isDark    = temaEscuro();
   const gridColor = isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)';
   const textColor = isDark ? 'rgba(255,255,255,0.42)' : 'rgba(0,0,0,0.38)';
 
@@ -1121,7 +1147,13 @@ speedSlider.addEventListener('input', () => {
 updateSpeedLabel();
 buildChart();
 applyProfile('rfc');
+aoMudarTema(() => {
+  if (!chart) return;
+  const d = temaEscuro(), grid = d ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)', tx = d ? 'rgba(255,255,255,0.42)' : 'rgba(0,0,0,0.38)';
+  for (const k of ['x', 'y']) { const s = chart.options.scales[k]; s.ticks.color = tx; s.grid.color = grid; s.title.color = tx; }
+  chart.update('none');
+});
 </script>
-<footer class="bb-foot">Simulador · versão 1.0.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> (uso livre com crédito ao autor, sem fins comerciais e sem modificações) · <a href="../../">Bits&amp;Bytes · B&amp;BLab</a></footer>
+<footer class="bb-foot">Simulador · versão 1.1.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> (uso livre com crédito ao autor, sem fins comerciais e sem modificações) · <a href="../../">Bits&amp;Bytes · B&amp;BLab</a></footer>
 </body>
 </html>

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Documentação · Simulador de Série de Fourier — Onda Quadrada</title>
 <meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
-<meta name="version" content="1.0.0">
+<meta name="version" content="1.1.0">
 <meta name="license" content="CC BY-NC-ND 4.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
@@ -143,12 +143,13 @@ li > ul, li > ol { margin: 4px 0; }
 .bb-sep,.bb-cat,.bb-ver{color:#9aa6b4}.bb-grow{flex:1}.bb-ver{font:12px ui-monospace,Menlo,Consolas,monospace}
 .bb-btn{border:1px solid #f0b03a;color:#f0b03a!important;padding:4px 11px;border-radius:6px;font-weight:600}
 .bb-btn:hover{background:#f0b03a;color:#0f141b!important}
+button.bb-tema{background:none;font:600 15px/1 system-ui,-apple-system,"Segoe UI",sans-serif;padding:4px 9px;cursor:pointer;min-height:26px}
 .bb-foot{text-align:center;font:12px/1.6 "IBM Plex Sans",system-ui,sans-serif;color:#7d8896;padding:18px 16px 30px}
 .bb-foot a{color:inherit}
 </style>
 </head>
 <body>
-<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="22" height="22" aria-hidden="true"><defs><clipPath id="bb-f"><path d="M52 14 V46 L24 96 Q20 106 30 106 H90 Q100 106 96 96 L68 46 V14 Z"/></clipPath></defs><path clip-path="url(#bb-f)" d="M0 84 H42 V70 H56 V84 H70 V70 H120 V120 H0 Z" fill="#2DD4BF"/><rect x="57" y="54" width="7" height="7" fill="#FBBF24"/><rect x="59" y="40" width="5" height="5" fill="#FBBF24"/><rect x="56" y="28" width="4" height="4" fill="#FBBF24"/><path d="M52 14 V46 L24 96 Q20 106 30 106 H90 Q100 106 96 96 L68 46 V14" fill="none" stroke="#F1F5F9" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><path d="M44 14 H76" stroke="#F1F5F9" stroke-width="6" stroke-linecap="round"/></svg><span>Bits&amp;Bytes · B<i>&amp;</i>B<b>Lab</b></span></a><span class="bb-sep">/</span><span class="bb-cat">Sinais e Sistemas</span><span class="bb-grow"></span><span class="bb-ver">v1.0.0</span><a class="bb-btn" href="simulador_fourier.html">Abrir o simulador</a></nav>
+<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="22" height="22" aria-hidden="true"><defs><clipPath id="bb-f"><path d="M52 14 V46 L24 96 Q20 106 30 106 H90 Q100 106 96 96 L68 46 V14 Z"/></clipPath></defs><path clip-path="url(#bb-f)" d="M0 84 H42 V70 H56 V84 H70 V70 H120 V120 H0 Z" fill="#2DD4BF"/><rect x="57" y="54" width="7" height="7" fill="#FBBF24"/><rect x="59" y="40" width="5" height="5" fill="#FBBF24"/><rect x="56" y="28" width="4" height="4" fill="#FBBF24"/><path d="M52 14 V46 L24 96 Q20 106 30 106 H90 Q100 106 96 96 L68 46 V14" fill="none" stroke="#F1F5F9" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><path d="M44 14 H76" stroke="#F1F5F9" stroke-width="6" stroke-linecap="round"/></svg><span>Bits&amp;Bytes · B<i>&amp;</i>B<b>Lab</b></span></a><span class="bb-sep">/</span><span class="bb-cat">Sinais e Sistemas</span><span class="bb-grow"></span><span class="bb-ver">v1.1.0</span><a class="bb-btn" href="simulador_fourier.html">Abrir o simulador</a><button type="button" class="bb-btn bb-tema" title="Tema claro/escuro" aria-label="Alternar tema claro/escuro">◐</button></nav><script id="bb-tema-js">document.querySelector('.bb-tema').addEventListener('click',function(){var r=document.documentElement,d=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=d?'light':'dark';try{localStorage.setItem('bblab-tema',r.dataset.theme)}catch(e){}});</script>
 <div class="wrap">
 <nav class="toc" aria-label="Sumário">
 <b>Sumário</b><ol><li><a href="#1-teoria--série-de-fourier-da-onda-quadrada">Teoria</a><ol class="part-sub"><li><a href="#11-a-ideia-de-fourier">A ideia de Fourier</a></li><li><a href="#12-a-série-da-onda-quadrada">A série da onda quadrada</a></li><li><a href="#13-por-que-só-senos-e-só-harmônicos-ímpares">Por que só senos e só harmônicos ímpares</a></li><li><a href="#14-erro-e-energia-parseval">Erro e energia (Parseval)</a></li><li><a href="#15-o-fenômeno-de-gibbs">O fenômeno de Gibbs</a></li><li><a href="#16-largura-de-banda">Largura de banda</a></li></ol></li><li><a href="#2-guia-do-simulador">Guia do Simulador</a><ol class="part-sub"><li><a href="#21-controles">Controles</a></li><li><a href="#22-métricas">Métricas</a></li><li><a href="#23-curvas">Curvas</a></li></ol></li></ol><b>Experimentos</b><ol><li><a href="#experimento-1--uma-senoide-não-é-um-quadrado"><span class="n">01</span>Uma senoide não é um quadrado</a></li><li><a href="#experimento-2--os-primeiros-harmônicos"><span class="n">02</span>Os primeiros harmônicos</a></li><li><a href="#experimento-3--a-curva-do-erro"><span class="n">03</span>A curva do erro</a></li><li><a href="#experimento-4--gibbs-não-desaparece"><span class="n">04</span>Gibbs não desaparece</a></li><li><a href="#experimento-5--canal-com-banda-limitada"><span class="n">05</span>Canal com banda limitada</a></li></ol><b>Consulta</b><ol><li><a href="#4-referências">Referências</a></li></ol>
@@ -159,7 +160,7 @@ li > ul, li > ol { margin: 4px 0; }
   <div class="eyebrow">Documentação · Sinais e Sistemas</div>
   <h1>Simulador de Série de Fourier — Onda Quadrada</h1>
   <p class="lead">Documento de referência teórica e guia de uso do simulador interativo.</p>
-  <div class="meta"><span>Versão 1.0.0</span><span>Prof. Dr. Fábio Henrique Cabrini</span><span>Licença CC BY-NC-ND 4.0</span></div>
+  <div class="meta"><span>Versão 1.1.0</span><span>Prof. Dr. Fábio Henrique Cabrini</span><span>Licença CC BY-NC-ND 4.0</span></div>
   <a class="go" href="simulador_fourier.html">Abrir o simulador ▶</a>
   <figure class="capa"><img src="simulador_fourier.png" alt="Simulador de Fourier com 10 harmônicos: a soma em roxo já tem forma quadrada, com picos de Gibbs junto às transições, sobre a onda ideal tracejada em vermelho"></figure><p class="capa-leg"><i>Soma dos <b>10</b> primeiros harmônicos ímpares (até a 19ª ordem). A forma quadrada já aparece, e os picos junto às bordas são o <b>fenômeno de Gibbs</b>. Ver o <a href="#experimento-4--gibbs-não-desaparece">Experimento 4</a>.</i></p>
 </header>
@@ -235,7 +236,7 @@ erro RMS = √(1 − essa fração)</code></pre>
 <h2><span class="num">PARTE 4</span>Referências</h2>
 <ul><li>FOURIER, J. <b>Théorie analytique de la chaleur</b>. Paris: Firmin Didot, 1822.</li><li>GIBBS, J. W. Fourier's series. <b>Nature</b>, v. 59, p. 606, 1899.</li><li>OPPENHEIM, A. V.; WILLSKY, A. S. <b>Sinais e sistemas</b>. 2. ed. São Paulo: Pearson, 2010.</li><li>HAYKIN, S.; VAN VEEN, B. <b>Sinais e sistemas</b>. Porto Alegre: Bookman, 2001.</li><li>PROAKIS, J. G.; MANOLAKIS, D. G. <b>Digital signal processing</b>. 4. ed. Pearson, 2006.</li><li>LATHI, B. P. <b>Sinais e sistemas lineares</b>. 2. ed. Porto Alegre: Bookman, 2007.</li></ul>
 </section>
-<footer>Documentação do simulador "Série de Fourier · Onda quadrada" · versão 1.0.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> · parte do <a href="../../">Bits&amp;Bytes · B&amp;BLab</a>.</footer>
+<footer>Documentação do simulador "Série de Fourier · Onda quadrada" · versão 1.1.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> · parte do <a href="../../">Bits&amp;Bytes · B&amp;BLab</a>.</footer>
 </article>
 </main>
 </div>

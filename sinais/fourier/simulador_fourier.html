@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta name="author" content="Prof. Dr. Fábio Henrique Cabrini">
-<meta name="version" content="1.0.0">
+<meta name="version" content="1.1.0">
 <meta name="license" content="CC BY-NC-ND 4.0">
 
 <meta charset="UTF-8">
@@ -26,8 +26,31 @@
     --green: #34d399;
     --accent: #6366f1;
     --accent-light: #a5b4fc;
+    --ink-rgb: 255,255,255; --green-rgb: 52,211,153;
+    color-scheme: dark;
     --mono: 'JetBrains Mono', 'Fira Mono', 'Courier New', monospace;
     --sans: 'IBM Plex Sans', 'Segoe UI', sans-serif;
+  }
+  /* tema claro: segue o sistema ou o botão ◐ da barra do B&BLab (data-theme no <html>) */
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+    --bg: #f4f5f9; --bg2: #ffffff; --bg3: #eceef5;
+    --border: rgba(0,0,0,0.09); --border2: rgba(0,0,0,0.16);
+    --text: #1b1f2a; --text2: #555b6b; --text3: #7a8091;
+    --blue: #2563eb; --blue-light: #1d4ed8; --red: #dc2626; --green: #059669;
+    --accent: #4f46e5; --accent-light: #4338ca;
+    --ink-rgb: 15,23,42; --green-rgb: 5,150,105;
+    color-scheme: light;
+    }
+  }
+  :root[data-theme="light"] {
+    --bg: #f4f5f9; --bg2: #ffffff; --bg3: #eceef5;
+    --border: rgba(0,0,0,0.09); --border2: rgba(0,0,0,0.16);
+    --text: #1b1f2a; --text2: #555b6b; --text3: #7a8091;
+    --blue: #2563eb; --blue-light: #1d4ed8; --red: #dc2626; --green: #059669;
+    --accent: #4f46e5; --accent-light: #4338ca;
+    --ink-rgb: 15,23,42; --green-rgb: 5,150,105;
+    color-scheme: light;
   }
 
   @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500&family=IBM+Plex+Mono:wght@400;500&display=swap');
@@ -177,12 +200,14 @@
 .bb-sep,.bb-cat,.bb-ver{color:#9aa6b4}.bb-grow{flex:1}.bb-ver{font:12px ui-monospace,Menlo,Consolas,monospace}
 .bb-btn{border:1px solid #f0b03a;color:#f0b03a!important;padding:4px 11px;border-radius:6px;font-weight:600}
 .bb-btn:hover{background:#f0b03a;color:#0f141b!important}
+button.bb-tema{background:none;font:600 15px/1 system-ui,-apple-system,"Segoe UI",sans-serif;padding:4px 9px;cursor:pointer;min-height:26px}
 .bb-foot{text-align:center;font:12px/1.6 "IBM Plex Sans",system-ui,sans-serif;color:#7d8896;padding:18px 16px 30px}
 .bb-foot a{color:inherit}
 </style>
+<script id="bb-tema-ini">try{var t=localStorage.getItem('bblab-tema');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
-<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="22" height="22" aria-hidden="true"><defs><clipPath id="bb-f"><path d="M52 14 V46 L24 96 Q20 106 30 106 H90 Q100 106 96 96 L68 46 V14 Z"/></clipPath></defs><path clip-path="url(#bb-f)" d="M0 84 H42 V70 H56 V84 H70 V70 H120 V120 H0 Z" fill="#2DD4BF"/><rect x="57" y="54" width="7" height="7" fill="#FBBF24"/><rect x="59" y="40" width="5" height="5" fill="#FBBF24"/><rect x="56" y="28" width="4" height="4" fill="#FBBF24"/><path d="M52 14 V46 L24 96 Q20 106 30 106 H90 Q100 106 96 96 L68 46 V14" fill="none" stroke="#F1F5F9" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><path d="M44 14 H76" stroke="#F1F5F9" stroke-width="6" stroke-linecap="round"/></svg><span>Bits&amp;Bytes · B<i>&amp;</i>B<b>Lab</b></span></a><span class="bb-sep">/</span><span class="bb-cat">Sinais e Sistemas</span><span class="bb-grow"></span><span class="bb-ver">v1.0.0</span><a class="bb-btn" href="documentacao.html" target="_blank" rel="noopener">Documentação</a></nav>
+<nav class="bb-bar" aria-label="B&amp;BLab"><a class="bb-home" href="../../" title="Todos os simuladores"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="22" height="22" aria-hidden="true"><defs><clipPath id="bb-f"><path d="M52 14 V46 L24 96 Q20 106 30 106 H90 Q100 106 96 96 L68 46 V14 Z"/></clipPath></defs><path clip-path="url(#bb-f)" d="M0 84 H42 V70 H56 V84 H70 V70 H120 V120 H0 Z" fill="#2DD4BF"/><rect x="57" y="54" width="7" height="7" fill="#FBBF24"/><rect x="59" y="40" width="5" height="5" fill="#FBBF24"/><rect x="56" y="28" width="4" height="4" fill="#FBBF24"/><path d="M52 14 V46 L24 96 Q20 106 30 106 H90 Q100 106 96 96 L68 46 V14" fill="none" stroke="#F1F5F9" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><path d="M44 14 H76" stroke="#F1F5F9" stroke-width="6" stroke-linecap="round"/></svg><span>Bits&amp;Bytes · B<i>&amp;</i>B<b>Lab</b></span></a><span class="bb-sep">/</span><span class="bb-cat">Sinais e Sistemas</span><span class="bb-grow"></span><span class="bb-ver">v1.1.0</span><a class="bb-btn" href="documentacao.html" target="_blank" rel="noopener">Documentação</a><button type="button" class="bb-btn bb-tema" title="Tema claro/escuro" aria-label="Alternar tema claro/escuro">◐</button></nav><script id="bb-tema-js">document.querySelector('.bb-tema').addEventListener('click',function(){var r=document.documentElement,d=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=d?'light':'dark';try{localStorage.setItem('bblab-tema',r.dataset.theme)}catch(e){}});</script>
 <div class="app">
   <header>
     <h1>Série de <span>Fourier</span> — Onda Quadrada</h1>
@@ -191,7 +216,7 @@
 
   <div class="formula-box">
     <strong>f(t)</strong> = (4/π) × [ <strong>sin(ωt)</strong>/1 &nbsp;+&nbsp; <strong>sin(3ωt)</strong>/3 &nbsp;+&nbsp; <strong>sin(5ωt)</strong>/5 &nbsp;+&nbsp; <strong>sin(7ωt)</strong>/7 &nbsp;+&nbsp; … ]<br>
-    <span style="color:#5a5f70;">Apenas harmônicos ímpares, com amplitude decaindo como 1/k &nbsp;→&nbsp; N → ∞ converge para a onda quadrada</span>
+    <span style="color:var(--text3);">Apenas harmônicos ímpares, com amplitude decaindo como 1/k &nbsp;→&nbsp; N → ∞ converge para a onda quadrada</span>
   </div>
 
   <div class="controls">
@@ -229,9 +254,9 @@
   </div>
 
   <div class="legend">
-    <div class="leg-item"><div class="leg-line" style="background:#f87171; border-top: 2px dashed #f87171; background:none;"></div>onda quadrada ideal</div>
-    <div class="leg-item"><div class="leg-line" style="background:#6366f1;"></div>aproximação de Fourier</div>
-    <div class="leg-item"><div class="leg-line" style="background:#34d399; opacity:0.5;"></div>harmônicos individuais</div>
+    <div class="leg-item"><div class="leg-line" style="border-top: 2px dashed var(--red); background:none;"></div>onda quadrada ideal</div>
+    <div class="leg-item"><div class="leg-line" style="background:var(--accent);"></div>aproximação de Fourier</div>
+    <div class="leg-item"><div class="leg-line" style="background:var(--green); opacity:0.5;"></div>harmônicos individuais</div>
   </div>
 
   <div class="canvas-wrap">
@@ -341,6 +366,9 @@ function draw(ts) {
   const H = canvas.height / (window.devicePixelRatio || 1);
 
   ctx.clearRect(0, 0, W, H);
+  // cores do tema (claro/escuro segue o sistema ou o botão ◐ da barra do B&BLab)
+  const cs = getComputedStyle(document.documentElement), cv = n => cs.getPropertyValue(n).trim();
+  const ink = a => `rgba(${cv('--ink-rgb')},${a})`;
 
   const pad = { l: 38, r: 18, t: 22, b: 32 };
   const pw = W - pad.l - pad.r;
@@ -353,7 +381,7 @@ function draw(ts) {
   function ty(v) { return cy - v * amp; }
 
   // grid
-  ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+  ctx.strokeStyle = ink(0.05);
   ctx.lineWidth = 0.5;
   [-1, -0.5, 0, 0.5, 1].forEach(v => {
     ctx.beginPath();
@@ -362,7 +390,7 @@ function draw(ts) {
     ctx.stroke();
   });
   // y labels
-  ctx.fillStyle = 'rgba(255,255,255,0.25)';
+  ctx.fillStyle = ink(0.25);
   ctx.font = '10px JetBrains Mono, monospace';
   ctx.textAlign = 'right';
   [[1,'+1'],[0,'0'],[-1,'-1']].forEach(([v,l]) => {
@@ -371,11 +399,11 @@ function draw(ts) {
 
   // x axis markers
   ctx.textAlign = 'center';
-  ctx.fillStyle = 'rgba(255,255,255,0.18)';
+  ctx.fillStyle = ink(0.18);
   [0, 0.25, 0.5, 0.75, 1].forEach(f => {
     const x = pad.l + f * pw;
     ctx.beginPath();
-    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+    ctx.strokeStyle = ink(0.06);
     ctx.moveTo(x, pad.t);
     ctx.lineTo(x, pad.t + ph);
     ctx.stroke();
@@ -387,7 +415,7 @@ function draw(ts) {
     for (let k = 0; k < N; k++) {
       const alpha = Math.max(0.08, 0.3 - k * 0.02);
       ctx.beginPath();
-      ctx.strokeStyle = `rgba(52,211,153,${alpha})`;
+      ctx.strokeStyle = `rgba(${cv('--green-rgb')},${alpha})`;
       ctx.lineWidth = 0.8;
       for (let i = 0; i <= pts; i++) {
         const t = (i / pts) + phase;
@@ -401,7 +429,7 @@ function draw(ts) {
   // ideal square wave
   ctx.save();
   ctx.setLineDash([7, 5]);
-  ctx.strokeStyle = '#f87171';
+  ctx.strokeStyle = cv('--red');
   ctx.lineWidth = 1.5;
   ctx.globalAlpha = 0.7;
   ctx.beginPath();
@@ -424,7 +452,7 @@ function draw(ts) {
 
   // Fourier approximation
   ctx.beginPath();
-  ctx.strokeStyle = '#6366f1';
+  ctx.strokeStyle = cv('--accent');
   ctx.lineWidth = 2.5;
   for (let i = 0; i <= pts; i++) {
     const t = (i / pts) + phase;
@@ -455,6 +483,6 @@ buildHarmPanel();
 updateLabels();
 requestAnimationFrame(draw);
 </script>
-<footer class="bb-foot">Simulador · versão 1.0.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> (uso livre com crédito ao autor, sem fins comerciais e sem modificações) · <a href="../../">Bits&amp;Bytes · B&amp;BLab</a></footer>
+<footer class="bb-foot">Simulador · versão 1.1.0 · © 2026 Prof. Dr. Fábio Henrique Cabrini · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br" target="_blank" rel="noopener">Licença CC BY-NC-ND 4.0</a> (uso livre com crédito ao autor, sem fins comerciais e sem modificações) · <a href="../../">Bits&amp;Bytes · B&amp;BLab</a></footer>
 </body>
 </html>
